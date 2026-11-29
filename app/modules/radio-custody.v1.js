@@ -2178,6 +2178,91 @@ async function photoPdfPage(e,index,total,fullProof=''){
  x.fillText('Trang '+index+'/'+total+' · chỉ những sự kiện đã tải theo bộ lọc',35,1248);
  return cv;
 }
+// PDF-only compression. The independently stored Firebase/Supabase evidence
+// is never overwritten or downsampled. Keep at least 1280px on the long side
+// unless the camera source was already smaller.
+async function radioPdfOptimizedJpeg(data){
+ const img=await proofImage(data),directJpeg=img.src.startsWith('data:image/jpeg;base64,');
+ if(directJpeg&&data.length<=420000)return {data,width:img.width,height:img.height};
+ const longest=Math.max(img.width,img.height),canvas=document.createElement('canvas');
+ let best=directJpeg?{data,width:img.width,height:img.height}:null;
+ try{
+  for(const [edge,quality] of [[1800,.86],[1600,.84],[1440,.82],[1280,.80]]){
+   const ratio=Math.min(1,edge/longest),width=Math.max(1,Math.round(img.width*ratio)),
+    height=Math.max(1,Math.round(img.height*ratio));
+   canvas.width=width;canvas.height=height;
+   const x=canvas.getContext('2d',{alpha:false,colorSpace:'srgb'});
+   if(!x)break;
+   x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
+   x.fillStyle='#fff';x.fillRect(0,0,width,height);x.drawImage(img,0,0,width,height);
+   const jpeg=canvas.toDataURL('image/jpeg',quality);
+   if(!jpeg.startsWith('data:image/jpeg;base64,')||jpeg.length<=120)continue;
+   if(!best||jpeg.length<best.data.length)best={data:jpeg,width,height};
+   if(jpeg.length<=420000)break;
+  }
+ }finally{canvas.width=1;canvas.height=1}
+ if(!best)throw Error('Không tạo được JPEG bằng chứng để đính kèm PDF');
+ return best;
+}
+// Each page pairs a real receipt and the matching return for the SAME machine
+// and holder. Originals stay zoomable as independent JPEG XObjects in the PDF.
+async function radioPhotoPairPdfPage(pair,index,total,fullMap){
+ const ios=/iPhone|iPad|iPod/.test(navigator.userAgent||''),scale=ios?1:1.4;
+ const cv=document.createElement('canvas');cv.width=Math.round(900*scale);cv.height=Math.round(1273*scale);
+ const x=cv.getContext('2d',{colorSpace:'srgb'});if(scale!==1)x.scale(scale,scale);
+ x.fillStyle='#fff';x.fillRect(0,0,900,1273);
+ x.fillStyle='#0a354d';x.fillRect(0,0,900,17);
+ x.fillStyle='#0a354d';x.font='bold 26px Arial';x.fillText('SAGS | ĐỐI CHIẾU ẢNH NHẬN → TRẢ',35,65,830);
+ x.fillStyle='#0c4d65';x.font='bold 34px Arial';x.fillText(pair.person.name,35,120,830);
+ x.font='bold 29px Arial';x.fillText('BỘ ĐÀM: '+label(pair.code),35,167,830);
+ x.fillStyle='#416173';x.font='19px Arial';x.fillText('Ghép theo mã máy và người giữ; giờ dưới đây lấy từ Firebase.',35,199,830);
+ cv.proofJpegs=[];
+ for(let j=0;j<2;j++){
+  const ev=pair.events[j],left=j===0?35:465,width=400,top=226;
+  const isReturn=ev&&['RETURN','SWAP_OUT'].includes(S(ev.action));
+  const isReceipt=ev&&['ISSUE','SWAP_IN'].includes(S(ev.action));
+  const head=isReturn?'TRẢ MÁY':isReceipt?'NHẬN MÁY':ev?(ACTS[ev.action]||ev.action):j===0?'CHƯA CÓ LƯỢT NHẬN TRONG KỲ':'CHƯA CÓ LƯỢT TRẢ TRONG KỲ';
+  x.fillStyle=j===0?'#0d5873':'#176c50';x.fillRect(left,top,width,62);
+  x.fillStyle='#fff';x.font='bold 25px Arial';x.fillText(head,left+14,top+41,width-24);
+  x.fillStyle='#f0f5f8';x.fillRect(left,top+62,width,836);
+  x.strokeStyle='#c5d9e2';x.lineWidth=2;x.strokeRect(left,top+62,width,836);
+  if(!ev){
+   x.fillStyle='#8b4b28';x.font='bold 21px Arial';
+   x.fillText('Không tìm thấy sự kiện trong phạm vi đã tải.',left+13,top+140,width-25);
+   continue;
+  }
+  const audit=photoAudit(ev),at=ev.at?.toDate?.();
+  x.fillStyle='#092d43';x.font='bold 24px Arial';
+  x.fillText(at?fmt(at):'CHƯA XÁC MINH GIỜ',left+13,top+106,width-24);
+  x.fillStyle='#34586b';x.font='18px Arial';
+  x.fillText('Ca: '+(ev.shift==='PM'?'TỐI':ev.shift==='AM'?'SÁNG':'Chưa rõ')+' · Máy: '+label(ev.deviceCode),left+13,top+136,width-24);
+  x.fillText('Người ký: '+S(ev.actorName||ev.actorUid||'—'),left+13,top+164,width-24);
+  x.fillStyle='#d6e4e9';x.fillRect(left+10,top+189,width-20,551);
+  let sourceText='KHÔNG CÓ ẢNH KÝ NHẬN';
+  const imageData=fullMap.get(S(ev.id));
+  if(ev.signature&&imageData){
+   try{
+    const originalAvailable=imageData!==ev.signature,raw=await proofImage(imageData);
+    sourceText=(originalAvailable?'ẢNH RÕ LƯU TRÊN MÁY CHỦ':'CHỈ CÓ ẢNH KÝ NHẬN NÉN')+' · '+raw.width+'×'+raw.height+' px';
+    const jpeg=await radioPdfOptimizedJpeg(imageData);
+    const ratio=Math.min((width-30)/jpeg.width,535/jpeg.height),w=jpeg.width*ratio,h=jpeg.height*ratio;
+    cv.proofJpegs.push({...jpeg,x:left+(width-w)/2,y:top+196+(535-h)/2,w,h});
+   }catch(error){sourceText='LỖI ĐỌC ẢNH: '+S(error?.message||error).slice(0,38)}
+  }
+  x.fillStyle=sourceText.startsWith('ẢNH RÕ')?'#125e52':'#a12724';x.font='bold 17px Arial';
+  x.fillText(sourceText,left+12,top+771,width-24);
+  x.fillStyle=audit.delta>10?'#a12724':'#2b5a63';x.font='bold 16px Arial';
+  x.fillText(audit.status,left+12,top+801,width-24);
+  x.fillStyle='#405c6a';x.font='15px Arial';
+  x.fillText('ID: '+S(ev.id||'—'),left+12,top+828,width-24);
+ }
+ x.fillStyle='#143e53';x.font='bold 18px Arial';
+ x.fillText('Giờ Firebase là thời gian máy chủ, không thay thế giờ in trên ảnh.',35,1171,830);
+ x.fillStyle='#527083';x.font='15px Arial';
+ x.fillText('Ảnh được thu nhỏ để đối chiếu; phóng to PDF để xem rõ tem, số máy và chữ ký.',35,1203,830);
+ x.fillText('Ảnh PDF tối ưu dung lượng, bản gốc không bị chỉnh sửa · Trang '+index+'/'+total,35,1234,830);
+ return cv;
+}
 function pdfStoredPage(cv){
  const width=cv.width,height=cv.height,proofJpeg=cv.proofJpeg,proofJpegs=cv.proofJpegs;
  const jpeg=cv.toDataURL('image/jpeg',0.9);
