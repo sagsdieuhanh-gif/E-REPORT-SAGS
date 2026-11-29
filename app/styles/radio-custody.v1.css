@@ -442,3 +442,9 @@
  .sagsRadioPanel .radioTabs{flex-wrap:wrap}
  .sagsRadioPanel .radioTabs button{flex:1 1 calc(50% - 8px)}
 }
+
+/* Employee sequence: readable receive/return divider on desktop and mobile */
+.radioAuditPerson{grid-column:1/-1;padding:13px 16px;border-top:2px solid #4299af;background:#16445a;color:#fff;font-size:15px;font-weight:800;letter-spacing:.01em}
+.radioAuditPerson:first-of-type{border-top:0}
+.radioAuditRow .radioActionBadge-issued{font-weight:800}
+.radioAuditRow .radioActionBadge-returned{font-weight:800}

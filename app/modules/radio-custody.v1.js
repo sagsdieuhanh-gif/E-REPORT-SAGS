@@ -1321,22 +1321,86 @@ function filteredHistory(){
   if(!reportReady&&dateFilter==='week'&&(!at||at<now-7*86400000))return false;
   if(device&&e.deviceCode!==device)return false;
   if(action&&e.action!==action)return false;
-  if(search&&![e.actorName,e.actorUid,e.deviceCode,e.details,ACTS[e.action],REASON_TEXT[e.reasonCode]].join(' ').toLocaleLowerCase('vi-VN').includes(search))return false;
+  if(search&&![e.actorName,e.actorUid,e.personName,e.personUid,e.deviceCode,e.details,ACTS[e.action],REASON_TEXT[e.reasonCode]].join(' ').toLocaleLowerCase('vi-VN').includes(search))return false;
   return true;
  });
+}
+// Pair immutable receipt/return events by device and holder (NOT by the signer).
+// A return signed by ADMIN is shown under the original holder. A return whose
+// receipt was outside the selected report stays visibly unmatched.
+function radioStaffSequence(input){
+ const chronological=[...input].sort((a,b)=>(a.at?.toMillis?.()||0)-(b.at?.toMillis?.()||0)||
+  Number(a.deviceVersion||0)-Number(b.deviceVersion||0)||S(a.id).localeCompare(S(b.id)));
+ const people=new Map(),active=new Map();
+ const owner=(e,holder)=>{
+  const uid=S(holder?.uid||e.personUid||e.actorUid);
+  const name=S(holder?.name||e.personName||e.actorName||uid)||'Chưa xác định';
+  return {key:uid?'uid:'+uid:'name:'+name.toLocaleLowerCase('vi-VN'),uid,name};
+ };
+ const group=person=>{
+  if(!people.has(person.key))people.set(person.key,{...person,episodes:[]});
+  const item=people.get(person.key);
+  if(item.name==='Chưa xác định'&&person.name)item.name=person.name;
+  return item;
+ };
+ const add=(e,person)=>{
+  const g=group(person),episode={events:[],person:g,code:S(e.deviceCode),received:null,returned:null};
+  g.episodes.push(episode);return episode;
+ };
+ const append=(episode,e)=>{
+  const item={...e,__radioPersonKey:episode.person.key,__radioPersonName:episode.person.name};
+  episode.events.push(item);return item;
+ };
+ for(const e of chronological){
+  const action=S(e.action),code=S(e.deviceCode),previous=active.get(code);
+  if(action==='ISSUE'||action==='SWAP_IN'){
+   const person=owner(e),episode=add(e,person);
+   episode.received=append(episode,e);active.set(code,episode);
+   continue;
+  }
+  if(action==='RETURN'||action==='SWAP_OUT'){
+   const matching=previous&&(!S(e.personUid)||!previous.person.uid||S(e.personUid)===previous.person.uid);
+   if(matching){
+    previous.returned=append(previous,e);active.delete(code);
+   }else{
+    const episode=add(e,owner(e));
+    episode.returned=append(episode,e);
+    // A conflicting holder must not silently close the earlier open receipt.
+   }
+   continue;
+  }
+  if(action==='REPORT'&&previous&&(!S(e.personUid)||!previous.person.uid||S(e.personUid)===previous.person.uid)){
+   append(previous,e);continue;
+  }
+  append(add(e,owner(e)),e);
+ }
+ const groups=[...people.values()].sort((a,b)=>a.name.localeCompare(b.name,'vi')||a.key.localeCompare(b.key));
+ const ordered=[],pairs=[];
+ for(const g of groups){
+  g.episodes.sort((a,b)=>(a.events[0]?.at?.toMillis?.()||0)-(b.events[0]?.at?.toMillis?.()||0));
+  for(const episode of g.episodes){
+   ordered.push(...episode.events);
+   if(episode.received&&episode.returned)pairs.push({person:g,code:episode.code,events:[episode.received,episode.returned]});
+   else if(episode.received)pairs.push({person:g,code:episode.code,events:[episode.received,null]});
+   else if(episode.returned)pairs.push({person:g,code:episode.code,events:[null,episode.returned]});
+   for(const extra of episode.events.filter(e=>e!==episode.received&&e!==episode.returned))
+    pairs.push({person:g,code:episode.code,events:[extra,null]});
+  }
+ }
+ return {groups,ordered,pairs};
 }
 function renderHistory(){
  const wrap=$('radioHistoryList');if(!wrap)return;
  const sel=$('radioHistoryDevice'),codes=[...new Set((reportReady?reportEvents:events).map(e=>e.deviceCode).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'vi',{numeric:true})),key=codes.join('|');
  if(sel&&sel.dataset.codes!==key){const old=sel.value;sel.innerHTML='<option value="">Tất cả máy</option>'+codes.map(x=>'<option value="'+esc(x)+'">'+esc(label(x))+'</option>').join('');sel.value=codes.includes(old)?old:'';sel.dataset.codes=key}
- const rows=filteredHistory(),meta=$('radioHistoryMeta');
+ const rows=filteredHistory(),sequence=radioStaffSequence(rows),ordered=sequence.ordered,meta=$('radioHistoryMeta');
  if(meta)meta.textContent=rows.length+' sự kiện phù hợp | '+rows.filter(e=>!!e.signature||e.hasSignature).length+' có ảnh/chữ ký | '+rows.filter(e=>/^data:image\/png;base64,/.test(S(e.signature))).length+' ảnh PNG dự phòng (có thể mờ; AD cần xác minh quy tắc JPEG trên Firebase) | '+(reportReady?reportScope()+' · Đã kiểm tra máy chủ':events.length>=120?'Lịch sử gần đây, không dùng làm báo cáo đầy đủ theo ngày.':'Lịch sử theo quyền tài khoản.');
  if(!rows.length){wrap.innerHTML='<p class="radioEmpty">Không có lịch sử phù hợp bộ lọc.</p>';return;}
  wrap.innerHTML=(rows.length>160?'<p class="radioHint">Hiển thị 160/'+rows.length+' sự kiện mới nhất; PDF xuất đầy đủ theo bộ lọc.</p>':'')+'<div class="radioAudit"><div class="radioAuditHead"><span>Thời gian</span><span>Máy / sự kiện</span><span>Người thực hiện</span><span>Trạng thái / ghi chú</span><span>Bằng chứng</span></div>'+
- rows.slice(0,160).map(e=>{
+ ordered.slice(0,160).map((e,i,shown)=>{
   const kind=['REPORT','SWAP_OUT'].includes(e.action)?'warning':['ISSUE','SWAP_IN'].includes(e.action)?'issued':e.action==='RETURN'?'returned':'neutral';
   const note=[e.beforeStatus&&e.afterStatus?(STATUSES[e.beforeStatus]||e.beforeStatus)+' → '+(STATUSES[e.afterStatus]||e.afterStatus):'',REASON_TEXT[e.reasonCode]||'',e.details||''].filter(Boolean).join(' · ');
-  return '<article class="radioAuditRow"><div><small>THỜI GIAN</small><b>'+esc(e.at?.toDate?.()?fmt(e.at.toDate()):'Đang đồng bộ')+'</b></div><div><small>THIẾT BỊ</small><strong>'+esc(label(e.deviceCode))+'</strong><span class="radioActionBadge radioActionBadge-'+kind+'">'+esc(ACTS[e.action]||e.action)+'</span></div><div><small>NGƯỜI KÝ</small><b>'+esc(e.actorName||e.actorUid||'—')+'</b><span class="radioDetailText">'+esc(e.shift==='PM'?'Ca tối':e.shift==='AM'?'Ca sáng':'Chưa rõ ca')+'</span></div><div><small>TRẠNG THÁI / GHI CHÚ</small><span class="radioDetailText">'+esc(note||'Không có ghi chú')+'</span></div><div><small>BẰNG CHỨNG</small>'+((e.signature||e.hasSignature)?'<button type="button" class="radioViewProof" data-radio-proof="'+esc(e.id)+'">📷 Xem ảnh / chữ ký</button>':'<span class="radioDetailText">Không có ảnh</span>')+'</div></article>';
+  return (i===0||e.__radioPersonKey!==shown[i-1].__radioPersonKey?'<div class="radioAuditPerson">👤 '+esc(e.__radioPersonName)+' · Nhận → Trả theo từng mã máy</div>':'')+'<article class="radioAuditRow"><div><small>THỜI GIAN</small><b>'+esc(e.at?.toDate?.()?fmt(e.at.toDate()):'Đang đồng bộ')+'</b></div><div><small>THIẾT BỊ</small><strong>'+esc(label(e.deviceCode))+'</strong><span class="radioActionBadge radioActionBadge-'+kind+'">'+esc(ACTS[e.action]||e.action)+'</span></div><div><small>NGƯỜI KÝ</small><b>'+esc(e.actorName||e.actorUid||'—')+'</b><span class="radioDetailText">'+esc(e.shift==='PM'?'Ca tối':e.shift==='AM'?'Ca sáng':'Chưa rõ ca')+'</span></div><div><small>TRẠNG THÁI / GHI CHÚ</small><span class="radioDetailText">'+esc(note||'Không có ghi chú')+'</span></div><div><small>BẰNG CHỨNG</small>'+((e.signature||e.hasSignature)?'<button type="button" class="radioViewProof" data-radio-proof="'+esc(e.id)+'">📷 Xem ảnh / chữ ký</button>':'<span class="radioDetailText">Không có ảnh</span>')+'</div></article>';
  }).join('')+'</div>';
 }
 function radioShiftDeviceMatrix(rows){
@@ -1837,27 +1901,42 @@ function pdfPage(rows,index,total,scope,withPhotos=false,totals=null){
  x.fillStyle='#0b354d';x.font='bold 27px Arial';x.fillText('SAGS  |  E-REPORT',47,72);
  x.font='bold 35px Arial';x.fillText('BÁO CÁO KÝ NHẬN - TRẢ BỘ ĐÀM',47,140);
  x.fillStyle='#446173';x.font='19px Arial';x.fillText('Ngày xuất: '+fmt(new Date())+'  |  Người xuất: '+currentUser().name,47,177);
- x.fillText('Phạm vi: '+scope+'  |  Sự kiện đã xác minh theo bộ lọc',47,209);
+ x.fillText('Phạm vi: '+scope+'  |  Theo nhân viên: NHẬN → TRẢ',47,209,1100);
  if(totals){
-  x.fillStyle='#0d5665';x.font='bold 18px Arial';
+  x.fillStyle='#0d5665';x.font='bold 19px Arial';
   x.fillText('NHẬN '+totals.issue+'   •   TRẢ '+totals.returned+'   •   ĐỔI '+totals.swap+'   •   BÁO LỖI '+totals.fault,47,235);
  }
- const widths=[175,115,155,190,150,315],titles=['THỜI GIAN','THIẾT BỊ','THAO TÁC','NGƯỜI KÝ','TRẠNG THÁI','GHI CHÚ / ẢNH'];
+ const widths=[175,115,155,190,150,315],titles=['GIỜ FIREBASE','MÃ BỘ ĐÀM','THAO TÁC','NGƯỜI GIỮ','TRẠNG THÁI','GHI CHÚ / NGƯỜI KÝ'];
  let y=258,pos=46;x.fillStyle='#133e55';x.fillRect(46,y,1100,52);x.fillStyle='#fff';x.font='bold 16px Arial';
- titles.forEach((v,i)=>{x.fillText(v,pos+8,y+32);pos+=widths[i]});y+=52;
+ titles.forEach((v,i)=>{x.fillText(v,pos+7,y+32,widths[i]-10);pos+=widths[i]});y+=52;
+ const rowHeight=73;
  rows.forEach((e,i)=>{
-  x.fillStyle=i%2?'#fff':'#eef5f8';x.fillRect(46,y,1100,66);
-  x.strokeStyle='#d5e4e9';x.beginPath();x.moveTo(46,y+66);x.lineTo(1146,y+66);x.stroke();
-  const values=[e.at?.toDate?.()?fmt(e.at.toDate()):'Chưa đồng bộ',label(e.deviceCode),(ACTS[e.action]||e.action)+' · '+(e.shift==='PM'?'Ca tối':e.shift==='AM'?'Ca sáng':'Chưa rõ ca'),e.actorName||e.actorUid||'',(STATUSES[e.beforeStatus]||'')+' → '+(STATUSES[e.afterStatus]||''),[REASON_TEXT[e.reasonCode]||'',e.details||'',e.signature?'Có ảnh/chữ ký':''].filter(Boolean).join(' · ')];
-  let left=46;x.fillStyle='#17394b';x.font='17px Arial';
-  values.forEach((v,j)=>{pdfWrap(x,v,widths[j]-18).forEach((line,k)=>x.fillText(line,left+8,y+26+22*k));left+=widths[j]});y+=66;
+  const action=S(e.action),isReturn=action==='RETURN'||action==='SWAP_OUT',isReceive=action==='ISSUE'||action==='SWAP_IN';
+  x.fillStyle=isReturn?'#ecf8f0':isReceive?'#edf6fb':i%2?'#fff':'#f3f6f8';x.fillRect(46,y,1100,rowHeight);
+  if(i===0||e.__radioPersonKey!==rows[i-1].__radioPersonKey){
+   x.fillStyle='#00818d';x.fillRect(46,y,1100,4);
+  }
+  x.strokeStyle='#d5e4e9';x.beginPath();x.moveTo(46,y+rowHeight);x.lineTo(1146,y+rowHeight);x.stroke();
+  const owner=e.__radioPersonName||e.personName||e.actorName||e.actorUid||'—',
+   signer=S(e.actorName||e.actorUid),otherSigner=signer&&signer!==owner?'Ký: '+signer:'',
+   values=[e.at?.toDate?.()?fmt(e.at.toDate()):'Chưa đồng bộ',label(e.deviceCode),
+    (ACTS[e.action]||action)+' · '+(e.shift==='PM'?'Ca tối':e.shift==='AM'?'Ca sáng':'Chưa rõ ca'),
+    owner,(STATUSES[e.beforeStatus]||'')+' → '+(STATUSES[e.afterStatus]||''),
+    [otherSigner,REASON_TEXT[e.reasonCode]||'',e.details||'',e.signature?'Có ảnh/chữ ký':''].filter(Boolean).join(' · ')];
+  let left=46;
+  values.forEach((v,j)=>{
+   x.fillStyle=j===1?'#083f60':j===2?(isReturn?'#137249':'#0b5c8d'):j===3?'#092f49':'#203f51';
+   x.font=j===1?'bold 22px Arial':j===2||j===3?'bold 19px Arial':j===0?'bold 18px Arial':j===4?'17px Arial':'15px Arial';
+   pdfWrap(x,v,widths[j]-15).forEach((line,k)=>x.fillText(line,left+7,y+30+23*k,widths[j]-14));
+   left+=widths[j];
+  });y+=rowHeight;
  });
- x.fillStyle='#456175';x.font='16px Arial';x.fillText('Dữ liệu từ Firebase, đối chiếu thời gian máy chủ. Chỉ xuất lịch sử đã tải.',47,1615);
- x.fillText(withPhotos?'Ảnh và chữ ký nằm trong phụ lục bằng chứng kèm theo.':'Không kèm ảnh; chọn Kèm ảnh khi xuất để xem bằng chứng.',47,1642);
+ x.fillStyle='#456175';x.font='16px Arial';
+ x.fillText('Giờ Firebase là thời điểm lưu máy chủ · Lượt trả hộ được ghi rõ người ký.',47,1615,1100);
+ x.fillText(withPhotos?'Ảnh rõ để phóng to nằm ở phụ lục NHẬN / TRẢ kèm theo.':'Báo cáo không kèm ảnh; chọn Kèm ảnh khi cần đối chiếu.',47,1642,980);
  x.textAlign='right';x.fillText('Trang '+index+'/'+total,1150,1642);
  return cv;
 }
-
 
 function radioPdfStaffPageCount(rows,cutoffMs){return Math.ceil(radioStaffStatistics(rows,cutoffMs).staff.length/23)}
 function radioPdfStaffPages(rows,scope,cutoffMs,firstPage,totalPages){
@@ -1984,7 +2063,8 @@ function radioPdfOverviewPages(rows,scope,inventory,cutoffMs,detailPages=0,photo
 }
 
 function pdfBuild(canvases){
- const photoStart=3+canvases.length*3,max=photoStart-1+canvases.filter(c=>c.proofJpeg).length;
+ const proofsFor=c=>Array.isArray(c.proofJpegs)?c.proofJpegs:(c.proofJpeg?[c.proofJpeg]:[]);
+ const photoStart=3+canvases.length*3,max=photoStart-1+canvases.reduce((n,c)=>n+proofsFor(c).length,0);
  const ofs=Array(max+1).fill(0),chunks=[];let pos=0,nextPhoto=photoStart;
  const add=v=>{chunks.push(v);pos+=typeof v==='string'?v.length:v.byteLength};
  const object=(id,v)=>{ofs[id]=pos;add(id+' 0 obj\n'+v+'\nendobj\n')};
@@ -1997,18 +2077,20 @@ function pdfBuild(canvases){
   add(jpg);add('\nendstream\nendobj\n');
  };
  canvases.forEach((c,i)=>{
-  const id=3+i*3,content=id+1,img=id+2,proof=c.proofJpeg,photoId=proof?nextPhoto++:0;
+  const id=3+i*3,content=id+1,img=id+2,proofs=proofsFor(c);
+  const overlays=proofs.map((proof,j)=>({proof,id:nextPhoto++,name:'/Im'+(j+2)}));
   let cmd='q\n595 0 0 842 0 0 cm\n/Im1 Do\nQ\n';
-  if(proof){
-   const a=(n,total,extent)=>(n*extent/total).toFixed(4);
-   cmd+='q\n'+a(proof.w,900,595)+' 0 0 '+a(proof.h,1273,842)+' '+
-    a(proof.x,900,595)+' '+a(1273-proof.y-proof.h,1273,842)+' cm\n/Im2 Do\nQ\n';
+  const a=(n,total,extent)=>(n*extent/total).toFixed(4);
+  for(const layer of overlays){
+   const p=layer.proof;
+   cmd+='q\n'+a(p.w,900,595)+' 0 0 '+a(p.h,1273,842)+' '+
+    a(p.x,900,595)+' '+a(1273-p.y-p.h,1273,842)+' cm\n'+layer.name+' Do\nQ\n';
   }
-  const resources='/Im1 '+img+' 0 R'+(proof?' /Im2 '+photoId+' 0 R':'');
+  const resources='/Im1 '+img+' 0 R'+overlays.map(o=>' '+o.name+' '+o.id+' 0 R').join('');
   object(id,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << '+resources+' >> >> /Contents '+content+' 0 R >>');
   object(content,'<< /Length '+cmd.length+' >>\nstream\n'+cmd+'endstream');
   jpegObject(img,c.width,c.height,c.toDataURL('image/jpeg',0.82));
-  if(proof)jpegObject(photoId,proof.width,proof.height,proof.data);
+  for(const layer of overlays)jpegObject(layer.id,layer.proof.width,layer.proof.height,layer.proof.data);
   c.width=1;c.height=1;
  });
  const start=pos;add('xref\n0 '+(max+1)+'\n0000000000 65535 f \n');
@@ -2096,49 +2178,140 @@ async function photoPdfPage(e,index,total,fullProof=''){
  x.fillText('Trang '+index+'/'+total+' · chỉ những sự kiện đã tải theo bộ lọc',35,1248);
  return cv;
 }
+// PDF-only compression. The independently stored Firebase/Supabase evidence
+// is never overwritten or downsampled. Keep at least 1280px on the long side
+// unless the camera source was already smaller.
+async function radioPdfOptimizedJpeg(data){
+ const img=await proofImage(data),directJpeg=img.src.startsWith('data:image/jpeg;base64,');
+ if(directJpeg&&data.length<=420000)return {data,width:img.width,height:img.height};
+ const longest=Math.max(img.width,img.height),canvas=document.createElement('canvas');
+ let best=directJpeg?{data,width:img.width,height:img.height}:null;
+ try{
+  for(const [edge,quality] of [[1800,.86],[1600,.84],[1440,.82],[1280,.80]]){
+   const ratio=Math.min(1,edge/longest),width=Math.max(1,Math.round(img.width*ratio)),
+    height=Math.max(1,Math.round(img.height*ratio));
+   canvas.width=width;canvas.height=height;
+   const x=canvas.getContext('2d',{alpha:false,colorSpace:'srgb'});
+   if(!x)break;
+   x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
+   x.fillStyle='#fff';x.fillRect(0,0,width,height);x.drawImage(img,0,0,width,height);
+   const jpeg=canvas.toDataURL('image/jpeg',quality);
+   if(!jpeg.startsWith('data:image/jpeg;base64,')||jpeg.length<=120)continue;
+   if(!best||jpeg.length<best.data.length)best={data:jpeg,width,height};
+   if(jpeg.length<=420000)break;
+  }
+ }finally{canvas.width=1;canvas.height=1}
+ if(!best)throw Error('Không tạo được JPEG bằng chứng để đính kèm PDF');
+ return best;
+}
+// Each page pairs a real receipt and the matching return for the SAME machine
+// and holder. Originals stay zoomable as independent JPEG XObjects in the PDF.
+async function radioPhotoPairPdfPage(pair,index,total,fullMap){
+ const ios=/iPhone|iPad|iPod/.test(navigator.userAgent||''),scale=ios?1:1.4;
+ const cv=document.createElement('canvas');cv.width=Math.round(900*scale);cv.height=Math.round(1273*scale);
+ const x=cv.getContext('2d',{colorSpace:'srgb'});if(scale!==1)x.scale(scale,scale);
+ x.fillStyle='#fff';x.fillRect(0,0,900,1273);
+ x.fillStyle='#0a354d';x.fillRect(0,0,900,17);
+ x.fillStyle='#0a354d';x.font='bold 26px Arial';x.fillText('SAGS | ĐỐI CHIẾU ẢNH NHẬN → TRẢ',35,65,830);
+ x.fillStyle='#0c4d65';x.font='bold 34px Arial';x.fillText(pair.person.name,35,120,830);
+ x.font='bold 29px Arial';x.fillText('BỘ ĐÀM: '+label(pair.code),35,167,830);
+ x.fillStyle='#416173';x.font='19px Arial';x.fillText('Ghép theo mã máy và người giữ; giờ dưới đây lấy từ Firebase.',35,199,830);
+ cv.proofJpegs=[];
+ for(let j=0;j<2;j++){
+  const ev=pair.events[j],left=j===0?35:465,width=400,top=226;
+  const isReturn=ev&&['RETURN','SWAP_OUT'].includes(S(ev.action));
+  const isReceipt=ev&&['ISSUE','SWAP_IN'].includes(S(ev.action));
+  const head=isReturn?'TRẢ MÁY':isReceipt?'NHẬN MÁY':ev?(ACTS[ev.action]||ev.action):j===0?'CHƯA CÓ LƯỢT NHẬN TRONG KỲ':'CHƯA CÓ LƯỢT TRẢ TRONG KỲ';
+  x.fillStyle=j===0?'#0d5873':'#176c50';x.fillRect(left,top,width,62);
+  x.fillStyle='#fff';x.font='bold 25px Arial';x.fillText(head,left+14,top+41,width-24);
+  x.fillStyle='#f0f5f8';x.fillRect(left,top+62,width,836);
+  x.strokeStyle='#c5d9e2';x.lineWidth=2;x.strokeRect(left,top+62,width,836);
+  if(!ev){
+   x.fillStyle='#8b4b28';x.font='bold 21px Arial';
+   x.fillText('Không tìm thấy sự kiện trong phạm vi đã tải.',left+13,top+140,width-25);
+   continue;
+  }
+  const audit=photoAudit(ev),at=ev.at?.toDate?.();
+  x.fillStyle='#092d43';x.font='bold 24px Arial';
+  x.fillText(at?fmt(at):'CHƯA XÁC MINH GIỜ',left+13,top+106,width-24);
+  x.fillStyle='#34586b';x.font='18px Arial';
+  x.fillText('Ca: '+(ev.shift==='PM'?'TỐI':ev.shift==='AM'?'SÁNG':'Chưa rõ')+' · Máy: '+label(ev.deviceCode),left+13,top+136,width-24);
+  x.fillText('Người ký: '+S(ev.actorName||ev.actorUid||'—'),left+13,top+164,width-24);
+  x.fillStyle='#d6e4e9';x.fillRect(left+10,top+189,width-20,551);
+  let sourceText='KHÔNG CÓ ẢNH KÝ NHẬN';
+  const imageData=fullMap.get(S(ev.id));
+  if(ev.signature&&imageData){
+   try{
+    const originalAvailable=imageData!==ev.signature,raw=await proofImage(imageData);
+    sourceText=(originalAvailable?'ẢNH RÕ LƯU TRÊN MÁY CHỦ':'CHỈ CÓ ẢNH KÝ NHẬN NÉN')+' · '+raw.width+'×'+raw.height+' px';
+    const jpeg=await radioPdfOptimizedJpeg(imageData);
+    const ratio=Math.min((width-30)/jpeg.width,535/jpeg.height),w=jpeg.width*ratio,h=jpeg.height*ratio;
+    cv.proofJpegs.push({...jpeg,x:left+(width-w)/2,y:top+196+(535-h)/2,w,h});
+   }catch(error){sourceText='LỖI ĐỌC ẢNH: '+S(error?.message||error).slice(0,38)}
+  }
+  x.fillStyle=sourceText.startsWith('ẢNH RÕ')?'#125e52':'#a12724';x.font='bold 17px Arial';
+  x.fillText(sourceText,left+12,top+771,width-24);
+  x.fillStyle=audit.delta>10?'#a12724':'#2b5a63';x.font='bold 16px Arial';
+  x.fillText(audit.status,left+12,top+801,width-24);
+  x.fillStyle='#405c6a';x.font='15px Arial';
+  x.fillText('ID: '+S(ev.id||'—'),left+12,top+828,width-24);
+ }
+ x.fillStyle='#143e53';x.font='bold 18px Arial';
+ x.fillText('Giờ Firebase là thời gian máy chủ, không thay thế giờ in trên ảnh.',35,1171,830);
+ x.fillStyle='#527083';x.font='15px Arial';
+ x.fillText('Ảnh được thu nhỏ để đối chiếu; phóng to PDF để xem rõ tem, số máy và chữ ký.',35,1203,830);
+ x.fillText('Ảnh PDF tối ưu dung lượng, bản gốc không bị chỉnh sửa · Trang '+index+'/'+total,35,1234,830);
+ return cv;
+}
 function pdfStoredPage(cv){
- const width=cv.width,height=cv.height,proofJpeg=cv.proofJpeg;
+ const width=cv.width,height=cv.height,proofJpeg=cv.proofJpeg,proofJpegs=cv.proofJpegs;
  const jpeg=cv.toDataURL('image/jpeg',0.9);
  cv.width=1;cv.height=1;
- return {width,height,proofJpeg,toDataURL:()=>jpeg};
+ return {width,height,proofJpeg,proofJpegs,toDataURL:()=>jpeg};
 }
 async function exportPhotoPdf(){
  if(!canMonitor(currentUser()))return notify('Chỉ AD và Quản lý bộ đàm được xuất lịch sử kèm ảnh.',true);
  if(!connected||!navigator.onLine||!canMonitor(currentUser())||!reportReady||!reportVerified)return notify('Cần chọn ngày, ca và bấm Tải báo cáo ca từ Firebase trước khi xuất ảnh.',true);
  const rows=reportEvents;
- // PDF is always the complete verified scope; history search/device/action controls only affect on-screen rows.
+ // Export all verified events; search / device filters only affect screen rows.
  if(rows.some(e=>!e.at?.toMillis?.()))return notify('Lịch sử có sự kiện chưa xác minh giờ Firebase. Hãy đồng bộ lại.',true);
- const a=$('radioExport'),b=$('radioSummaryExport');
- if(a?.disabled||b?.disabled)return;
+ const a=$('radioExport'),b=$('radioSummaryExport');if(a?.disabled||b?.disabled)return;
  const photoMax=/iPhone|iPad|iPod/.test(navigator.userAgent||'')?40:/Android/.test(navigator.userAgent||'')?80:180;
  if(rows.length>photoMax)return notify('PDF kèm ảnh có '+rows.length+' sự kiện, vượt giới hạn '+photoMax+' trên thiết bị. Hãy chia nhỏ khoảng ngày hoặc chọn PDF không ảnh; không xuất thiếu bằng chứng.',true);
  if(a)a.disabled=true;if(b)b.disabled=true;
- const proofCount=rows.filter(e=>/^data:image\/(webp|png|jpeg);base64,/.test(S(e.signature))).length;
- notify('Đang tạo PDF có bảng tổng hợp và '+rows.length+' trang đối chiếu ảnh/chữ ký…');
+ const timeline=radioStaffSequence(rows),ordered=timeline.ordered,pairs=timeline.pairs;
+ notify('Đang tạo PDF '+pairs.length+' trang ảnh NHẬN → TRẢ cho '+rows.length+' sự kiện đã xác minh…');
  try{
-  const scope=reportScope();
-  const summaryPages=Math.ceil(rows.length/19),cutoffMs=radioReportCutoffMs(),staffPages=radioPdfStaffPageCount(rows,cutoffMs),
-   overview=radioPdfOverviewPages(rows,scope,devices,cutoffMs,staffPages+summaryPages,rows.length),
-   allPages=overview.count+staffPages+summaryPages+rows.length,stored=overview.pages.map(pdfStoredPage),totals=radioReportCounts(rows);
+  const scope=reportScope(),cutoffMs=radioReportCutoffMs(),staffPages=radioPdfStaffPageCount(rows,cutoffMs),
+   summaryPages=Math.ceil(ordered.length/17),photoPages=pairs.length,
+   overview=radioPdfOverviewPages(rows,scope,devices,cutoffMs,staffPages+summaryPages,photoPages),
+   allPages=overview.count+staffPages+summaryPages+photoPages,stored=overview.pages.map(pdfStoredPage),
+   totals=radioReportCounts(rows);
   for(const page of radioPdfStaffPages(rows,scope,cutoffMs,overview.count+1,allPages))stored.push(pdfStoredPage(page));
+  for(let i=0;i<ordered.length;i+=17)
+   stored.push(pdfStoredPage(pdfPage(ordered.slice(i,i+17),stored.length+1,allPages,scope,true,totals)));
   const compactOnly=[];let originalCount=0,missingCount=0,supabaseCount=0,purgedCount=0;
-  for(let i=0;i<rows.length;i+=19){
-   stored.push(pdfStoredPage(pdfPage(rows.slice(i,i+19),stored.length+1,allPages,scope,true,totals)));
-  }
-  // Limit concurrent Firebase image loads to four to control mobile memory.
-  for(let i=0;i<rows.length;i+=4){
+  // Exactly one image-pair page per custody episode. Each proof is fetched only
+  // when that page is prepared, to keep iOS memory bounded.
+  for(let i=0;i<pairs.length;i++){
    await new Promise(done=>requestAnimationFrame(done));
-   if(reportMode==='RANGE'){
-    const hydrated=await Promise.all(rows.slice(i,i+4).map(e=>hydrateRangeEvidence(e)));
-    for(let j=0;j<hydrated.length;j++)rows[i+j]=hydrated[j];
+   const pair=pairs[i],fullMap=new Map();
+   for(let j=0;j<pair.events.length;j++){
+    const event=pair.events[j];if(!event)continue;
+    const hydrated=reportMode==='RANGE'?await hydrateRangeEvidence(event):event;
+    pair.events[j]=hydrated;
+    const full=await highProofData(hydrated);
+    if(!hydrated.signature)missingCount++;
+    else if(full===hydrated.signature){
+     compactOnly.push(label(hydrated.deviceCode)+' · '+(ACTS[hydrated.action]||hydrated.action));
+     if(root.SAGSRadioPhotoVaultV1?.isPurged(hydrated.id))purgedCount++;
+    }else{
+     originalCount++;
+     if(root.SAGSRadioPhotoVaultV1?.isOriginal(hydrated.id))supabaseCount++;
+    }
+    fullMap.set(S(hydrated.id),full);
    }
-   const batch=rows.slice(i,i+4),full=await Promise.all(batch.map(e=>highProofData(e)));
-   for(let j=0;j<batch.length;j++){
-    if(!batch[j].signature)missingCount++;
-    else if(full[j]===batch[j].signature){compactOnly.push(label(batch[j].deviceCode)+' · '+(ACTS[batch[j].action]||batch[j].action));if(root.SAGSRadioPhotoVaultV1?.isPurged(batch[j].id))purgedCount++}
-    else {originalCount++;if(root.SAGSRadioPhotoVaultV1?.isOriginal(batch[j].id))supabaseCount++}
-    stored.push(pdfStoredPage(await photoPdfPage(batch[j],overview.count+staffPages+summaryPages+i+j+1,allPages,full[j])));
-   }
+   stored.push(pdfStoredPage(await radioPhotoPairPdfPage(pair,overview.count+staffPages+summaryPages+i+1,allPages,fullMap)));
   }
   if(!canMonitor(currentUser()))throw Error('Tài khoản không còn quyền quản lý báo cáo bộ đàm');
   if(compactOnly.length){
@@ -2154,7 +2327,7 @@ async function exportPhotoPdf(){
   const blob=pdfBuild(stored),url=URL.createObjectURL(blob),link=document.createElement('a');
   link.href=url;link.download='SAGS-BO-DAM-'+reportFileToken()+'-KEM-ANH.pdf';
   document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
-  notify('Đã xuất PDF ca '+reportScope()+': '+rows.length+' sự kiện, '+originalCount+' ảnh rõ (Supabase: '+supabaseCount+'), '+purgedCount+' ảnh gốc đã tự dọn, '+compactOnly.length+' chỉ có ảnh nén, '+missingCount+' không có ảnh.');
+  notify('Đã xuất PDF '+pairs.length+' trang ảnh NHẬN → TRẢ: '+rows.length+' sự kiện, '+originalCount+' ảnh rõ (Supabase: '+supabaseCount+'), '+purgedCount+' ảnh gốc đã tự dọn, '+compactOnly.length+' chỉ có ảnh nén, '+missingCount+' không có ảnh.');
  }catch(e){notify('Không xuất được PDF kèm ảnh: '+S(e?.message||e),true)}
  finally{if(a)a.disabled=false;if(b)b.disabled=false}
 }
