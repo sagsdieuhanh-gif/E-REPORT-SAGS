@@ -33,7 +33,7 @@ const sandbox={fmNormalizeFieldV487:x=>x,fmStyleV487:x=>({
  letterSpacing:0,lineHeight:1.08,align:x.align||'left',textColor:'#003b8e'
 }),fmIsMultiV489:()=>false,fmV6119Baseline:(fld,st,pg,py,h)=>py+h/2,
  fmV6119DrawLine(ctx,v,x,y){ctx.fillText(v,x,y)},pageNoV45:()=>15};
-vm.createContext(sandbox);vm.runInContext(segment(src)+';this.paint=fmPaintCanonicalPageV495',sandbox);
+vm.createContext(sandbox);vm.runInContext(src.slice(src.indexOf('function fmV114PdfStandardStyle('),src.indexOf('function fmPaintCanonicalPageV495('))+segment(src)+';this.paint=fmPaintCanonicalPageV495',sandbox);
 function paint(){draws.length=0;sandbox.paint(ctx,{id:f.id,fields},page,fld=>data[fld.bind])}
 paint();
 assert.equal(draws.filter(x=>x.value==='/').length,5,'canonical canvas draws 5 real separators');
