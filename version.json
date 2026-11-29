@@ -1,13 +1,13 @@
 {
-  "version": "V1.12",
-  "displayVersion": "V1.12",
-  "label": "V1.12 - CẤP QUYỀN BỘ ĐÀM VÀ ĐIỀU KIỆN LẬP BBBT",
-  "build": "V1.12-20261129-RADIO-GRANT-BBBT-GATE-01",
-  "releasedAt": "2026-11-29",
-  "type": "radio-permission-bbbt-gate",
+  "version": "V1.11",
+  "displayVersion": "V1.11",
+  "label": "V1.11 - SỬA THÊM QUYỀN TÀI KHOẢN ADMIN",
+  "build": "V1.11-20261128-ADMIN-ACCOUNT-PERMISSIONS-01",
+  "releasedAt": "2026-11-28",
+  "type": "admin-account-permissions",
   "base": "Giữ nguyên toàn bộ dữ liệu và chức năng đã ổn định từ E-REPORT-SAGS V2.2; chỉ đặt lại dãy số phiên bản hiển thị",
   "updatePolicy": "required",
-  "notes": "Cấp thêm quyền QUẢN LÝ BỘ ĐÀM cho nhân viên mà không đổi role; BBBT chỉ được làm sau khi nhận chuyến trên Firebase, nhập thông tin chuyến và mốc khai thác tối thiểu trên FSAGS 42.3/42.1/55.1.",
-  "message": "V1.12: Phân quyền bộ đàm độc lập và yêu cầu nhận chuyến + bắt đầu nhập Ramp trước BBBT.",
-  "previousBuild": "V1.11-20261128-ADMIN-ACCOUNT-PERMISSIONS-01"
+  "notes": "Sửa ADMIN Thêm / Sửa quyền chức năng cho tài khoản Firebase; server-read UID, chỉ active non-AD, non-RADIO_MANAGER; lưu trong transaction, kiểm tra quyền sau lưu; listener Firestore sau đăng nhập để nhận cập nhật; giữ nguyên vai trò chính, lịch sử nghiệp vụ và chức năng 42.3 V1.10.",
+  "message": "V1.11: ADMIN Thêm / Sửa quyền tài khoản hoạt động ổn định, đồng bộ quyền sau đăng nhập.",
+  "previousBuild": "V1.10-20261127-ADMIN-423-REPLACEMENT-01"
 }
