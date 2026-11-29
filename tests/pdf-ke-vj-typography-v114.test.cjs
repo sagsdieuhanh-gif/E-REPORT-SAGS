@@ -33,8 +33,16 @@ assert.equal(style({...tight,fontSize:14},42).fontSize,14,'Previously deliberate
 assert.equal(style({...tight,type:'textarea'},42).fontSize,20,'Multi-line fit must remain unchanged');
 assert.equal(style({...tight,type:'signature'},42).fontFamily,'Georgia','Signatures must retain independent rendering');
 assert.equal(style({...tight,type:'checkbox'},42).fontSize,20,'Checkbox geometry is not altered');
+// Real 42.1 dotted-line baseline safety: never raise the font if that would
+// clip text vertically; do raise it when 23px stays inside the original box.
+const vj=find('fsags421','f421_date');
+scope.fmV6119Baseline=()=>110;
+const fakeCanvas={save(){},restore(){},measureText(){return {actualBoundingBoxAscent:19,actualBoundingBoxDescent:4}}};
+assert.equal(scope.standard(vj.field,{fontFamily:'Times New Roman',fontWeight:'700',fontSize:20,lineHeight:1.08,fontStyle:'normal'},vj.height,fakeCanvas,100,6,'29/11/2026').fontSize,20,'Clipping VJ baseline must fall back to safe existing font');
+scope.fmV6119Baseline=()=>122;
+assert.equal(scope.standard(vj.field,{fontFamily:'Times New Roman',fontWeight:'700',fontSize:20,lineHeight:1.08,fontStyle:'normal'},vj.height,fakeCanvas,100,6,'29/11/2026').fontSize,23,'When field permits, VJ must reach KE headline size');
 const painter=runtime.slice(to,runtime.indexOf('function fmManagedPageV495(',to));
-assert(painter.includes('const st=fmV114PdfStandardStyle(fld,fmStyleV487(fld),phField)'),'Live PDF path must invoke unified helper');
+assert(painter.includes('const st=fmV114PdfStandardStyle(fld,fmStyleV487(fld),phField,ctx,py,Number(p.sourcePage||pageNoV45(p)),v)'),'Live PDF path must invoke unified helper');
 assert(painter.includes('ctx.rect(px,py-unicodeNamePad,pwField,phField+unicodeNamePad*2)'),'Original clipping rectangles must remain');
 assert(painter.includes('fmV6119DrawLine(ctx,line,tx,baseline,st,available)'),'Do not bypass field-fit or text baseline');
 assert(!source.includes('fld.x=')&&!source.includes('fld.y='),'Typography cannot rewrite field coordinates');
