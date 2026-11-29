@@ -9,6 +9,7 @@ new Function(p);new Function(h);
 assert(bootstrap.includes('window.sagsV485StartPermissionSignal=v485StartPermissionSignal'),'Login runtime must export permission signal trigger');
 assert(html.includes('sags-admin-grant-lazy-v111'),'Grant editor must lazy-load on demand');
 assert(html.includes('app/modules/admin-account-grant.v111.js'),'Lazy loading path must exist');
+assert(bootstrap.includes('RADIO_MANAGE:{label:"QUẢN LÝ BỘ ĐÀM"'),'radio management must be a per-account grant, not a replacement role');
 assert(h.includes('＋ THÊM / SỬA QUYỀN</button>'),'ADMIN must see add-permissions control');
 assert(list.includes('firebase.firestore().collection("users").get()'),'account manager uses canonical Firebase users/{UID}');
 assert(list.includes('arr.push({id:doc.id,uid:doc.id,...d'),'row actions use the Firebase Auth UID');
