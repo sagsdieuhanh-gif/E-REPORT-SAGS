@@ -29,7 +29,7 @@ const cut=s=>s.slice(s.indexOf(marker),s.indexOf(endMarker,s.indexOf(marker)));
 assert.equal(cut(runtime),cut(generated),'Canonical painter and shipped runtime must match');
 const printed=[],ctx={canvas:{width:1241,height:1755},save(){},restore(){},scale(){},fillText(v){printed.push(v)}};
 const paintSandbox={fmNormalizeFieldV487:v=>v,fmStyleV487:()=>({fontSize:20,textColor:'#003b8e'}),pageNoV45:()=>15};
-vm.createContext(paintSandbox);vm.runInContext(cut(runtime)+';this.paint=fmPaintCanonicalPageV495',paintSandbox);
+vm.createContext(paintSandbox);vm.runInContext(runtime.slice(runtime.indexOf('function fmV114PdfStandardStyle('),runtime.indexOf('function fmPaintCanonicalPageV495('))+cut(runtime)+';this.paint=fmPaintCanonicalPageV495',paintSandbox);
 const f={id:'tvj_gof_035',fields:[{key:'damageFound',type:'checkbox',pageId:'p1',x:.29,y:.95,w:.073,h:.019}]},p={id:'p1',width:1241,height:1755};
 paintSandbox.paint(ctx,f,p,()=>true);assert.deepEqual(printed,['✓']);printed.length=0;
 paintSandbox.paint(ctx,f,p,()=> 'NIL');assert.deepEqual(printed,['NIL']);printed.length=0;

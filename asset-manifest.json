@@ -1,7 +1,7 @@
 {
   "schema": 2,
-  "version": "V1.13",
-  "build": "V1.13-20261129-RADIO-PAIRED-PHOTO-PDF-01",
+  "version": "V1.14",
+  "build": "V1.14-20261129-KE-VJ-PDF-FONT-01",
   "strategy": "V2.4.8 · strict worker roster mailbox completeness and publish verification",
   "mutableMetadata": [
     "./forms/forms.registry.json",
@@ -162,8 +162,8 @@
       "bytes": 46305
     },
     "./app/generated/runtime-4.js": {
-      "sha256": "43a440f7bb8f240d4d0b3461218266c3380e40177d6d8d8c70df6f83489e2ec0",
-      "bytes": 185647
+      "sha256": "8db040f80c50b1ee811b93f032f185adec2ff0bee66dd8b1d759788943a9ba21",
+      "bytes": 186747
     },
     "./app/generated/runtime-5.js": {
       "sha256": "d7d4e38eaf40c0e2af0d25bb9449b9b6f4e62e6cd84adff298c8115e4c78551b",
@@ -842,8 +842,8 @@
       "bytes": 284127
     },
     "./index.html": {
-      "sha256": "e13a1880d70c57c88ceccb6edea59512b4b9fb8f99dcd39c40f2488599efeec9",
-      "bytes": 145581
+      "sha256": "a7de04a316f1faffb38bbd1300d87993b6783a29dc2d62350039dcfdf4a69427",
+      "bytes": 144933
     },
     "./manifest.webmanifest": {
       "sha256": "37bed2c9d467c863170a40049ca253d38862ef43a67b4d3d6a939d93302ba721",
@@ -894,16 +894,16 @@
       "bytes": 8901
     },
     "./service-worker.js": {
-      "sha256": "576fc7a58434c83d2e239f83bb947c8c21e6f167fda3c443a55ce259f8cfee9e",
-      "bytes": 22827
+      "sha256": "b9ca93d3abb265fbc7bf09466960ee7f6b902a36422b079d0eee2e277a0de571",
+      "bytes": 22803
     },
     "./storage-recovery.html": {
       "sha256": "08817204a946fbdfa404e8c083dd0c2016e935fb8fe56ff8ef99f405978d3df6",
       "bytes": 26106
     },
     "./version.json": {
-      "sha256": "24ce71751449090e1da3de0a009fd0835bd6c12aacee10359c5d193be653b3d7",
-      "bytes": 1004
+      "sha256": "85500838712140ad1cdb7757ef1fbe8cf8b1a8dddf3596143134d417630132dd",
+      "bytes": 889
     }
   },
   "mutableAssets": [
