@@ -1,7 +1,7 @@
 {
   "schema": 2,
-  "version": "V1.14",
-  "build": "V1.14-20261129-KE-VJ-PDF-FONT-01",
+  "version": "V1.15",
+  "build": "V1.15-20261129-RADIO-NAV-HOVER-01",
   "strategy": "V2.4.8 · strict worker roster mailbox completeness and publish verification",
   "mutableMetadata": [
     "./forms/forms.registry.json",
