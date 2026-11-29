@@ -1,0 +1,40 @@
+name: V1.12 radio-permission generated assets (temporary)
+on:
+  push:
+    branches: [fix/grant-radio-management-permission-20261129]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: v112-radio-permissions-build
+  cancel-in-progress: false
+jobs:
+  generate:
+    if: github.repository == 'sagsdieuhanh-gif/E-REPORT-SAGS' && github.ref == 'refs/heads/fix/grant-radio-management-permission-20261129'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Rebuild runtime and release manifest (release-gate tests run separately)
+        run: |
+          node tools/build-runtime.cjs
+          node tools/build-styles.cjs
+          node tools/release-manifest.cjs
+      - name: Commit canonical generated assets on this branch only
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -u
+          git diff --cached --stat
+          if ! git diff --cached --quiet; then
+            git commit -m "build: sync V1.12 permission-only canonical generated files"
+            git push origin HEAD:fix/grant-radio-management-permission-20261129
+          fi
