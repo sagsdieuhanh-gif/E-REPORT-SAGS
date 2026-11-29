@@ -4,11 +4,11 @@ const s=fs.readFileSync('app/modules/radio-custody.v1.js','utf8');
 const viewer=s.slice(s.indexOf('async function highProofData('),s.indexOf('let proofViewToken=',s.indexOf('async function highProofData(')));
 assert(viewer.includes("return e.signature"),'Missing remote proof should remain available only as a compressed receipt');
 const exportCode=s.slice(s.indexOf('async function exportPhotoPdf(){'),s.indexOf('async function exportPdf(){'));
-assert(exportCode.includes("const batch=rows.slice(i,i+4),full=await Promise.all(batch.map(e=>highProofData(e)))"),
+assert(exportCode.includes("const hydrated=reportMode==='RANGE'?await hydrateRangeEvidence(event):event")&&exportCode.includes("const full=await highProofData(hydrated)"),
  'Official admin PDF fetches Firebase data, not local unverified image');
-assert(exportCode.includes("if(full[j]===batch[j].signature){compactOnly.push"),
+assert(exportCode.includes("else if(full===hydrated.signature){")&&exportCode.includes('compactOnly.push('),
  'Audit must distinguish compact evidence from separate server image');
-assert(exportCode.includes("if(!batch[j].signature)missingCount++"),'Never count a missing photo as high quality');
+assert(exportCode.includes("if(!hydrated.signature)missingCount++"),'Never count a missing photo as high quality');
 assert(exportCode.includes("if(compactOnly.length)"),'No silent 44KB fallback in export');
 assert(exportCode.includes("if(!root.confirm(question))"),'Admin explicitly decides whether to include low-quality receipts');
 assert(exportCode.includes("originalCount+' ảnh rõ"),'Result must show actual evidence-source counts');
