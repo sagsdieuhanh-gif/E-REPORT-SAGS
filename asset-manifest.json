@@ -1,7 +1,7 @@
 {
   "schema": 2,
-  "version": "V1.12",
-  "build": "V1.12-20261129-RADIO-PERMISSIONS-01",
+  "version": "V1.13",
+  "build": "V1.13-20261129-RADIO-PAIRED-PHOTO-PDF-01",
   "strategy": "V2.4.8 · strict worker roster mailbox completeness and publish verification",
   "mutableMetadata": [
     "./forms/forms.registry.json",
