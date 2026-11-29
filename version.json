@@ -1,13 +1,13 @@
 {
-  "version": "V1.15",
-  "displayVersion": "V1.15",
-  "label": "V1.15 - CHỈNH KHUNG MENU KÝ NHẬN BỘ ĐÀM THEO CHUỘT",
-  "build": "V1.15-20261129-RADIO-NAV-HOVER-01",
+  "version": "V1.16",
+  "displayVersion": "V1.16",
+  "label": "V1.16 - ĐỒNG BỘ FONT SỐ/GIỜ/N/A THEO MẪU KE",
+  "build": "V1.16-20261129-PDF-TIME-FONT-KE-PARITY-01",
   "releasedAt": "2026-11-29",
-  "type": "radio-menu-hover-fix",
+  "type": "pdf-time-number-font-parity",
   "base": "Giữ nguyên toàn bộ dữ liệu và chức năng đã ổn định từ E-REPORT-SAGS V2.2; chỉ đặt lại dãy số phiên bản hiển thị",
   "updatePolicy": "required",
-  "notes": "Sửa mục Ký nhận bộ đàm trên menu PC/drawer: bỏ màu nền và viền cố định, hiển thị theo hover/focus/active; giữ nguyên bố cục, chức năng radio và font PDF V1.14.",
-  "message": "V1.15: Khung chọn Ký nhận bộ đàm không còn bị cố định khi di chuột qua mục khác.",
-  "previousBuild": "V1.14-20261129-KE-VJ-PDF-FONT-01"
+  "notes": "Đồng bộ font Times New Roman đậm trong PDF cho giờ, số, N/A cùng kiểu đã áp dụng ở phần đầu. Ưu tiên cỡ 23px trên các ô đủ chỗ, tự giữ cỡ an toàn cho ô hẹp, đặc biệt 42.1; không thay đổi dữ liệu, đường kẻ, nền mẫu hay chữ ký.",
+  "message": "V1.16: Chữ giờ, số và N/A trên PDF dùng Times New Roman Bold cùng phong cách với phần đầu.",
+  "previousBuild": "V1.15-20261129-RADIO-NAV-HOVER-01"
 }
