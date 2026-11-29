@@ -1,0 +1,36 @@
+name: V1.12 source-generated release sync (temporary branch only)
+on:
+  push:
+    branches: [fix/grant-radio-management-permission-20261129]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: v112-generated-release
+  cancel-in-progress: false
+jobs:
+  generate:
+    if: github.repository == 'sagsdieuhanh-gif/E-REPORT-SAGS' && github.ref == 'refs/heads/fix/grant-radio-management-permission-20261129'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Generate canonical runtime, styles, manifest and test full release
+        run: npm run release
+      - name: Commit only generated release assets to feature branch
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/generated app/modules/roster-open-guard.v1.js asset-manifest.json index.html service-worker.js
+          if ! git diff --cached --quiet; then
+            git commit -m "build: sync tested V1.12 canonical release artifacts"
+            git push origin HEAD:fix/grant-radio-management-permission-20261129
+          fi
