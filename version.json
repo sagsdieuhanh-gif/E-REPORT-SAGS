@@ -1,13 +1,13 @@
 {
-  "version": "V1.14",
-  "displayVersion": "V1.14",
-  "label": "V1.14 - ĐỒNG BỘ FONT DỮ LIỆU PDF THEO MẪU KE",
-  "build": "V1.14-20261129-KE-VJ-PDF-FONT-01",
+  "version": "V1.15",
+  "displayVersion": "V1.15",
+  "label": "V1.15 - CHỈNH KHUNG MENU KÝ NHẬN BỘ ĐÀM THEO CHUỘT",
+  "build": "V1.15-20261129-RADIO-NAV-HOVER-01",
   "releasedAt": "2026-11-29",
-  "type": "pdf-data-typography-standard",
+  "type": "radio-menu-hover-fix",
   "base": "Giữ nguyên toàn bộ dữ liệu và chức năng đã ổn định từ E-REPORT-SAGS V2.2; chỉ đặt lại dãy số phiên bản hiển thị",
   "updatePolicy": "required",
-  "notes": "Chuẩn hóa chữ dữ liệu PDF kiểu KE: Times New Roman đậm, 23px cho các ô đủ cao; tự giữ cỡ nhỏ ở ô hẹp, không thay đổi vị trí các trường, nền biểu mẫu, chữ ký hoặc dữ liệu chuyến bay.",
-  "message": "V1.14: Thống nhất chữ dữ liệu màu xanh trong PDF giữa KE, VJ và các hãng; vẫn vừa đúng ô in.",
-  "previousBuild": "V1.13-20261129-RADIO-PAIRED-PHOTO-PDF-01"
+  "notes": "Sửa mục Ký nhận bộ đàm trên menu PC/drawer: bỏ màu nền và viền cố định, hiển thị theo hover/focus/active; giữ nguyên bố cục, chức năng radio và font PDF V1.14.",
+  "message": "V1.15: Khung chọn Ký nhận bộ đàm không còn bị cố định khi di chuột qua mục khác.",
+  "previousBuild": "V1.14-20261129-KE-VJ-PDF-FONT-01"
 }

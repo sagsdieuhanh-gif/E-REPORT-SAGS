@@ -112,9 +112,12 @@ html.new-ui-v1 body :is(.v174DataHubPanel,.v181AdminPanel,.sagsAdminPanel,.drPan
  html.new-ui-v1 body #fwcModal.show :is(.v1199FlightGrid,.v478RoleGrid){display:grid!important;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))!important;gap:10px!important}
 }
 
-.v6494Nav button[data-v6494-key="radio"]{background:#103849;border-color:#3c7b8d;color:#ecfbff}
+/* Radio is a normal navigation item, not an always-selected tile.
+   Hover/focus follows the pointer; active indicates only the current section. */
+.v6494Nav button[data-v6494-key="radio"]:is(:hover,:focus-visible,.active){background:#103849;border-color:#3c7b8d;color:#ecfbff}
 .v6494Nav button[data-v6494-key="radio"] i{background:#125069;color:#8df5e2}
-#v157Drawer .v157MenuItem[data-sags-radio-shortcut]{border:1px solid #4c8497!important;background:#12364b!important;color:#e7fbff!important}
+.v6494Nav:has(button:hover) button[data-v6494-key="radio"].active:not(:hover){background:transparent;border-color:transparent;color:#a9bfcd}
+#v157Drawer .v157MenuItem[data-sags-radio-shortcut]:is(:hover,:focus-visible,.active){border-color:#4c8497!important;background:#12364b!important;color:#e7fbff!important}
 @media(min-width:768px) and (max-width:1150px){.v6494QuickGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* RADIO_MANAGER: hide flight shortcuts and search, keeping only the radio workspace. */
