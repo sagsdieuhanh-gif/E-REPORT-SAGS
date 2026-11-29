@@ -1321,22 +1321,86 @@ function filteredHistory(){
   if(!reportReady&&dateFilter==='week'&&(!at||at<now-7*86400000))return false;
   if(device&&e.deviceCode!==device)return false;
   if(action&&e.action!==action)return false;
-  if(search&&![e.actorName,e.actorUid,e.deviceCode,e.details,ACTS[e.action],REASON_TEXT[e.reasonCode]].join(' ').toLocaleLowerCase('vi-VN').includes(search))return false;
+  if(search&&![e.actorName,e.actorUid,e.personName,e.personUid,e.deviceCode,e.details,ACTS[e.action],REASON_TEXT[e.reasonCode]].join(' ').toLocaleLowerCase('vi-VN').includes(search))return false;
   return true;
  });
+}
+// Pair immutable receipt/return events by device and holder (NOT by the signer).
+// A return signed by ADMIN is shown under the original holder. A return whose
+// receipt was outside the selected report stays visibly unmatched.
+function radioStaffSequence(input){
+ const chronological=[...input].sort((a,b)=>(a.at?.toMillis?.()||0)-(b.at?.toMillis?.()||0)||
+  Number(a.deviceVersion||0)-Number(b.deviceVersion||0)||S(a.id).localeCompare(S(b.id)));
+ const people=new Map(),active=new Map();
+ const owner=(e,holder)=>{
+  const uid=S(holder?.uid||e.personUid||e.actorUid);
+  const name=S(holder?.name||e.personName||e.actorName||uid)||'Chưa xác định';
+  return {key:uid?'uid:'+uid:'name:'+name.toLocaleLowerCase('vi-VN'),uid,name};
+ };
+ const group=person=>{
+  if(!people.has(person.key))people.set(person.key,{...person,episodes:[]});
+  const item=people.get(person.key);
+  if(item.name==='Chưa xác định'&&person.name)item.name=person.name;
+  return item;
+ };
+ const add=(e,person)=>{
+  const g=group(person),episode={events:[],person:g,code:S(e.deviceCode),received:null,returned:null};
+  g.episodes.push(episode);return episode;
+ };
+ const append=(episode,e)=>{
+  const item={...e,__radioPersonKey:episode.person.key,__radioPersonName:episode.person.name};
+  episode.events.push(item);return item;
+ };
+ for(const e of chronological){
+  const action=S(e.action),code=S(e.deviceCode),previous=active.get(code);
+  if(action==='ISSUE'||action==='SWAP_IN'){
+   const person=owner(e),episode=add(e,person);
+   episode.received=append(episode,e);active.set(code,episode);
+   continue;
+  }
+  if(action==='RETURN'||action==='SWAP_OUT'){
+   const matching=previous&&(!S(e.personUid)||!previous.person.uid||S(e.personUid)===previous.person.uid);
+   if(matching){
+    previous.returned=append(previous,e);active.delete(code);
+   }else{
+    const episode=add(e,owner(e));
+    episode.returned=append(episode,e);
+    // A conflicting holder must not silently close the earlier open receipt.
+   }
+   continue;
+  }
+  if(action==='REPORT'&&previous&&(!S(e.personUid)||!previous.person.uid||S(e.personUid)===previous.person.uid)){
+   append(previous,e);continue;
+  }
+  append(add(e,owner(e)),e);
+ }
+ const groups=[...people.values()].sort((a,b)=>a.name.localeCompare(b.name,'vi')||a.key.localeCompare(b.key));
+ const ordered=[],pairs=[];
+ for(const g of groups){
+  g.episodes.sort((a,b)=>(a.events[0]?.at?.toMillis?.()||0)-(b.events[0]?.at?.toMillis?.()||0));
+  for(const episode of g.episodes){
+   ordered.push(...episode.events);
+   if(episode.received&&episode.returned)pairs.push({person:g,code:episode.code,events:[episode.received,episode.returned]});
+   else if(episode.received)pairs.push({person:g,code:episode.code,events:[episode.received,null]});
+   else if(episode.returned)pairs.push({person:g,code:episode.code,events:[null,episode.returned]});
+   for(const extra of episode.events.filter(e=>e!==episode.received&&e!==episode.returned))
+    pairs.push({person:g,code:episode.code,events:[extra,null]});
+  }
+ }
+ return {groups,ordered,pairs};
 }
 function renderHistory(){
  const wrap=$('radioHistoryList');if(!wrap)return;
  const sel=$('radioHistoryDevice'),codes=[...new Set((reportReady?reportEvents:events).map(e=>e.deviceCode).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'vi',{numeric:true})),key=codes.join('|');
  if(sel&&sel.dataset.codes!==key){const old=sel.value;sel.innerHTML='<option value="">Tất cả máy</option>'+codes.map(x=>'<option value="'+esc(x)+'">'+esc(label(x))+'</option>').join('');sel.value=codes.includes(old)?old:'';sel.dataset.codes=key}
- const rows=filteredHistory(),meta=$('radioHistoryMeta');
+ const rows=filteredHistory(),sequence=radioStaffSequence(rows),ordered=sequence.ordered,meta=$('radioHistoryMeta');
  if(meta)meta.textContent=rows.length+' sự kiện phù hợp | '+rows.filter(e=>!!e.signature||e.hasSignature).length+' có ảnh/chữ ký | '+rows.filter(e=>/^data:image\/png;base64,/.test(S(e.signature))).length+' ảnh PNG dự phòng (có thể mờ; AD cần xác minh quy tắc JPEG trên Firebase) | '+(reportReady?reportScope()+' · Đã kiểm tra máy chủ':events.length>=120?'Lịch sử gần đây, không dùng làm báo cáo đầy đủ theo ngày.':'Lịch sử theo quyền tài khoản.');
  if(!rows.length){wrap.innerHTML='<p class="radioEmpty">Không có lịch sử phù hợp bộ lọc.</p>';return;}
  wrap.innerHTML=(rows.length>160?'<p class="radioHint">Hiển thị 160/'+rows.length+' sự kiện mới nhất; PDF xuất đầy đủ theo bộ lọc.</p>':'')+'<div class="radioAudit"><div class="radioAuditHead"><span>Thời gian</span><span>Máy / sự kiện</span><span>Người thực hiện</span><span>Trạng thái / ghi chú</span><span>Bằng chứng</span></div>'+
- rows.slice(0,160).map(e=>{
+ ordered.slice(0,160).map((e,i,shown)=>{
   const kind=['REPORT','SWAP_OUT'].includes(e.action)?'warning':['ISSUE','SWAP_IN'].includes(e.action)?'issued':e.action==='RETURN'?'returned':'neutral';
   const note=[e.beforeStatus&&e.afterStatus?(STATUSES[e.beforeStatus]||e.beforeStatus)+' → '+(STATUSES[e.afterStatus]||e.afterStatus):'',REASON_TEXT[e.reasonCode]||'',e.details||''].filter(Boolean).join(' · ');
-  return '<article class="radioAuditRow"><div><small>THỜI GIAN</small><b>'+esc(e.at?.toDate?.()?fmt(e.at.toDate()):'Đang đồng bộ')+'</b></div><div><small>THIẾT BỊ</small><strong>'+esc(label(e.deviceCode))+'</strong><span class="radioActionBadge radioActionBadge-'+kind+'">'+esc(ACTS[e.action]||e.action)+'</span></div><div><small>NGƯỜI KÝ</small><b>'+esc(e.actorName||e.actorUid||'—')+'</b><span class="radioDetailText">'+esc(e.shift==='PM'?'Ca tối':e.shift==='AM'?'Ca sáng':'Chưa rõ ca')+'</span></div><div><small>TRẠNG THÁI / GHI CHÚ</small><span class="radioDetailText">'+esc(note||'Không có ghi chú')+'</span></div><div><small>BẰNG CHỨNG</small>'+((e.signature||e.hasSignature)?'<button type="button" class="radioViewProof" data-radio-proof="'+esc(e.id)+'">📷 Xem ảnh / chữ ký</button>':'<span class="radioDetailText">Không có ảnh</span>')+'</div></article>';
+  return (i===0||e.__radioPersonKey!==shown[i-1].__radioPersonKey?'<div class="radioAuditPerson">👤 '+esc(e.__radioPersonName)+' · Nhận → Trả theo từng mã máy</div>':'')+'<article class="radioAuditRow"><div><small>THỜI GIAN</small><b>'+esc(e.at?.toDate?.()?fmt(e.at.toDate()):'Đang đồng bộ')+'</b></div><div><small>THIẾT BỊ</small><strong>'+esc(label(e.deviceCode))+'</strong><span class="radioActionBadge radioActionBadge-'+kind+'">'+esc(ACTS[e.action]||e.action)+'</span></div><div><small>NGƯỜI KÝ</small><b>'+esc(e.actorName||e.actorUid||'—')+'</b><span class="radioDetailText">'+esc(e.shift==='PM'?'Ca tối':e.shift==='AM'?'Ca sáng':'Chưa rõ ca')+'</span></div><div><small>TRẠNG THÁI / GHI CHÚ</small><span class="radioDetailText">'+esc(note||'Không có ghi chú')+'</span></div><div><small>BẰNG CHỨNG</small>'+((e.signature||e.hasSignature)?'<button type="button" class="radioViewProof" data-radio-proof="'+esc(e.id)+'">📷 Xem ảnh / chữ ký</button>':'<span class="radioDetailText">Không có ảnh</span>')+'</div></article>';
  }).join('')+'</div>';
 }
 function radioShiftDeviceMatrix(rows){
