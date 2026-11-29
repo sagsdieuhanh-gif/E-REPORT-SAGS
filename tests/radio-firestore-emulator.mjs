@@ -14,7 +14,7 @@ const jpegWithin=limit=>{
  const prefix='data:image/jpeg;base64,';
  return prefix+'A'.repeat(4*Math.floor((limit-prefix.length)/4));
 };
-const names={admin:'Quản trị',alice:'Nhân viên A',bob:'Nhân viên B',radioManager:'Quản lý bộ đàm'};
+const names={admin:'Quản trị',alice:'Nhân viên A',bob:'Nhân viên B',radioGranted:'Nhân viên được AD cấp quyền bộ đàm',radioManager:'Quản lý bộ đàm'};
 const baseDevice=(code,eventId)=>({
  schemaVersion:1,code,label:code,status:'READY',holderUid:'',holderName:'',shift:'',faultCode:'',faultDetail:'',battery:'UNKNOWN',
  version:0,lastEventId:eventId,updatedAt:serverTimestamp()
