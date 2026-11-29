@@ -2273,39 +2273,45 @@ async function exportPhotoPdf(){
  if(!canMonitor(currentUser()))return notify('Chỉ AD và Quản lý bộ đàm được xuất lịch sử kèm ảnh.',true);
  if(!connected||!navigator.onLine||!canMonitor(currentUser())||!reportReady||!reportVerified)return notify('Cần chọn ngày, ca và bấm Tải báo cáo ca từ Firebase trước khi xuất ảnh.',true);
  const rows=reportEvents;
- // PDF is always the complete verified scope; history search/device/action controls only affect on-screen rows.
+ // Export all verified events; search / device filters only affect screen rows.
  if(rows.some(e=>!e.at?.toMillis?.()))return notify('Lịch sử có sự kiện chưa xác minh giờ Firebase. Hãy đồng bộ lại.',true);
- const a=$('radioExport'),b=$('radioSummaryExport');
- if(a?.disabled||b?.disabled)return;
+ const a=$('radioExport'),b=$('radioSummaryExport');if(a?.disabled||b?.disabled)return;
  const photoMax=/iPhone|iPad|iPod/.test(navigator.userAgent||'')?40:/Android/.test(navigator.userAgent||'')?80:180;
  if(rows.length>photoMax)return notify('PDF kèm ảnh có '+rows.length+' sự kiện, vượt giới hạn '+photoMax+' trên thiết bị. Hãy chia nhỏ khoảng ngày hoặc chọn PDF không ảnh; không xuất thiếu bằng chứng.',true);
  if(a)a.disabled=true;if(b)b.disabled=true;
- const proofCount=rows.filter(e=>/^data:image\/(webp|png|jpeg);base64,/.test(S(e.signature))).length;
- notify('Đang tạo PDF có bảng tổng hợp và '+rows.length+' trang đối chiếu ảnh/chữ ký…');
+ const timeline=radioStaffSequence(rows),ordered=timeline.ordered,pairs=timeline.pairs;
+ notify('Đang tạo PDF '+pairs.length+' trang ảnh NHẬN → TRẢ cho '+rows.length+' sự kiện đã xác minh…');
  try{
-  const scope=reportScope();
-  const summaryPages=Math.ceil(rows.length/19),cutoffMs=radioReportCutoffMs(),staffPages=radioPdfStaffPageCount(rows,cutoffMs),
-   overview=radioPdfOverviewPages(rows,scope,devices,cutoffMs,staffPages+summaryPages,rows.length),
-   allPages=overview.count+staffPages+summaryPages+rows.length,stored=overview.pages.map(pdfStoredPage),totals=radioReportCounts(rows);
+  const scope=reportScope(),cutoffMs=radioReportCutoffMs(),staffPages=radioPdfStaffPageCount(rows,cutoffMs),
+   summaryPages=Math.ceil(ordered.length/17),photoPages=pairs.length,
+   overview=radioPdfOverviewPages(rows,scope,devices,cutoffMs,staffPages+summaryPages,photoPages),
+   allPages=overview.count+staffPages+summaryPages+photoPages,stored=overview.pages.map(pdfStoredPage),
+   totals=radioReportCounts(rows);
   for(const page of radioPdfStaffPages(rows,scope,cutoffMs,overview.count+1,allPages))stored.push(pdfStoredPage(page));
+  for(let i=0;i<ordered.length;i+=17)
+   stored.push(pdfStoredPage(pdfPage(ordered.slice(i,i+17),stored.length+1,allPages,scope,true,totals)));
   const compactOnly=[];let originalCount=0,missingCount=0,supabaseCount=0,purgedCount=0;
-  for(let i=0;i<rows.length;i+=19){
-   stored.push(pdfStoredPage(pdfPage(rows.slice(i,i+19),stored.length+1,allPages,scope,true,totals)));
-  }
-  // Limit concurrent Firebase image loads to four to control mobile memory.
-  for(let i=0;i<rows.length;i+=4){
+  // Exactly one image-pair page per custody episode. Each proof is fetched only
+  // when that page is prepared, to keep iOS memory bounded.
+  for(let i=0;i<pairs.length;i++){
    await new Promise(done=>requestAnimationFrame(done));
-   if(reportMode==='RANGE'){
-    const hydrated=await Promise.all(rows.slice(i,i+4).map(e=>hydrateRangeEvidence(e)));
-    for(let j=0;j<hydrated.length;j++)rows[i+j]=hydrated[j];
+   const pair=pairs[i],fullMap=new Map();
+   for(let j=0;j<pair.events.length;j++){
+    const event=pair.events[j];if(!event)continue;
+    const hydrated=reportMode==='RANGE'?await hydrateRangeEvidence(event):event;
+    pair.events[j]=hydrated;
+    const full=await highProofData(hydrated);
+    if(!hydrated.signature)missingCount++;
+    else if(full===hydrated.signature){
+     compactOnly.push(label(hydrated.deviceCode)+' · '+(ACTS[hydrated.action]||hydrated.action));
+     if(root.SAGSRadioPhotoVaultV1?.isPurged(hydrated.id))purgedCount++;
+    }else{
+     originalCount++;
+     if(root.SAGSRadioPhotoVaultV1?.isOriginal(hydrated.id))supabaseCount++;
+    }
+    fullMap.set(S(hydrated.id),full);
    }
-   const batch=rows.slice(i,i+4),full=await Promise.all(batch.map(e=>highProofData(e)));
-   for(let j=0;j<batch.length;j++){
-    if(!batch[j].signature)missingCount++;
-    else if(full[j]===batch[j].signature){compactOnly.push(label(batch[j].deviceCode)+' · '+(ACTS[batch[j].action]||batch[j].action));if(root.SAGSRadioPhotoVaultV1?.isPurged(batch[j].id))purgedCount++}
-    else {originalCount++;if(root.SAGSRadioPhotoVaultV1?.isOriginal(batch[j].id))supabaseCount++}
-    stored.push(pdfStoredPage(await photoPdfPage(batch[j],overview.count+staffPages+summaryPages+i+j+1,allPages,full[j])));
-   }
+   stored.push(pdfStoredPage(await radioPhotoPairPdfPage(pair,overview.count+staffPages+summaryPages+i+1,allPages,fullMap)));
   }
   if(!canMonitor(currentUser()))throw Error('Tài khoản không còn quyền quản lý báo cáo bộ đàm');
   if(compactOnly.length){
@@ -2321,7 +2327,7 @@ async function exportPhotoPdf(){
   const blob=pdfBuild(stored),url=URL.createObjectURL(blob),link=document.createElement('a');
   link.href=url;link.download='SAGS-BO-DAM-'+reportFileToken()+'-KEM-ANH.pdf';
   document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
-  notify('Đã xuất PDF ca '+reportScope()+': '+rows.length+' sự kiện, '+originalCount+' ảnh rõ (Supabase: '+supabaseCount+'), '+purgedCount+' ảnh gốc đã tự dọn, '+compactOnly.length+' chỉ có ảnh nén, '+missingCount+' không có ảnh.');
+  notify('Đã xuất PDF '+pairs.length+' trang ảnh NHẬN → TRẢ: '+rows.length+' sự kiện, '+originalCount+' ảnh rõ (Supabase: '+supabaseCount+'), '+purgedCount+' ảnh gốc đã tự dọn, '+compactOnly.length+' chỉ có ảnh nén, '+missingCount+' không có ảnh.');
  }catch(e){notify('Không xuất được PDF kèm ảnh: '+S(e?.message||e),true)}
  finally{if(a)a.disabled=false;if(b)b.disabled=false}
 }
