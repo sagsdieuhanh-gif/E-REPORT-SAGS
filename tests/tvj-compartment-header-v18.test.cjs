@@ -44,7 +44,7 @@ const canonical=read('app/core/runtime.v503hf2.bundle.js'),shipped=read('app/gen
 const extract=s=>{const a=s.indexOf('function fmPaintCanonicalPageV495('),b=s.indexOf('function fmManagedPageV495(',a);assert(a>0&&b>a);return s.slice(a,b)};
 assert.equal(extract(canonical),extract(shipped));
 const pctx={fmNormalizeFieldV487:x=>x,fmStyleV487:x=>({fontSize:20,fontStyle:'normal',fontWeight:'700',fontFamily:'Times New Roman',textColor:'#003b8e',align:x.align||'center',lineHeight:1.08,letterSpacing:0}),fmIsMultiV489:()=>false,fmV6119Baseline:(f,st,p,y,h)=>y+h/2,fmV6119DrawLine:(ctx,v,x,y)=>ctx.fillText(v,x,y),pageNoV45:()=>15};
-vm.createContext(pctx);vm.runInContext(extract(canonical)+';this.paint=fmPaintCanonicalPageV495;',pctx);
+vm.createContext(pctx);vm.runInContext(canonical.slice(canonical.indexOf('function fmV114PdfStandardStyle('),canonical.indexOf('function fmPaintCanonicalPageV495('))+extract(canonical)+';this.paint=fmPaintCanonicalPageV495;',pctx);
 let prints=[],masks=[];const canvas={canvas:{width:1241,height:1755},save(){},restore(){},scale(){},beginPath(){},rect(){},clip(){},fillStyle:'',textAlign:'',textBaseline:'',font:'',measureText(s){return {width:String(s).length*10}},fillRect(...args){masks.push(args)},fillText(v){prints.push(String(v))}};
 pctx.paint(canvas,tvj,tvj.pages[0],()=>undefined);
 assert.equal(prints.filter(x=>x==='-').length,4,'4 blank header cells show minus marker');
