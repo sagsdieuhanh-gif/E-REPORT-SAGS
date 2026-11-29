@@ -28,7 +28,7 @@ function actor(uid){return getDb(uid)}
 async function seedUsers(){
  await env.withSecurityRulesDisabled(async c=>{
   const db=c.firestore();
-  for(const [uid,role,active] of [['admin','ADMIN',true],['alice','DH',true],['bob','DH',true],['radioManager','RADIO_MANAGER',true],['radioInactive','RADIO_MANAGER',false],['inactive','DH',false]]){
+  for(const [uid,role,active] of [['admin','ADMIN',true],['alice','DH',true],['bob','DH',true],['radioGranted','DH',true],['radioManager','RADIO_MANAGER',true],['radioInactive','RADIO_MANAGER',false],['inactive','DH',false]]){
    await setDoc(doc(db,'users',uid),{role,active,username:uid,email:uid+'@example.test'});
   }
  });
@@ -94,6 +94,18 @@ async function main(){
  await assertFails(getDoc(doc(getDb('inactive'),root,'DH01')));
  await assertFails(createRadio('alice','DH02')); // staff must not initialize asset master
  await assertSucceeds(createRadio('admin','DH01'));
+ // A normal DH retains its flight role and gets monitoring only when AD grants it.
+ await assertFails(getDocs(collection(getDb('radioGranted'),audit)));
+ await env.withSecurityRulesDisabled(c=>updateDoc(doc(c.firestore(),'users','radioGranted'),{
+  featureOverridesV485:{RADIO_MANAGE:true}
+ }));
+ await assertSucceeds(getDocs(collection(getDb('radioGranted'),audit)));
+ await assertFails(getDoc(doc(getDb('radioGranted'),'users','admin')));
+ await assertFails(createRadio('radioGranted','DH44')); // radio grant is not ADMIN
+ await env.withSecurityRulesDisabled(c=>updateDoc(doc(c.firestore(),'users','radioGranted'),{
+  featureOverridesV485:{}
+ }));
+ await assertFails(getDocs(collection(getDb('radioGranted'),audit))); // revocation
  // RADIO_MANAGER can monitor radios but cannot read operational/business data.
  await assertSucceeds(getDoc(doc(getDb('radioManager'),root,'DH01')));
  await assertSucceeds(getDoc(doc(getDb('radioManager'),'users','radioManager')));
