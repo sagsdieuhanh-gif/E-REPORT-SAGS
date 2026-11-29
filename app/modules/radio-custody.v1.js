@@ -85,7 +85,7 @@ let rosterRef=null,rosterCb=null,rosterRows=[],rosterAccounts=new Map(),rosterAu
 function session(){try{return root.__sagsGetSession?.()||{}}catch(_){return{}}}
 function currentUser(){const u=root.firebase?.auth?.().currentUser,s=session(),p=s.profile||root.currentUserProfile||{};return {uid:u?.uid||'',name:S(p.fullName||p.name||p.displayName||p.username||u?.displayName||u?.email||'Nhân viên'),role:S(s.role||p.role||root.currentRole).toUpperCase()}}
 function isAdmin(u){return ['ADMIN','AD'].includes(u?.role)}
-function canMonitor(u){return isAdmin(u)||u?.role==='RADIO_MANAGER'}
+function canMonitor(u){return isAdmin(u)||u?.role==='RADIO_MANAGER'||(!!u?.uid&&typeof root.v485Can==='function'&&root.v485Can('RADIO_MANAGE'))}
 function fs(){if(!root.firebase?.apps?.length||!root.firebase?.firestore)throw Error('Chưa khởi tạo kết nối Firebase.');return root.firebase.firestore()}
 function fv(){return root.firebase.firestore.FieldValue.serverTimestamp()}
 function errText(e){if(String(e?.code||'').includes('permission-denied'))return 'FIREBASE TỪ CHỐI GIAO DỊCH'+(choice?.code?' '+label(choice.code):' BỘ ĐÀM')+': có thể do dữ liệu hoặc quyền ghi của máy này chưa đáp ứng quy tắc. Kiểm tra trạng thái máy, UID người giữ, pin và thông tin lỗi. Ảnh và chữ ký nháp trên thiết bị không bị tự xóa.';if(!navigator.onLine)return 'Mất kết nối. Không ghi nhận nhận/trả khi ngoại tuyến.';return S(e?.message||e||'Có lỗi, thử lại.')}

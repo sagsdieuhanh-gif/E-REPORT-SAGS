@@ -21,7 +21,7 @@ assert(account.includes("'RADIO_MANAGER']).has(d.username)"),'Role code is not a
 assert(perms.includes('if(r==="RADIO_MANAGER")return v485Blank()'), 'No granted flight feature can elevate radio-only role');
 assert(menu.includes("if(role()==='RADIO_MANAGER')return key==='home'||key==='radio'"), 'Radio-only menu contract');
 assert(menu.includes("if(role()==='RADIO_MANAGER'&&key!=='home'&&key!=='radio')return;"), 'Prevent forbidden direct menu routing');
-assert(radio.includes("function canMonitor(u){return isAdmin(u)||u?.role==='RADIO_MANAGER'}"));
+assert(radio.includes("function canMonitor(u){return isAdmin(u)||u?.role===\'RADIO_MANAGER\'||"),"Dedicated radio role and extra granted function must both enable monitoring");
 assert(radio.includes("if(!rosterDate||!isAdmin(currentUser()))return;"),'Roster audit must remain AD only');
 assert(radio.includes("if(!isAdmin(currentUser())||$('sagsRadioPanel')?.hidden)return;"),'Manager must not subscribe to RTDB roster');
 assert(radio.includes("if(!isAdmin(currentUser())||!rosterDate||!connected||!navigator.onLine)return renderRosterAlert();"),'Manager must not list users for roster reconciliation');

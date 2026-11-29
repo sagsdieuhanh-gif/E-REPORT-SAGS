@@ -1,13 +1,13 @@
 {
-  "version": "V1.11",
-  "displayVersion": "V1.11",
-  "label": "V1.11 - SỬA THÊM QUYỀN TÀI KHOẢN ADMIN",
-  "build": "V1.11-20261128-ADMIN-ACCOUNT-PERMISSIONS-01",
-  "releasedAt": "2026-11-28",
-  "type": "admin-account-permissions",
+  "version": "V1.12",
+  "displayVersion": "V1.12",
+  "label": "V1.12 - THÊM QUYỀN QUẢN LÝ BỘ ĐÀM CHO TÀI KHOẢN",
+  "build": "V1.12-20261129-RADIO-PERMISSIONS-01",
+  "releasedAt": "2026-11-29",
+  "type": "additive-radio-management-permission",
   "base": "Giữ nguyên toàn bộ dữ liệu và chức năng đã ổn định từ E-REPORT-SAGS V2.2; chỉ đặt lại dãy số phiên bản hiển thị",
   "updatePolicy": "required",
-  "notes": "Sửa ADMIN Thêm / Sửa quyền chức năng cho tài khoản Firebase; server-read UID, chỉ active non-AD, non-RADIO_MANAGER; lưu trong transaction, kiểm tra quyền sau lưu; listener Firestore sau đăng nhập để nhận cập nhật; giữ nguyên vai trò chính, lịch sử nghiệp vụ và chức năng 42.3 V1.10.",
-  "message": "V1.11: ADMIN Thêm / Sửa quyền tài khoản hoạt động ổn định, đồng bộ quyền sau đăng nhập.",
-  "previousBuild": "V1.10-20261127-ADMIN-423-REPLACEMENT-01"
+  "notes": "ADMIN cấp/thu hồi QUẢN LÝ BỘ ĐÀM trong Thêm/Sửa quyền cho tài khoản DH/CBTT/PVHK/KH. Không thay đổi vai trò chính. Giới hạn server-side bằng Firestore Rules; không thay đổi luồng BBBT.",
+  "message": "V1.12: Cấp quyền Quản lý bộ đàm bổ sung, giữ nguyên các biểu mẫu và chức năng khác.",
+  "previousBuild": "V1.11-20261128-ADMIN-ACCOUNT-PERMISSIONS-01"
 }
