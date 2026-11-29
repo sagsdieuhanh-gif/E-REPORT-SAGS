@@ -23,10 +23,10 @@ const events=[
 const result=ctx.sequence(events);
 assert.equal(result.ordered.length,events.length,'No event may be silently dropped');
 assert.equal(new Set(result.ordered.map(x=>x.id)).size,events.length,'No event duplicated');
-assert.deepEqual(result.groups.map(x=>x.name),['Alice','Bob','Earlier Holder']);
-assert.deepEqual(result.ordered.map(x=>x.id),['a1','a2','a3','r1','b1','b2','o1'],
+assert.deepEqual([...result.groups].map(x=>x.name),['Alice','Bob','Earlier Holder']);
+assert.deepEqual([...result.ordered].map(x=>x.id),['a1','a2','a3','r1','b1','b2','o1'],
  'Each holder must have chronological receipt/return pairs, then next device');
-assert.deepEqual(result.pairs.map(p=>p.events.map(e=>e?.id||null)),
+assert.deepEqual([...result.pairs].map(p=>[...p.events].map(e=>e?.id||null)),
  [['a1','a2'],['a3',null],['r1',null],['b1','b2'],[null,'o1']],
  'Paired PDF matches real owner+device; unmatched return stays clearly unmatched');
 assert.equal(result.ordered.find(x=>x.id==='b2').__radioPersonName,'Bob',
