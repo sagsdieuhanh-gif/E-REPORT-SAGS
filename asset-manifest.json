@@ -162,8 +162,8 @@
       "bytes": 46305
     },
     "./app/generated/runtime-4.js": {
-      "sha256": "8db040f80c50b1ee811b93f032f185adec2ff0bee66dd8b1d759788943a9ba21",
-      "bytes": 186747
+      "sha256": "c3fad3559cdff35db5f7fd994f83d7e75c1104533c97c40dfebc76f8af158228",
+      "bytes": 186796
     },
     "./app/generated/runtime-5.js": {
       "sha256": "d7d4e38eaf40c0e2af0d25bb9449b9b6f4e62e6cd84adff298c8115e4c78551b",
@@ -842,8 +842,8 @@
       "bytes": 284127
     },
     "./index.html": {
-      "sha256": "fa4556c9f01268614605fa387d45477443c4d8895319fb533821e3e534c4aa89",
-      "bytes": 145014
+      "sha256": "afa87dd45e348f6f53ae4596ca38afe38ba1d445df420d0354b849f8ef383349",
+      "bytes": 145662
     },
     "./manifest.webmanifest": {
       "sha256": "37bed2c9d467c863170a40049ca253d38862ef43a67b4d3d6a939d93302ba721",
@@ -894,16 +894,16 @@
       "bytes": 8901
     },
     "./service-worker.js": {
-      "sha256": "4b47dcd4dcee6c25affdfbe1d5a278a5ee392e68fce7a2a4236f9370cf57e59f",
-      "bytes": 22806
+      "sha256": "11eea2d39cd324dcc3e6c0c8c1257d002541cea62705813d5e959273994d488f",
+      "bytes": 22830
     },
     "./storage-recovery.html": {
       "sha256": "08817204a946fbdfa404e8c083dd0c2016e935fb8fe56ff8ef99f405978d3df6",
       "bytes": 26106
     },
     "./version.json": {
-      "sha256": "29050d9d2397fe1aa065397fb9381130bf60620bd103ebf5b6085076bfe5ddda",
-      "bytes": 826
+      "sha256": "30cf385564196b3d39e5bd9710894038f97fae57242f2c30eb48b4feade190b9",
+      "bytes": 941
     }
   },
   "mutableAssets": [
