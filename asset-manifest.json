@@ -1,7 +1,7 @@
 {
   "schema": 2,
-  "version": "V1.12",
-  "build": "V1.12-20261129-RADIO-GRANT-BBBT-GATE-01",
+  "version": "V1.11",
+  "build": "V1.11-20261128-ADMIN-ACCOUNT-PERMISSIONS-01",
   "strategy": "V2.4.8 · strict worker roster mailbox completeness and publish verification",
   "mutableMetadata": [
     "./forms/forms.registry.json",
@@ -904,10 +904,6 @@
     "./version.json": {
       "sha256": "7c4ffe8a5908f72dcb8465468d36c922848870b27a978a15d832ebb707aaaf8e",
       "bytes": 980
-    },
-    "./app/modules/bbbt-entry-gate.v112.js": {
-      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
-      "bytes": 0
     }
   },
   "mutableAssets": [
