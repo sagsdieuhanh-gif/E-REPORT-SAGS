@@ -1,13 +1,13 @@
 {
-  "version": "V1.12",
-  "displayVersion": "V1.12",
-  "label": "V1.12 - THÊM QUYỀN QUẢN LÝ BỘ ĐÀM CHO TÀI KHOẢN",
-  "build": "V1.12-20261129-RADIO-PERMISSIONS-01",
+  "version": "V1.13",
+  "displayVersion": "V1.13",
+  "label": "V1.13 - ẢNH KÝ NHẬN NHẬN/TRẢ GỌN RÕ + BÁO CÁO THEO NHÂN VIÊN",
+  "build": "V1.13-20261129-RADIO-PAIRED-PHOTO-PDF-01",
   "releasedAt": "2026-11-29",
-  "type": "additive-radio-management-permission",
+  "type": "radio-photo-paired-report",
   "base": "Giữ nguyên toàn bộ dữ liệu và chức năng đã ổn định từ E-REPORT-SAGS V2.2; chỉ đặt lại dãy số phiên bản hiển thị",
   "updatePolicy": "required",
-  "notes": "ADMIN cấp/thu hồi QUẢN LÝ BỘ ĐÀM trong Thêm/Sửa quyền cho tài khoản DH/CBTT/PVHK/KH. Không thay đổi vai trò chính. Giới hạn server-side bằng Firestore Rules; không thay đổi luồng BBBT.",
-  "message": "V1.12: Cấp quyền Quản lý bộ đàm bổ sung, giữ nguyên các biểu mẫu và chức năng khác.",
-  "previousBuild": "V1.11-20261128-ADMIN-ACCOUNT-PERMISSIONS-01"
+  "notes": "Ảnh gốc ký nhận giữ nguyên độ phân giải. Báo cáo PDF ghép ảnh nhận/trả cùng người giữ và mã máy trên một trang, chữ tên/máy/giờ lớn hơn, lịch sử sắp theo nhân viên và mốc nhận→trả. Bảo toàn các sự kiện ngoài kỳ, không thay đổi các nghiệp vụ khác.",
+  "message": "V1.13: Báo cáo bộ đàm ghép ảnh NHẬN–TRẢ rõ ràng; thông tin chính in lớn; giữ nguyên ảnh gốc.",
+  "previousBuild": "V1.12-20261129-RADIO-PERMISSIONS-01"
 }
