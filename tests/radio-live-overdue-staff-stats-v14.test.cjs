@@ -12,7 +12,7 @@ for(const needle of [
  "if(radioLiveClock){clearInterval(radioLiveClock);radioLiveClock=null}",
  'function radioStaffStatistics(rows,cutoffMs)',"radioStaffStatisticsHtml(rows)",
  'function radioPdfStaffPageCount(rows,cutoffMs)','function radioPdfStaffPages(rows,scope,cutoffMs,firstPage,totalPages)',
- "overview.count+staffPages+summaryPages+i+j+1",
+ "overview.count+staffPages+summaryPages+i+1",
  "i+(overview?.count||0)+staffPages+1",
  "for(const page of radioPdfStaffPages(rows,scope,cutoffMs,overview.count+1,allPages))"
 ])assert(s.includes(needle),'Radio realtime/staff requirement missing: '+needle);
