@@ -18,7 +18,7 @@ const paints=[];const ctx={canvas:{width:1241,height:1755},font:'',textAlign:'',
  fillText(value,x,y,maxWidth){paints.push({value,x,y,maxWidth,align:this.textAlign,font:this.font})}};
 const testContext={fmNormalizeFieldV487:x=>x,fmStyleV487:x=>({fontSize:Number(x.fontSize)||20,fontStyle:'normal',fontWeight:700,fontFamily:'Times New Roman',textColor:'#003b8e',align:x.align||'center',letterSpacing:0,lineHeight:1.08}),fmIsMultiV489:()=>false,fmV6119Baseline:(fld,st,page,y,h)=>y+h/2,fmV6119DrawLine(ctx,v,x,y){ctx.fillText(v,x,y)},pageNoV45:()=>15};
 vm.createContext(testContext);
-vm.runInContext(extract(canonical)+';this.paint=fmPaintCanonicalPageV495;',testContext);
+vm.runInContext(canonical.slice(canonical.indexOf('function fmV114PdfStandardStyle('),canonical.indexOf('function fmPaintCanonicalPageV495('))+extract(canonical)+';this.paint=fmPaintCanonicalPageV495;',testContext);
 const data={acuStart_copy:'NGUYỄN THANH HUYỀN',vz_notocNo:true};
 testContext.paint(ctx,tvj,tvj.pages[0],fld=>data[fld.bind]);
 assert.equal(paints.filter(x=>x.value==='-').length,4,'two initially empty compartment headers must each have Checked and Time dash');
