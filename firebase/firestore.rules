@@ -27,7 +27,12 @@ service cloud.firestore {
     }
 
     function radioMonitor() {
-      return isAdmin() || radioManager();
+      // ADMIN may grant radio-management functions without replacing staff flight roles.
+      // Only the ADMIN-controlled users/{uid}.featureOverridesV485 map is authoritative.
+      return isAdmin() || radioManager()
+        || (activeUser()
+          && get(/databases/$(database)/documents/users/$(request.auth.uid))
+               .data.get('featureOverridesV485', {}).get('RADIO_MANAGE', false) == true);
     }
 
     function isAdmin() {
