@@ -1,17 +1,17 @@
 # E-REPORT-SAGS — Tự động báo cáo bàn giao bộ đàm lên Zalo Bot Manager
 Ngày chuẩn bị: 2026-11-30. Trạng thái: **STAGING ONLY / CHƯA BẬT TỰ ĐỘNG / CHƯA GỬI ZALO THẬT**.
 
-## Giới hạn đã xác nhận của loại bot
+## Zalo Bot Manager: gửi file PDF trực tiếp vào nhóm
 
-Zalo Bot Manager Bot API có /getMe và /sendMessage (trả về message_id), nhưng tài liệu các endpoint hiện công bố không có /sendDocument hoặc /sendFile cho PDF. Khác với API Official Account / GMF. Vì vậy:
-- Công việc lập PDF chạy độc lập trên GitHub Actions; dữ liệu đọc từ Firebase server.
-- PDF lưu **private** trong Firebase Storage, gắn signed link có hạn **24 giờ**.
-- Bot gửi tin nhắn theo ca kèm đường dẫn tải PDF, KHÔNG đính kèm tệp PDF native.
-- Phần nhạy cảm (ảnh gốc, ảnh chụp, chữ ký) không đưa vào bản chia sẻ nhóm.
-- Nếu mục tiêu bắt buộc là tin nhắn "file đính kèm PDF" thay vì link, phải dùng giải pháp/API khác đã xác minh; không giả mạo endpoint Bot API.
+Tài liệu Zalo Bot Platform cập nhật 14/10/2026 đã công bố endpoint `sendFile`:
+https://bot.zapps.me/docs/apis/sendFile/
 
-Nguồn: https://docs.zaloplatforms.com/docs/BOT/apis/sendMessage
-và https://docs.zaloplatforms.com/docs/BOT/apis/sendPhoto
+- Hỗ trợ gửi tài liệu PDF trực tiếp đến người dùng **hoặc nhóm** bằng `multipart/form-data` với trường `file` và `chat_id`.
+- Giới hạn upload thực tế theo tài liệu: **50 MB**; worker cố ý chặn PDF lớn hơn **20 MB** để tránh lỗi và tăng độ ổn định.
+- Không yêu cầu lưu public URL, signed link hay Firebase Storage bucket để bot gửi file.
+- Bot Token chỉ ở GitHub Actions Secret; `chat_id` lấy từ sự kiện nhóm có @mention/reply.
+- Phần nhạy cảm (ảnh chụp và chữ ký gốc) **không** được nhúng vào PDF chia sẻ nhóm. Chứng cứ đầy đủ vẫn xem trong E-REPORT khi đăng nhập có quyền.
+- API nhóm vẫn cần được Zalo cấp quyền; nếu bot không được phép gửi tài liệu vào nhóm, worker báo thất bại, không tuyên bố đã gửi.
 
 ## Phân ca — không nhầm người ca tối nhận sớm
 
@@ -55,26 +55,25 @@ Kiểm thử: tests/radio-zalo-shift-report.test.cjs
 
 ## Cài đặt để sử dụng khi đã kiểm thử
 
-1. Bot đã ở trong nhóm. Kiểm tra bot được phép gửi thông báo nhóm. **Không xóa webhook hiện tại.**
+1. Bot đã ở trong nhóm. Kiểm tra bot được phép gửi thông báo và tệp PDF vào nhóm. **Không xóa webhook hiện tại.**
 2. Cài **GitHub Actions secret** `SAGS_ZALO_BOT_TOKEN` (Bot Token thật). Không gửi token qua chat hoặc commit.
    - Cách tự ghép nhóm khi bot **chưa cấu hình webhook**: tạo mã ngẫu nhiên 8–20 ký tự in hoa và số (ví dụ chỉ để minh họa: `SAGS583214`); trong nhóm đúng, @mention bot với nội dung `TEST E-REPORT-SAGS <MÃ_CỦA_BẠN>`, sau đó mở workflow thủ công `Pair Zalo Bot group securely`, nhập mã và chạy. Worker kiểm tra sự kiện nhóm còn mới (trong 30 phút), lưu group chat ID trong Firebase dưới `sags_radio_zalo_config_v1/default` mà **không công khai ID trong Action log**.
    - Nếu bot **đã cấu hình webhook**, workflow chỉ báo `WEBHOOK_ACTIVE`, không thay đổi webhook. Lúc đó lấy `message.chat.id` từ sự kiện nhóm trong hệ thống webhook đã có, rồi lưu vào GitHub Actions **variable** `SAGS_ZALO_GROUP_CHAT_ID` qua giao diện Settings (không lưu trong code). Không dùng `deleteWebhook` hoặc `setWebhook` để lấy ID.
    - Có thể dùng variable `SAGS_ZALO_GROUP_CHAT_ID` thủ công thay vì cặp mã trong Firebase; worker ưu tiên biến khi đã đặt.
-   - Variable `SAGS_ZALO_REPORT_BUCKET`: tên bucket Firebase Storage **đang có thật**, private, đúng project. Không tự suy đoán bucket.
    - Variable `SAGS_ZALO_REPORTS_ACTIVE`: giữ `false` trong lúc test; chỉ nâng `true` sau khi kiểm thử gửi đúng nhóm.
-3. GitHub Actions cần Firebase Admin identity sẵn có: FIREBASE_WIF_PROVIDER + service account hoặc FIREBASE_SERVICE_ACCOUNT_JSON. Identity cần quyền đọc collection sự kiện/máy, quyền ghi ledger, ghi Storage object và quyền ký V4 signed URL (serviceAccounts.signBlob / Service Account Token Creator nếu dùng WIF).
+3. GitHub Actions cần Firebase Admin identity sẵn có: FIREBASE_WIF_PROVIDER + service account hoặc FIREBASE_SERVICE_ACCOUNT_JSON. Identity cần quyền đọc collection sự kiện/máy và quyền ghi ledger trong Firestore; không cần quyền Firebase Storage hoặc tạo signed URL.
 4. Chạy kiểm thử: node tests/radio-zalo-shift-report.test.cjs; chạy Python renderer với dữ liệu giả lập; xem PDF trên máy tính và iPhone.
-5. Workflow thủ công chạy với dry_run=true để đọc Firebase, xác nhận số sự kiện không thiếu, chưa tạo URL/chưa gửi Zalo.
-6. Sau khi đúng nhóm, quyền, bucket và ngày ca: thử gửi thật một báo cáo với người quản trị giám sát trong nhóm. Kiểm tra người nhận thực tế mở được PDF (24h) và so khớp với PDF xuất từ Admin.
+5. Workflow thủ công chạy với dry_run=true để đọc Firebase, xác nhận số sự kiện không thiếu, chưa gửi tệp Zalo.
+6. Sau khi đúng nhóm, quyền bot và ngày ca: thử gửi thật một tệp PDF bằng `sendFile` với người quản trị giám sát trong nhóm. Kiểm tra người nhận có thể mở PDF đính kèm và đối chiếu với dữ liệu E-REPORT.
 7. Chỉ merge vào main và đặt SAGS_ZALO_REPORTS_ACTIVE=true sau khi đủ kiểm thử. Workflow cron có thể chạy trễ theo hàng đợi GitHub Actions, không được coi là đảm bảo đúng từng phút.
 
 ## Phạm vi CHƯA làm
 
 - Chưa bật gửi thật và chưa triển khai lên production.
 - Chưa có nút "Gửi báo cáo Zalo ngay" hoặc màn hình lịch sử gửi trong trang Admin.
-- Chưa gửi PDF native attachment; Bot Manager chưa có endpoint chính thức xác minh.
+- Đã chuẩn bị mã `sendFile` native attachment, nhưng chưa kiểm thử upload thật vào nhóm Zalo.
 - Chưa nhúng ảnh gốc/chữ ký vào bản PDF qua liên kết Zalo.
-- Chưa chạy emulator Firebase hay kiểm thử live bot/group/Storage/IAM; cần kiểm tra quyền thật trước khi mở lịch.
+- Chưa chạy emulator Firebase hay kiểm thử live bot/group/Firestore IAM; cần kiểm tra quyền thật trước khi mở lịch.
 - Chưa chạy thao tác ghép nhóm trên Zalo thật; cần có Secret được cài tại GitHub và tin nhắn thử mới trong đúng nhóm.
 - Chưa thay đổi nghiệp vụ nhận/trả bộ đàm, Firestore rules, các biểu mẫu chuyến bay, version.json, cache, service worker hoặc frontend.
 
