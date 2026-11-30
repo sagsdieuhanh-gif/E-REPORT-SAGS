@@ -328,12 +328,13 @@ function radioNativeDraftDb(){
   };
   request.onsuccess=()=>{
    const db=request.result;
+   if(request.__sagsBlocked){db.close();return}
    db.onversionchange=()=>{db.close();nativeDraftDb=null};
    db.onclose=()=>{nativeDraftDb=null};
    resolve(db);
   };
   request.onerror=()=>reject(request.error);
-  request.onblocked=()=>reject(Object.assign(Error('Kho bản nháp đang mở ở tab khác.'),{name:'BlockedError'}));
+  request.onblocked=()=>{request.__sagsBlocked=true;reject(Object.assign(Error('Kho bản nháp đang mở ở tab khác.'),{name:'BlockedError'}))};
  }).catch(e=>{nativeDraftDb=null;throw e});
  return nativeDraftDb;
 }
@@ -371,11 +372,10 @@ async function saveNativeDraft(file,draft=nativeDraft,ink=strokes){
      abort(Error('Bản nháp đã thay đổi ở tab khác.'));
      return;
     }
-    drafts.put(snapshot);
-    if(file)files.put(file,snapshot.id);
+    try{drafts.put(snapshot);if(file)files.put(file,snapshot.id)}catch(error){abort(error)}
    };
   });
- }catch(e){const failure=Error(draftError(e));failure.code='radio-draft-'+S(e?.name||'UnknownError');throw failure}
+ }catch(e){if(S(e?.message).includes('Bản nháp đã thay đổi ở tab khác'))throw e;const failure=Error(draftError(e));failure.code='radio-draft-'+S(e?.name||'UnknownError');throw failure}
 }
 function queueDraftSave(){
  if(nativeDraft&&!busy)void saveNativeDraft().catch(e=>notify(e.message,true));
