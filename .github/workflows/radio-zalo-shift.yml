@@ -61,8 +61,8 @@ jobs:
             echo "::error::Firebase Admin identity missing"; exit 1
           fi
           if [ "$DRY_RUN" != "true" ]; then
-            if [ -z "$SAGS_ZALO_BOT_TOKEN" ] || [ -z "$SAGS_ZALO_GROUP_CHAT_ID" ] || [ -z "$SAGS_ZALO_REPORT_BUCKET" ]; then
-              echo "::error::Zalo Bot credentials, destination and private bucket are required"; exit 1
+            if [ -z "$SAGS_ZALO_BOT_TOKEN" ] || [ -z "$SAGS_ZALO_REPORT_BUCKET" ]; then
+              echo "::error::Zalo Bot credentials and private bucket are required"; exit 1
             fi
           fi
       - uses: actions/setup-node@v4
