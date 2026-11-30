@@ -1093,7 +1093,6 @@ function renderOverdueAlert(nowMs=Date.now()){
    (overdue.length>5?'<small class="radioLiveNotice">Còn '+(overdue.length-5)+' máy quá ca, bấm để xem đầy đủ.</small>':''):'');
 }
 
-// Stock location is independent from a device's custody status and advisory faults.
 function cancelStock(){stockChoice=null;const box=$('radioStockAction');if(box)box.hidden=true;const note=$('radioStockNote');if(note)note.value=''}
 function renderStock(){
  const box=$('radioStockTab'),stats=$('radioStockStats'),list=$('radioStockList');
@@ -1228,12 +1227,7 @@ function applyRadioRangePreset(preset){
  $('radioRangeTo').value=today;
  $('radioRangeFrom').value=preset==='month'?today.slice(0,8)+'01':radioDayAdd(today,preset==='30'?-29:-6);
 }
-// Query a broad civil-date window; then classify every receipt by the explicitly
-// confirmed duty rather than discarding night-duty receipts signed before 19:01.
-// Keep shiftBounds() unchanged: 08:30/19:01 remain the official duty boundaries.
 function radioRangeFetchBounds(from,to){
- // Query by a super-set of actual timestamps; only the confirmed AM/PM
- // duty associated with the event decides which date belongs in the range.
  const start=new Date(from+'T00:00:00+07:00');
  const end=new Date(radioDayAdd(to,1)+'T08:30:00+07:00');
  return {start,end,startMs:start.getTime(),endMs:end.getTime()};
@@ -1310,10 +1304,8 @@ async function loadRangeReport(){
    for(const doc of page.docs){
     const data=doc.data(),at=data.at?.toMillis?.()||0;
     if(!at||at<startMs||at>=endMs)throw Error('Phát hiện sự kiện thiếu giờ xác nhận Firebase.');
-    // Never treat a previous-night return after midnight as the new day's event.
     const duty=radioReportEventDuty(data);
     if(duty.day<from||duty.day>to)continue;
-    // Keep compact history in memory: fetch photo evidence only when requested.
     all.push({id:doc.id,...data,hasSignature:!!data.signature,signature:''});
    }
    if(all.length>RANGE_MAX_EVENTS)throw Error('Khoảng này vượt 2.400 sự kiện; hãy chia nhỏ ngày để không xuất thiếu dữ liệu.');
@@ -1361,9 +1353,6 @@ function filteredHistory(){
   return true;
  });
 }
-// Pair immutable receipt/return events by device and holder (NOT by the signer).
-// A return signed by ADMIN is shown under the original holder. A return whose
-// receipt was outside the selected report stays visibly unmatched.
 function radioStaffSequence(input){
  const chronological=[...input].sort((a,b)=>(a.at?.toMillis?.()||0)-(b.at?.toMillis?.()||0)||
   Number(a.deviceVersion||0)-Number(b.deviceVersion||0)||S(a.id).localeCompare(S(b.id)));
@@ -1401,7 +1390,6 @@ function radioStaffSequence(input){
    }else{
     const episode=add(e,owner(e));
     episode.returned=append(episode,e);
-    // A conflicting holder must not silently close the earlier open receipt.
    }
    continue;
   }
@@ -1478,10 +1466,6 @@ function radioRangeDailyMatrix(rows){
   '</tbody></table></div></div>';
 }
 
-// Reconcile immutable custody events by device, not by subtracting total ISSUE and RETURN:
-// an AD may sign a RETURN on behalf of the original holder and SWAP_OUT closes a device.
-// The result is an historical snapshot at cutoff, never a claim that a past holder
-// is still holding the device today. Missing prior-period ISSUE must remain explicit.
 function radioReconcileCustody(rows,cutoffMs){
  const items=[...rows].filter(e=>e&&e.at?.toMillis?.()&&S(e.deviceCode)).sort((a,b)=>
   a.at.toMillis()-b.at.toMillis()||Number(a.deviceVersion||0)-Number(b.deviceVersion||0)||S(a.id).localeCompare(S(b.id)));
@@ -1657,7 +1641,6 @@ function eventData(action,device,after,user,shiftVal,reason,details,sig,related=
 function updateDevice(tx,ref,device,action,after,options){
  const evRef=options.eventId?fs().collection(EVENTS).doc(options.eventId):fs().collection(EVENTS).doc(),ev=eventData(action,device,after,options.user,options.shift,options.reason,options.details,options.sig,options.related,options.swapId);
  tx.set(evRef,ev);
- // A single transaction commits both the compact receipt and high-quality proof.
  if(options.fullProof){
   tx.set(fs().collection(PROOFS).doc(evRef.id),{
    schemaVersion:2,eventId:evRef.id,actorUid:options.user.uid,
@@ -1669,9 +1652,6 @@ function updateDevice(tx,ref,device,action,after,options){
  return evRef.id;
 }
 async function transactionInventory(tx,db,primary,secondary=''){
- // All currently registered devices are transactionally read before any write.
- // Concurrent sign-ins on different radios share read dependencies, so the
- // second transaction retries and observes the newly held machine.
  const codes=[...new Set([...INIT,...devices.map(d=>d.code),primary,secondary].filter(Boolean))];
  const snaps=await Promise.all(codes.map(code=>tx.get(db.collection(COLLECTION).doc(code))));
  return new Map(codes.map((code,i)=>[code,snaps[i].data()||null]));
@@ -1711,15 +1691,10 @@ async function submit(){
    try{hiOld=await encodeNativeProof(HIGH_PROOF_LIMIT)}
    catch(e){if(e.code!=='radio-photo-size')throw e}
    sig=hiOld&&hiOld.length<=44000?hiOld:await encodeNativeProof(44000,true);
-   // A tiny but complete photo can fit directly in the event. Firestore
-   // requires full-proof documents to have more than 12k characters.
    if(hiOld.length<=12000)hiOld='';
    serverOld=hiOld;
   }else if(mode!=='RELEASE'){
    if(needsPhoto(mode)){
-    // Compact signed camera evidence is mandatory and encoded FIRST.
-    // Full-resolution proof is best-effort: oversized photos must not block
-    // accepting/returning a radio or initiating a flight after signing.
     sig=combineProof('old');
     if(mode==='SWAP_OUT')sigNew=combineProof('new');
     try{
@@ -1779,8 +1754,6 @@ async function submit(){
  }
 
  };
- // Downgrade on Firestore photo-size or Rules rejections only. Keep every
- // receipt/device write atomic; do not hide network failures.
  const mayDowngradePhoto=e=>{
   const code=String(e?.code||''),message=String(e?.message||'');
   return code.includes('permission-denied')||code.includes('resource-exhausted')||
@@ -1801,15 +1774,12 @@ async function submit(){
  if(mode==='RELEASE'){
   await writeRadioTransaction(false);
  }else if(!hiOld){
-  // The full-colour image was too heavy or not encodable. The signed compact
-  // camera frame still has the real image, timestamp, and ink signature.
   usedCompactOnly=true;
   await writeCompactReceipt();
  }else{
   try{await writeRadioTransaction(true)}
   catch(error){
    if(!mayDowngradePhoto(error))throw error;
-   // Older V2.2 server rules may accept only 235k full-colour proofs.
    let canTryCompatible=!nativeDraft||hiOld.length>COMPAT_PROOF_LIMIT;
    try{
     if(nativeDraft&&canTryCompatible)serverOld=await encodeNativeProof(COMPAT_PROOF_LIMIT);
@@ -1836,9 +1806,6 @@ async function submit(){
    localBackupOk=(await Promise.all(tasks)).every(Boolean);
   }catch(error){localBackupOk=false;console.warn('Radio local photo backup failed',error?.message||error)}
  }
- // Firebase transaction is ALREADY committed. Store the real signed, high-res
- // photo locally before starting optional Supabase upload. Failure to archive
- // must never retroactively pretend a Firebase signed event was unsuccessful.
  let originalQueued=0,originalQueueFailed=0;
  if(mode!=='RELEASE'&&needsPhoto(mode)){
   try{
@@ -1902,8 +1869,6 @@ async function seed(){
  setBusy(true);let created=0;
  try{
   const db=fs();
-  // Separate two-document transactions avoid the Firestore getAfter limit
-  // of a single multi-asset batch. Safe to re-run after partial failures.
   for(const code of INIT){
    const ref=db.collection(COLLECTION).doc(code),evRef=db.collection(EVENTS).doc();
    const changed=await db.runTransaction(async tx=>{
@@ -2144,8 +2109,6 @@ function proofImage(data){
  });
 }
 async function photoPdfPage(e,index,total,fullProof=''){
- // On PC generate a denser raster so PDF zoom retains camera serial details.
- // Keep the original footprint on iOS to avoid Safari memory pressure.
  const factor=/iPhone|iPad|iPod/.test(navigator.userAgent||'')?1:1.6;
  const cv=document.createElement('canvas');cv.width=Math.round(900*factor);cv.height=Math.round(1273*factor);
  const x=cv.getContext('2d',{colorSpace:'srgb'}),audit=photoAudit(e),hasProof=!!e.signature;
@@ -2170,9 +2133,6 @@ async function photoPdfPage(e,index,total,fullProof=''){
    const img=await proofImage(actualProof),ratio=Math.min(810/img.width,730/img.height);
    photoSource=(root.SAGSRadioPhotoVaultV1?.isOriginal(e.id)?'Ảnh gốc Supabase (đã xác minh Firebase)':originalAvailable?(Math.max(img.width,img.height)>=1280?'Ảnh lưu riêng trên Firebase':'Ảnh Firebase độ phân giải thấp'):root.SAGSRadioPhotoVaultV1?.isPurged(e.id)?'Ảnh gốc đã tự dọn · còn ảnh nén Firebase':'CHỈ CÓ ẢNH KÝ NHẬN NÉN')+' · '+img.width+'×'+img.height+' px';
    const w=img.width*ratio,h=img.height*ratio,left=450-w/2,top=687-h/2;
-   // Preserve smaller JPEG proofs byte-for-byte. For large photos, only the
-   // PDF attachment is resized/re-encoded: Firebase/Supabase originals stay
-   // untouched and remain available in the full-resolution evidence viewer.
    const directJpeg=img.src.startsWith('data:image/jpeg;base64,');
    const reencode=!directJpeg||img.src.length>700000;
    if(!reencode){
@@ -2192,7 +2152,6 @@ async function photoPdfPage(e,index,total,fullProof=''){
      hctx.drawImage(img,0,0,hi.width,hi.height);
      const jpeg=hi.toDataURL('image/jpeg',.84);
      if(!jpeg.startsWith('data:image/jpeg;base64,')||jpeg.length<120)throw Error('JPEG export unavailable');
-     // Do not substitute a larger or invalid PDF image for the original JPEG.
      if(directJpeg&&jpeg.length>=img.src.length)throw Error('PDF version did not shrink');
      cv.proofJpeg={data:jpeg,width:hi.width,height:hi.height,x:left,y:top,w,h};
     }catch(error){
@@ -2202,8 +2161,6 @@ async function photoPdfPage(e,index,total,fullProof=''){
    }
   }catch(_){x.fillStyle='#aa2727';x.font='bold 20px Arial';x.fillText('ẢNH LỖI / KHÔNG ĐỌC ĐƯỢC',70,690)}
  }else{x.fillStyle='#744f2a';x.font='bold 21px Arial';x.fillText('SỰ KIỆN KHÔNG CÓ ẢNH',70,690)}
- // This line is outside the embedded photograph, so it cannot obscure serials.
- // A 44KB receipt is evidence of signing, never a high-resolution device photo.
  x.fillStyle=photoSource.startsWith('Ảnh lưu riêng')||photoSource.startsWith('Ảnh gốc Supabase')?'#235c65':'#ad2626';x.font='bold 16px Arial';
  x.fillText('Nguồn: '+photoSource,35,1086,830);
  x.fillStyle='#24475b';x.font='16px Arial';x.fillText('ID bất biến: '+S(e.id||'—').slice(0,85),35,1104);
@@ -2215,8 +2172,6 @@ async function photoPdfPage(e,index,total,fullProof=''){
  return cv;
 }
 // PDF-only compression. The independently stored Firebase/Supabase evidence
-// is never overwritten or downsampled. Keep at least 1280px on the long side
-// unless the camera source was already smaller.
 async function radioPdfOptimizedJpeg(data){
  const img=await proofImage(data),directJpeg=img.src.startsWith('data:image/jpeg;base64,');
  if(directJpeg&&data.length<=420000)return {data,width:img.width,height:img.height};
@@ -2240,8 +2195,6 @@ async function radioPdfOptimizedJpeg(data){
  if(!best)throw Error('Không tạo được JPEG bằng chứng để đính kèm PDF');
  return best;
 }
-// Each page pairs a real receipt and the matching return for the SAME machine
-// and holder. Originals stay zoomable as independent JPEG XObjects in the PDF.
 async function radioPhotoPairPdfPage(pair,index,total,fullMap){
  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent||''),scale=ios?1:1.4;
  const cv=document.createElement('canvas');cv.width=Math.round(900*scale);cv.height=Math.round(1273*scale);
@@ -2309,7 +2262,6 @@ async function exportPhotoPdf(){
  if(!canMonitor(currentUser()))return notify('Chỉ AD và Quản lý bộ đàm được xuất lịch sử kèm ảnh.',true);
  if(!connected||!navigator.onLine||!canMonitor(currentUser())||!reportReady||!reportVerified)return notify('Cần chọn ngày, ca và bấm Tải báo cáo ca từ Firebase trước khi xuất ảnh.',true);
  const rows=reportEvents;
- // Export all verified events; search / device filters only affect screen rows.
  if(rows.some(e=>!e.at?.toMillis?.()))return notify('Lịch sử có sự kiện chưa xác minh giờ Firebase. Hãy đồng bộ lại.',true);
  const a=$('radioExport'),b=$('radioSummaryExport');if(a?.disabled||b?.disabled)return;
  const photoMax=/iPhone|iPad|iPod/.test(navigator.userAgent||'')?40:/Android/.test(navigator.userAgent||'')?80:180;
@@ -2327,8 +2279,6 @@ async function exportPhotoPdf(){
   for(let i=0;i<ordered.length;i+=17)
    stored.push(pdfStoredPage(pdfPage(ordered.slice(i,i+17),stored.length+1,allPages,scope,true,totals)));
   const compactOnly=[];let originalCount=0,missingCount=0,supabaseCount=0,purgedCount=0;
-  // Exactly one image-pair page per custody episode. Each proof is fetched only
-  // when that page is prepared, to keep iOS memory bounded.
   for(let i=0;i<pairs.length;i++){
    await new Promise(done=>requestAnimationFrame(done));
    const pair=pairs[i],fullMap=new Map();
@@ -2398,8 +2348,6 @@ function stopHistory(){
 function subscribeHistory(){
  if(historyStop||!connected||!navigator.onLine||!currentUser().uid)return;
  const u=currentUser(),db=fs();
- // Avoid downloading up to 120 compressed photographs at every application launch.
- // Fetch only when the user explicitly opens history or summary.
  const historyLimit=/iPad|iPhone|iPod/.test(navigator.userAgent||'')?45:120;
  const query=canMonitor(u)?db.collection(EVENTS).orderBy('at','desc').limit(historyLimit):db.collection(EVENTS).where('actorUid','==',u.uid).limit(historyLimit);
  historyStop=query.onSnapshot(s=>{
@@ -2417,8 +2365,6 @@ async function open(){
   renderOverdueAlert();if(radioOnlyUnreturned)render();
   if(!$('radioSummaryTab')?.hidden&&reportReady)renderSummary();
  },60000);if(canMonitor(u)&&!rosterDate)watchRoster();
- // Resume immutable high-res originals left in IndexedDB if Safari closed
- // during upload. Firebase signed transactions are never replayed here.
  void loadRadioPhotoVault().then(v=>v.flush(4)).then(out=>{
   if(out?.uploaded)notify('✓ Đã đồng bộ '+out.uploaded+' ảnh rõ còn chờ từ thiết bị lên Supabase.');
  }).catch(e=>console.info('Kho ảnh gốc chưa sẵn sàng',String(e?.message||e).slice(0,100)));
@@ -2427,7 +2373,6 @@ async function open(){
  try{
   const db=fs();
   unsubs.push(db.collection(COLLECTION).onSnapshot({includeMetadataChanges:true},s=>{connected=!s.metadata.fromCache&&navigator.onLine;devices=s.docs.map(d=>({code:d.id,...d.data()})).sort((a,b)=>a.code.localeCompare(b.code,'vi',{numeric:true}));render();if(connected&&rosterDate)queueRosterAudit();notify(connected?(devices.length?'Đã kết nối Firebase – có thể ký nhận.':'Đã kết nối Firebase – AD cần khởi tạo danh mục máy.'):'Đang xem bản lưu cục bộ; cần kết nối Firebase để ký nhận.',!connected)},e=>{connected=false;devices=[];events=[];render();notify(errText(e),true)}));
-  // Heavy photographic history is fetched only when its tab is opened.
  }catch(e){notify(errText(e),true)}
 }
 root.SAGSRadioCustodyV1=Object.freeze({open,close,reasons:REASONS.map(([code,name])=>({code,name})),collection:COLLECTION,eventsCollection:EVENTS});
