@@ -330,4 +330,4 @@ if(require.main===module) {
     .catch(e=>{console.error(safe(e.message,200));process.exitCode=1});
 }
 module.exports={vnParts,dateAdd,validDay,dayForShift,shiftRunTime,bounds,
-  eventDuty,pairEvents,buildReport,vnTime,execute};
+  eventDuty,pairEvents,buildReport,vnTime,sendBotFile,execute};
