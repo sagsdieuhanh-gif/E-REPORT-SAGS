@@ -1,7 +1,7 @@
 {
   "schema": 2,
-  "version": "V1.16",
-  "build": "V1.16-20261129-PDF-TIME-FONT-KE-PARITY-01",
+  "version": "V1.17",
+  "build": "V1.17-20261130-TVJ-NUMERIC-KEYBOARD-01",
   "strategy": "V2.4.8 · strict worker roster mailbox completeness and publish verification",
   "mutableMetadata": [
     "./forms/forms.registry.json",
