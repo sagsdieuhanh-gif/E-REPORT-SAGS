@@ -206,11 +206,12 @@ function renderPdf(report,target) {
 async function sendBot(method,body,fetchImpl=fetch) {
   const token=process.env.SAGS_ZALO_BOT_TOKEN;
   if(!token)throw Error('Zalo token not configured');
+  if(!/^[A-Za-z0-9:_-]+$/.test(token))throw Error('Invalid Bot Token format');
   const controller=new AbortController();
   const timeout=setTimeout(()=>controller.abort(),16000);
   try {
     const res=await fetchImpl('https://bot-api.zaloplatforms.com/bot'+
-      encodeURIComponent(token)+'/'+method,{method:'POST',
+      token+'/'+method,{method:'POST',
       headers:{'content-type':'application/json'},body:JSON.stringify(body),
       signal:controller.signal});
     // Never log request URLs: the bot token is embedded in their path.
