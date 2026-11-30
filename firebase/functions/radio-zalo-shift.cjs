@@ -1,8 +1,8 @@
 'use strict';
 /*
  * Server-only E-REPORT radio shift PDF -> Zalo Bot Manager notification.
- * The documented Bot API supports sendMessage but not PDF document uploads.
- * Therefore only a short-lived, private Storage PDF link is sent to the group.
+ * The Bot API supports sendFile (multipart/form-data) to a GROUP chat_id.
+ * Upload the PDF binary directly to Zalo without publishing a share URL.
  * This worker MUST NOT run in the browser or embed tokens in git.
  */
 const fs = require('node:fs');
@@ -17,7 +17,6 @@ const DEVICES = 'sags_radio_devices_v1';
 const RUNS = 'sags_radio_zalo_shift_runs_v1';
 const BATCH = 200;
 const MAX_EVENTS = 10000;
-const URL_TTL_MS = 24 * 60 * 60 * 1000;
 const ACTION_NAMES = Object.freeze({
   ISSUE:'NHẬN',RETURN:'TRẢ',SWAP_IN:'NHẬN MÁY THAY THẾ',
   SWAP_OUT:'TRẢ MÁY CŨ',REPORT:'BÁO LỖI',INIT:'KHỞI TẠO',RELEASE:'XÁC NHẬN ĐÃ XỬ LÝ'
@@ -199,7 +198,7 @@ function renderPdf(report,target) {
     const buf=fs.readFileSync(target);
     if(buf.length<200||buf.subarray(0,5).toString()!=='%PDF-')
       throw Error('Invalid generated PDF');
-    if(buf.length>20*1024*1024)throw Error('PDF too large; will not publish');
+    if(buf.length>20*1024*1024)throw Error('PDF exceeds conservative 20MB report limit; will not send');
     return buf;
   } finally {fs.rmSync(dir,{recursive:true,force:true})}
 }
@@ -223,6 +222,35 @@ async function sendBot(method,body,fetchImpl=fetch) {
     return result.result||{};
   } finally {clearTimeout(timeout)}
 }
+async function sendBotFile(groupId,pdf,filename,caption,fetchImpl=fetch) {
+  const token=process.env.SAGS_ZALO_BOT_TOKEN;
+  if(!token||!/^[A-Za-z0-9:_-]+$/.test(token))throw Error('Zalo Bot Token missing/invalid');
+  if(!groupId||typeof groupId!=='string')throw Error('Verified Zalo group ID required');
+  if(!Buffer.isBuffer(pdf)||!pdf.subarray(0,5).equals(Buffer.from('%PDF-')))
+    throw Error('Invalid PDF bytes');
+  if(!filename.endsWith('.pdf'))throw Error('PDF filename extension required');
+  if(pdf.length>50*1024*1024)throw Error('Zalo Bot sendFile 50MB upload limit exceeded');
+  const form=new FormData();
+  form.append('chat_id',groupId);
+  form.append('file',new Blob([pdf],{type:'application/pdf'}),filename);
+  form.append('file_name',filename);
+  form.append('caption',caption.slice(0,2000));
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),90000);
+  try {
+    const result=await fetchImpl('https://bot-api.zaloplatforms.com/bot'+token+'/sendFile',
+      {method:'POST',body:form,signal:controller.signal});
+    const data=await result.json().catch(()=>null);
+    if(!result.ok||!data||data.ok!==true)
+      throw Object.assign(Error('Zalo API sendFile rejected (HTTP '+result.status+
+        ', code '+safe(data?.error_code,10)+')'),{confirmedRejected:true});
+    if(!data.result?.message_id)
+      throw Error('Zalo sendFile success response lacks message_id');
+    if(data.result?.message_type&&data.result.message_type!=='CHAT_FILE')
+      throw Error('Zalo sendFile returned unexpected message type');
+    return data.result;
+  } finally {clearTimeout(timeout)}
+}
 async function execute(opts={}) {
   const shift=opts.shift,now=opts.now||new Date();
   const day=opts.day||dayForShift(shift,now),dry=!!opts.dry;
@@ -231,8 +259,8 @@ async function execute(opts={}) {
   if(!process.env.GOOGLE_APPLICATION_CREDENTIALS)throw Error('Firebase identity missing');
   if(!dry&&now.getTime()<shiftRunTime(day,shift))
     throw Error('Cannot publish a shift report before the scheduled close');
-  if(!dry&&!['SAGS_ZALO_BOT_TOKEN','SAGS_ZALO_REPORT_BUCKET']
-      .every(x=>!!process.env[x]))throw Error('Zalo bot/bucket configuration incomplete');
+  if(!dry&&!process.env.SAGS_ZALO_BOT_TOKEN)
+    throw Error('Zalo Bot Token not configured');
   const admin=require('firebase-admin');
   if(!admin.apps.length)admin.initializeApp({
     credential:admin.credential.applicationDefault(),projectId:PROJECT});
@@ -263,34 +291,24 @@ async function execute(opts={}) {
     try {
       pdfPath=path.join(tmp,'shift.pdf');
       const pdf=renderPdf(data,pdfPath);
-      const bucket=admin.storage().bucket(process.env.SAGS_ZALO_REPORT_BUCKET);
-      const filename='radio-shift-reports/'+day+'/'+shift+'/E-REPORT-SAGS-BO-DAM-'+day+'-'+shift+'.pdf';
-      const file=bucket.file(filename);
-      await file.save(pdf,{resumable:false,contentType:'application/pdf',
-        metadata:{cacheControl:'private, no-store',
-          metadata:{shift,day,containsPhotos:'false',source:'E-REPORT-SAGS'}}});
-      const [url]=await file.getSignedUrl({action:'read',version:'v4',expires:Date.now()+URL_TTL_MS});
-      if(!url||!url.startsWith('https://'))throw Error('Signed PDF link unavailable');
+      const filename='E-REPORT-SAGS-BO-DAM-'+day+'-'+shift+'.pdf';
       const bot=await sendBot('getMe',{});
       if(bot.can_join_groups===false)throw Object.assign(
         Error('Bot is not permitted to join groups'),{confirmedRejected:true});
-      const textMessage='📻 E-REPORT SAGS | BÀN GIAO BỘ ĐÀM\n'+
+      const caption='📻 E-REPORT SAGS | BÀN GIAO BỘ ĐÀM\n'+
         data.shiftLabel+' · '+day+' ('+data.interval+')\n'+
         'Nhận: '+data.totals.received+' | Trả: '+data.totals.returned+
         ' | Chưa có trả trong ca: '+data.totals.notReturnedInRange+
         ' | Báo lỗi: '+data.totals.problems+'\n'+
         (data.totals.unverified?'⚠ Có '+data.totals.unverified+' sự kiện chưa xác minh ca.\n':'')+
-        'PDF (liên kết có hiệu lực 24 giờ):\n'+url+
-        '\nẢnh và chữ ký gốc được bảo quản trong E-REPORT, không phát tán qua nhóm.';
-      if(textMessage.length>2000)throw Error('PDF signed URL makes Zalo message too long');
+        'Ảnh và chữ ký gốc được giữ trong E-REPORT.';
       deliveryAttempted=true;
-      const sent=await sendBot('sendMessage',{
-        chat_id:groupId,text:textMessage});
+      const sent=await sendBotFile(groupId,pdf,filename,caption);
       await ref.update({status:'SENT',
-        messageId:safe(sent.message_id,150),objectPath:filename,
+        messageId:safe(sent.message_id,150),fileName:filename,fileSize:pdf.length,
         sentAt:admin.firestore.FieldValue.serverTimestamp(),
         eventCount:data.totals.events,unverifiedCount:data.totals.unverified});
-      console.log('Shift PDF link sent via Zalo Bot: '+key+
+      console.log('Shift PDF attachment sent via Zalo Bot: '+key+
         ' (events='+data.totals.events+', unverified='+data.totals.unverified+')');
       return {key,status:'SENT'};
     } finally {fs.rmSync(tmp,{recursive:true,force:true})}
