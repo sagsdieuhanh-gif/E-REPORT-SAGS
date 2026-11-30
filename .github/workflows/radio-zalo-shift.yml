@@ -17,7 +17,7 @@ on:
         type: string
         required: false
       dry_run:
-        description: 'Read Firebase and summarize, do NOT create/upload/send PDF'
+        description: 'Read Firebase and summarize, do NOT create/send PDF'
         type: boolean
         required: true
         default: true
@@ -30,8 +30,7 @@ concurrency:
 
 jobs:
   prepare-and-send:
-    # Scheduled delivery: main AND explicit owner enablement. A staging dispatch can
-    # exercise dry-run only, never upload files or send Zalo messages.
+    # Scheduled delivery: main AND explicit owner enablement. Staging remains inactive.
     if: >-
       github.repository == 'sagsdieuhanh-gif/E-REPORT-SAGS' &&
       (
@@ -47,7 +46,6 @@ jobs:
       FIREBASE_PROJECT_ID: e-report-sags
       SAGS_ZALO_BOT_TOKEN: ${{ secrets.SAGS_ZALO_BOT_TOKEN }}
       SAGS_ZALO_GROUP_CHAT_ID: ${{ vars.SAGS_ZALO_GROUP_CHAT_ID }}
-      SAGS_ZALO_REPORT_BUCKET: ${{ vars.SAGS_ZALO_REPORT_BUCKET }}
     steps:
       - uses: actions/checkout@v4
       - name: Check Firebase identity and delivery settings
@@ -61,8 +59,8 @@ jobs:
             echo "::error::Firebase Admin identity missing"; exit 1
           fi
           if [ "$DRY_RUN" != "true" ]; then
-            if [ -z "$SAGS_ZALO_BOT_TOKEN" ] || [ -z "$SAGS_ZALO_REPORT_BUCKET" ]; then
-              echo "::error::Zalo Bot credentials and private bucket are required"; exit 1
+            if [ -z "$SAGS_ZALO_BOT_TOKEN" ]; then
+              echo "::error::Zalo Bot Token secret missing"; exit 1
             fi
           fi
       - uses: actions/setup-node@v4
