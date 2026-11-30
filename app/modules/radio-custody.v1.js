@@ -439,7 +439,7 @@ async function resumeNativeDraft(){
   if(!saved||user.uid!==currentUser().uid)return;
   const {file,...draft}=saved;
   const d=devices.find(x=>x.code===draft.code)||{code:draft.code,version:draft.deviceVersion};
-  showSigningForm(draft.action,d,user);nativeDraft=draft;
+  showSigningForm(draft.action,d,user);nativeDraft=draft;nativeDraftPersisted=true;
   if(['AM','PM'].includes(S(draft.shift)))$('radioShift').value=draft.shift;
   $('radioDraftControls').hidden=true;
   for(const id of DRAFT_FIELDS)if(typeof draft.fields?.[id]==='string')$(id).value=draft.fields[id];
@@ -844,7 +844,7 @@ function tab(t){
  }
  $('radioPdfChoice').hidden=!canMonitor(currentUser())||t==='devices'||t==='stock';
  $('radioReportControl').hidden=!isAdmin(currentUser())||t==='devices'||t==='stock';
- cancel();if(t!=='stock')cancelStock();
+ cancel({skipCheck:true});if(t!=='stock')cancelStock();
  if(t==='history'||t==='summary')subscribeHistory();else stopHistory();
  if(t==='summary')renderSummary();if(t==='stock')renderStock();
 }
