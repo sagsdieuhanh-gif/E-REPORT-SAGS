@@ -1466,6 +1466,7 @@ function radioRangeDailyMatrix(rows){
   '</tbody></table></div></div>';
 }
 
+// Reconcile immutable custody events by device and holder, never signer.
 function radioReconcileCustody(rows,cutoffMs){
  const items=[...rows].filter(e=>e&&e.at?.toMillis?.()&&S(e.deviceCode)).sort((a,b)=>
   a.at.toMillis()-b.at.toMillis()||Number(a.deviceVersion||0)-Number(b.deviceVersion||0)||S(a.id).localeCompare(S(b.id)));
