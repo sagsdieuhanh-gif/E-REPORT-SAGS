@@ -1,0 +1,113 @@
+name: Radio custody shift PDF to Zalo Bot (disabled by default)
+on:
+  schedule:
+    # Vietnam UTC+7: 19:10 morning shift; 08:40 next day evening shift
+    - cron: '10 12 * * *'
+    - cron: '40 1 * * *'
+  workflow_dispatch:
+    inputs:
+      shift:
+        description: 'Shift: AM or PM'
+        type: choice
+        options: [AM, PM]
+        required: true
+        default: AM
+      report_day:
+        description: 'Optional shift start YYYY-MM-DD (Vietnam date)'
+        type: string
+        required: false
+      dry_run:
+        description: 'Read Firebase and summarize, do NOT create/upload/send PDF'
+        type: boolean
+        required: true
+        default: true
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: sags-radio-zalo-shift-reports
+  cancel-in-progress: false
+
+jobs:
+  prepare-and-send:
+    # Scheduled delivery: main AND explicit owner enablement. A staging dispatch can
+    # exercise dry-run only, never upload files or send Zalo messages.
+    if: >-
+      github.repository == 'sagsdieuhanh-gif/E-REPORT-SAGS' &&
+      (
+        (github.event_name == 'workflow_dispatch' && inputs.dry_run == true) ||
+        (
+          github.ref == 'refs/heads/main' &&
+          vars.SAGS_ZALO_REPORTS_ACTIVE == 'true'
+        )
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      FIREBASE_PROJECT_ID: e-report-sags
+      SAGS_ZALO_BOT_TOKEN: \${{ secrets.SAGS_ZALO_BOT_TOKEN }}
+      SAGS_ZALO_GROUP_CHAT_ID: \${{ vars.SAGS_ZALO_GROUP_CHAT_ID }}
+      SAGS_ZALO_REPORT_BUCKET: \${{ vars.SAGS_ZALO_REPORT_BUCKET }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Firebase identity and delivery settings
+        env:
+          WIF_PROVIDER: \${{ vars.FIREBASE_WIF_PROVIDER }}
+          HAS_JSON: \${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON != '' }}
+          DRY_RUN: \${{ github.event_name == 'workflow_dispatch' && inputs.dry_run == true }}
+        run: |
+          set -euo pipefail
+          if [ -z "$WIF_PROVIDER" ] && [ "$HAS_JSON" != "true" ]; then
+            echo "::error::Firebase Admin identity missing"; exit 1
+          fi
+          if [ "$DRY_RUN" != "true" ]; then
+            if [ -z "$SAGS_ZALO_BOT_TOKEN" ] || [ -z "$SAGS_ZALO_GROUP_CHAT_ID" ] || [ -z "$SAGS_ZALO_REPORT_BUCKET" ]; then
+              echo "::error::Zalo Bot credentials, destination and private bucket are required"; exit 1
+            fi
+          fi
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: firebase/functions/package-lock.json
+      - name: Firebase via Workload Identity
+        if: vars.FIREBASE_WIF_PROVIDER != ''
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
+        with:
+          workload_identity_provider: \${{ vars.FIREBASE_WIF_PROVIDER }}
+          service_account: sags-retention@e-report-sags.iam.gserviceaccount.com
+          project_id: e-report-sags
+      - name: Firebase via service account JSON
+        if: vars.FIREBASE_WIF_PROVIDER == ''
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
+        with:
+          credentials_json: \${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          project_id: e-report-sags
+      - name: Install server-only dependencies
+        run: |
+          npm ci --ignore-scripts --prefix firebase/functions
+          python3 -m pip install --disable-pip-version-check --quiet reportlab==4.2.5
+      - name: Verify shift business logic
+        run: node tests/radio-zalo-shift-report.test.cjs
+      - name: Generate/dispatch report
+        env:
+          EVENT_NAME: \${{ github.event_name }}
+          SCHEDULE: \${{ github.event.schedule }}
+          INPUT_SHIFT: \${{ inputs.shift }}
+          INPUT_DAY: \${{ inputs.report_day }}
+          DRY_RUN: \${{ github.event_name == 'workflow_dispatch' && inputs.dry_run == true }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "schedule" ]; then
+            if [ "$SCHEDULE" = '10 12 * * *' ]; then SHIFT=AM
+            elif [ "$SCHEDULE" = '40 1 * * *' ]; then SHIFT=PM
+            else echo "Unknown schedule" >&2; exit 1; fi
+          else
+            SHIFT="$INPUT_SHIFT"
+          fi
+          ARGS=("$SHIFT")
+          if [ -n "$INPUT_DAY" ] && [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            ARGS+=("--date=$INPUT_DAY")
+          fi
+          if [ "$DRY_RUN" = "true" ]; then ARGS+=("--dry-run"); fi
+          node firebase/functions/radio-zalo-shift.cjs "\${ARGS[@]}"
