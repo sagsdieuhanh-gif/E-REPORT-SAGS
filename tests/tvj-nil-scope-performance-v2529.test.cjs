@@ -46,7 +46,7 @@ assert.equal(inputs[0].value,'/');
 assert.equal(defaultSlashOnNext('vz_optional'),false,'do not overwrite filled field');
 assert.equal(defaultSlashOnNext('vz_main'),false,'flight number must never silently become slash');
 assert.match(tvj,/enterkeyhint="next"/,'mobile keyboard should offer Next');
-assert.match(tvj,/type="text" inputmode="text"/,'time and numeric TVJ fields allow entering NIL and slash');
+assert.match(tvj,/type="text" inputmode="'\+mode\+'"/,'TVJ keeps type=text for NIL/slash while selecting the mobile keyboard by field');
 assert.doesNotMatch(tvj,/type="tel" inputmode="numeric"/,'TVJ keyboard must not be locked to digits');
 assert.match(tvj,/window\.vz632Next=\(input,event\)=>/,'Enter/Next should auto slash the current eligible empty field');
 assert.match(tvj,/window\.vz632Blur=\(input,event\)=>/,'mobile Next focus change should be supported');
