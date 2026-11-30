@@ -79,6 +79,7 @@ window.sagsTvjNextFieldKeyV19=key=>{
  if(index<0)return undefined;
  return editable[index+1]?.k||null;
 };
+// Legacy N/A is converted only for the TVJ form's own bound fields.
 function migrateTvjNil(){
  if(!active()||!form||typeof state!=='object'||!state)return false;
  let changed=false;
