@@ -29,6 +29,7 @@ Bản ghi cũ thiếu ca không được âm thầm nhập vào một ca; số l
 Worker server: firebase/functions/radio-zalo-shift.cjs
 Renderer PDF: firebase/functions/radio-zalo-shift-pdf.py
 Schedule: .github/workflows/radio-zalo-shift.yml
+Pairing: firebase/functions/radio-zalo-pair.cjs, .github/workflows/radio-zalo-pair.yml
 Kiểm thử: tests/radio-zalo-shift-report.test.cjs
 
 ## Dữ liệu báo cáo
@@ -54,12 +55,13 @@ Kiểm thử: tests/radio-zalo-shift-report.test.cjs
 
 ## Cài đặt để sử dụng khi đã kiểm thử
 
-1. Vào Zalo Bot Creator: kiểm tra bot được phép vào nhóm. Mời bot vào nhóm vận hành **đúng**. Trong nhóm @mention bot hoặc reply để tạo sự kiện nhóm; lấy giá trị message.chat.id từ payload nhóm thực tế. Nếu bot đang dùng webhook với một dịch vụ khác, lấy ID từ webhook đó. KHÔNG xóa webhook hiện tại để dùng getUpdates vì có thể làm hỏng dịch vụ đang dùng.
-2. Vào GitHub repository -> Settings -> Secrets and variables -> Actions:
-   - Secret SAGS_ZALO_BOT_TOKEN: Bot Token thật (chỉ lưu trong Secret).
-   - Variable SAGS_ZALO_GROUP_CHAT_ID: chat id **nhóm** đã xác minh.
-   - Variable SAGS_ZALO_REPORT_BUCKET: tên Firebase Storage bucket **đang có thật** của đúng project; không tự suy đoán bucket.
-   - Variable SAGS_ZALO_REPORTS_ACTIVE: để false trong lúc test, chỉ nâng true sau khi duyệt.
+1. Bot đã ở trong nhóm. Kiểm tra bot được phép gửi thông báo nhóm. **Không xóa webhook hiện tại.**
+2. Cài **GitHub Actions secret** `SAGS_ZALO_BOT_TOKEN` (Bot Token thật). Không gửi token qua chat hoặc commit.
+   - Cách tự ghép nhóm khi bot **chưa cấu hình webhook**: tạo mã ngẫu nhiên 8–20 ký tự in hoa và số (ví dụ chỉ để minh họa: `SAGS583214`); trong nhóm đúng, @mention bot với nội dung `TEST E-REPORT-SAGS <MÃ_CỦA_BẠN>`, sau đó mở workflow thủ công `Pair Zalo Bot group securely`, nhập mã và chạy. Worker kiểm tra sự kiện nhóm còn mới (trong 30 phút), lưu group chat ID trong Firebase dưới `sags_radio_zalo_config_v1/default` mà **không công khai ID trong Action log**.
+   - Nếu bot **đã cấu hình webhook**, workflow chỉ báo `WEBHOOK_ACTIVE`, không thay đổi webhook. Lúc đó lấy `message.chat.id` từ sự kiện nhóm trong hệ thống webhook đã có, rồi lưu vào GitHub Actions **variable** `SAGS_ZALO_GROUP_CHAT_ID` qua giao diện Settings (không lưu trong code). Không dùng `deleteWebhook` hoặc `setWebhook` để lấy ID.
+   - Có thể dùng variable `SAGS_ZALO_GROUP_CHAT_ID` thủ công thay vì cặp mã trong Firebase; worker ưu tiên biến khi đã đặt.
+   - Variable `SAGS_ZALO_REPORT_BUCKET`: tên bucket Firebase Storage **đang có thật**, private, đúng project. Không tự suy đoán bucket.
+   - Variable `SAGS_ZALO_REPORTS_ACTIVE`: giữ `false` trong lúc test; chỉ nâng `true` sau khi kiểm thử gửi đúng nhóm.
 3. GitHub Actions cần Firebase Admin identity sẵn có: FIREBASE_WIF_PROVIDER + service account hoặc FIREBASE_SERVICE_ACCOUNT_JSON. Identity cần quyền đọc collection sự kiện/máy, quyền ghi ledger, ghi Storage object và quyền ký V4 signed URL (serviceAccounts.signBlob / Service Account Token Creator nếu dùng WIF).
 4. Chạy kiểm thử: node tests/radio-zalo-shift-report.test.cjs; chạy Python renderer với dữ liệu giả lập; xem PDF trên máy tính và iPhone.
 5. Workflow thủ công chạy với dry_run=true để đọc Firebase, xác nhận số sự kiện không thiếu, chưa tạo URL/chưa gửi Zalo.
@@ -73,6 +75,7 @@ Kiểm thử: tests/radio-zalo-shift-report.test.cjs
 - Chưa gửi PDF native attachment; Bot Manager chưa có endpoint chính thức xác minh.
 - Chưa nhúng ảnh gốc/chữ ký vào bản PDF qua liên kết Zalo.
 - Chưa chạy emulator Firebase hay kiểm thử live bot/group/Storage/IAM; cần kiểm tra quyền thật trước khi mở lịch.
+- Chưa chạy thao tác ghép nhóm trên Zalo thật; cần có Secret được cài tại GitHub và tin nhắn thử mới trong đúng nhóm.
 - Chưa thay đổi nghiệp vụ nhận/trả bộ đàm, Firestore rules, các biểu mẫu chuyến bay, version.json, cache, service worker hoặc frontend.
 
 ## Rollback
