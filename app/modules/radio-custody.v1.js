@@ -375,7 +375,7 @@ async function saveNativeDraft(file,draft=nativeDraft,ink=strokes){
     try{drafts.put(snapshot);if(file)files.put(file,snapshot.id)}catch(error){abort(error)}
    };
   });
- }catch(e){if(S(e?.message).includes('Bản nháp đã thay đổi ở tab khác'))throw e;const failure=Error(draftError(e));failure.code='radio-draft-'+S(e?.name||'UnknownError');throw failure}
+ }catch(e){if(S(e?.message).includes('Bản nháp đã thay đổi ở tab khác'))throw Error('bản nháp đã thay đổi ở tab khác; không ghi đè ảnh, chữ ký đã có.');const failure=Error(draftError(e));failure.code='radio-draft-'+S(e?.name||'UnknownError');throw failure}
 }
 function queueDraftSave(){
  if(nativeDraft&&!busy)void saveNativeDraft().catch(e=>notify(e.message,true));
