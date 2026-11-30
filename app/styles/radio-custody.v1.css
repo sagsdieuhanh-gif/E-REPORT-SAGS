@@ -448,3 +448,11 @@
 .radioAuditPerson:first-of-type{border-top:0}
 .radioAuditRow .radioActionBadge-issued{font-weight:800}
 .radioAuditRow .radioActionBadge-returned{font-weight:800}
+
+/* Safari IndexedDB failure: warn only when original evidence is not durable. */
+.sagsRadioPanel #radioDraftStorageWarning:not([hidden]){
+ display:block;margin:10px 0;padding:12px 13px;
+ border:1px solid #eea65b;border-radius:10px;background:#4a2b13;
+ color:#fff1d7;font-size:14px;line-height:1.5;font-weight:700;
+ white-space:normal;overflow-wrap:anywhere;
+}
