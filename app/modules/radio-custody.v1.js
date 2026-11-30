@@ -284,16 +284,18 @@ async function acceptNativePhoto(file){
 async function normalizeLargeDraftPhoto(file,clock,code){
  const photo=await decodeNativePhoto(file,clock,code),canvas=document.createElement('canvas');
  try{
-  const scale=Math.min(1,2048/Math.max(photo.captureWidth,photo.captureHeight));
-  canvas.width=Math.max(1,Math.round(photo.captureWidth*scale));
-  canvas.height=Math.max(1,Math.round(photo.captureHeight*scale));
-  const ctx=canvas.getContext('2d',{alpha:false,colorSpace:'srgb'});
-  ctx.imageSmoothingQuality='high';
-  ctx.drawImage(photo.image,0,0,canvas.width,canvas.height);
-  // Lossless normalization is only needed when the original cannot fit in the draft.
-  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
-  if(!blob||blob.size>DRAFT_MAX_PHOTO_BYTES)throw Error('Không thể tối ưu ảnh quá lớn để lưu nháp. Hãy tắt ProRAW rồi chụp lại.');
-  return blob;
+  for(const [edge,quality] of DRAFT_JPEG_TIERS){
+   const scale=Math.min(1,edge/Math.max(photo.captureWidth,photo.captureHeight));
+   canvas.width=Math.max(1,Math.round(photo.captureWidth*scale));
+   canvas.height=Math.max(1,Math.round(photo.captureHeight*scale));
+   const ctx=canvas.getContext('2d',{alpha:false,colorSpace:'srgb'});
+   if(!ctx)continue;
+   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+   ctx.drawImage(photo.image,0,0,canvas.width,canvas.height);
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality));
+   if(blob?.type==='image/jpeg'&&blob.size>=1200&&blob.size<=DRAFT_MAX_PHOTO_BYTES)return blob;
+  }
+  throw Error('Không thể tối ưu ảnh camera quá lớn để lưu nháp. Không xác nhận khi thiếu ảnh.');
  }finally{canvas.width=1;canvas.height=1;URL.revokeObjectURL(photo.preview)}
 }
 function radioDraftQuotaError(e){return e?.quota===true||/QuotaExceeded|NS_ERROR_DOM_QUOTA_REACHED|quota|storage.*exceed/i.test(String(e?.name||'')+' '+String(e?.message||''))}
