@@ -75,9 +75,10 @@ function loadRadioPhotoVault(){
 }
 
 const DRAFT_MAX_PHOTO_BYTES=24*1024*1024;
+const DRAFT_JPEG_TIERS=[[1600,.85],[1280,.80],[1024,.74]];
 const DRAFT_FIELDS=['radioReturnReason','radioDetail','radioShift'];
 const CAPTURE_EXIF_OPTIONS={ifd0:false,gps:false,exif:{pick:['DateTimeOriginal','OffsetTimeOriginal']},reviveValues:false};
-let nativeDraft=null,nativeDraftDb=null,signingUid='';
+let nativeDraft=null,nativeDraftDb=null,signingUid='',nativeMemoryOnly=false,nativeDraftPersisted=false;
 let reportReady=false,reportLoading=false,reportEvents=[],reportDate='',reportShift='AM',reportToken=0,reportVerified=false;
 let reportMode='SHIFT',reportFrom='',reportTo='',reportAsOfMs=0;
 const REPORT_LIMIT=301,RANGE_BATCH_SIZE=200,RANGE_MAX_EVENTS=2400,RANGE_MAX_DAYS=31;
@@ -109,7 +110,7 @@ function tpl(){
  '<section id="radioStockTab" class="radioStockTab" hidden><header class="radioStockHeading"><h3>📦 Danh sách kho bộ đàm</h3><p>AD và Quản lý bộ đàm điều chuyển thiết bị giữa kho và khu vực sử dụng. Ký nhận/trả máy là nghiệp vụ riêng.</p></header><div id="radioStockStats" class="radioStockStats"></div><div class="radioStockFilters"><label>Tìm mã máy<input id="radioStockSearch" type="search" placeholder="DH01, TBDH02..." autocomplete="off"></label><label>Trạng thái kho<select id="radioStockFilter"><option value="ALL">Toàn bộ danh mục</option><option value="IN_SERVICE">Đã xuất kho</option><option value="IN_STORE">Trong kho</option><option value="OUT">Đang có người giữ</option><option value="LOST">Thất lạc</option></select></label></div><div id="radioStockList" class="radioStockList"></div><section id="radioStockAction" class="radioStockAction" hidden><h4 id="radioStockActionTitle">Điều chuyển bộ đàm</h4><p id="radioStockActionDesc"></p><label>Ghi chú / lý do điều chuyển<textarea id="radioStockNote" rows="2" maxlength="500" placeholder="Ví dụ: Dư máy trong ca nên cất kho, hoặc thiếu máy nên xuất bổ sung" required></textarea></label><div class="radioStockActions"><button id="radioStockCancel" type="button">Hủy</button><button id="radioStockConfirm" type="button" class="radioPrimary">Xác nhận trên Firebase</button></div></section><p class="radioHint">Máy đang có người giữ phải ký trả trước. Máy thất lạc không được điều chuyển. Máy báo lỗi vẫn được sử dụng sau khi xuất kho; sự cố chỉ là thông tin theo dõi.</p></section>'+
  '<section id="radioHistoryTab" hidden><div class="radioTools"><span>Danh sách sự kiện của ca đã chọn (AD) hoặc lịch sử cá nhân</span><button type="button" id="radioExport" class="radioPrimary">📄 Xuất PDF ca</button></div><div class="radioHistoryFilters"><label>Mã máy<select id="radioHistoryDevice"><option value="">Tất cả máy</option></select></label><label>Thao tác<select id="radioHistoryAction"><option value="">Tất cả</option><option value="ISSUE">Nhận máy</option><option value="RETURN">Trả máy</option><option value="SWAP_OUT">Đổi máy</option><option value="REPORT">Báo lỗi</option><option value="STORE">Cất kho</option><option value="DEPLOY">Xuất kho sử dụng</option></select></label><label>Tìm kiếm<input id="radioHistorySearch" type="search" placeholder="Tên, UID hoặc ghi chú" autocomplete="off"></label></div><div id="radioHistoryMeta" class="radioHistoryMeta"></div><div id="radioHistoryList"></div></section>'+
  '<section id="radioSummaryTab" hidden><div class="radioTools"><span>Tổng hợp ca trực · theo ngày đã chọn</span><button type="button" id="radioSummaryExport" class="radioPrimary">📄 Xuất PDF ca</button></div><div id="radioSummary"></div><p class="radioHint">Tổng hợp dữ liệu đã tải trên màn hình; không gửi email.</p></section>'+
- '<section id="radioAction" class="radioAction" hidden><div class="radioActionHeader"><h3 id="radioActionTitle">Ký nhận</h3><button type="button" id="radioActionCancel">✕</button></div><div class="radioFields"><label>Mã máy<input id="radioActionCode" readonly></label><label>Người thực hiện<input id="radioPerson" readonly></label><label>Ca nhận bộ đàm (bắt buộc)<select id="radioShift" required><option value="">— Bắt buộc chọn ca —</option><option value="AM">Ca sáng · mốc nhận 08:00–18:30</option><option value="PM">Ca tối · mốc nhận 18:31–07:59 hôm sau</option></select><small id="radioShiftHint">Mốc nhận: sáng 08:00–18:30; tối 18:31–07:59 hôm sau. Bắt buộc chọn ca; giờ ký thực tế vẫn được Firebase ghi độc lập.</small></label><label id="radioReasonWrap">Lý do<select id="radioReason">'+REASONS.map(([v,n])=>'<option value="'+v+'">'+esc(n)+'</option>').join('')+'</select></label><label id="radioReturnReasonWrap" hidden>Lý do trả<select id="radioReturnReason"><option value="END_SHIFT">Hết ca</option><option value="HANDOVER">Bàn giao ca tiếp theo</option><option value="STOP_USE">Không tiếp tục sử dụng</option><option value="OTHER">Lý do khác (ghi cụ thể)</option></select></label><label id="radioSwapWrap">Máy thay thế<select id="radioSwapTarget"></select></label><label class="wide">Ghi chú hiện trạng<textarea id="radioDetail" rows="2" placeholder="Ghi cụ thể hiện tượng, thời gian, vị trí..."></textarea></label></div><section id="radioPhotoArea" class="radioPhotoArea" hidden><div class="radioPhotoHeading"><strong id="radioPhotoStep">1 · Ảnh bộ đàm thực tế</strong><small>Camera trực tiếp · không chọn thư viện</small></div><div class="radioCameraView"><input id="radioNativeCamera" type="file" accept="image/*" capture="environment" hidden><video id="radioCameraVideo" playsinline autoplay muted></video><img id="radioCameraPhoto" alt="Ảnh chụp mã máy và thời gian" hidden></div><div id="radioPhotoChips" class="radioPhotoChips"></div><div class="radioPhotoActions"><button id="radioTakePhoto" type="button" class="radioPrimary">📷 Chụp ảnh</button><button id="radioRetakePhoto" type="button" hidden>Chụp lại</button><button id="radioInspectPhoto" type="button" hidden>🔎 Phóng to kiểm tra ảnh</button><button id="radioRetryPhoto" type="button" hidden>Mở camera</button></div><small class="radioHint">Giờ trên ảnh là giờ của điện thoại; Firebase ghi riêng thời điểm xác nhận trên máy chủ.</small></section><div id="radioSigWrap"><p>Chữ ký xác nhận của tài khoản đang đăng nhập</p><canvas id="radioSignature" width="540" height="150" aria-label="Ký bằng ngón tay hoặc chuột"></canvas><button type="button" id="radioClearSignature">Xóa nét ký</button></div><p id="radioActionMessage" class="radioActionMessage" role="status" aria-live="polite"></p><div class="radioActions"><button type="button" id="radioCancel">Hủy</button><button class="radioPrimary" type="button" id="radioConfirm">Xác nhận và lưu lịch sử</button></div></section>'+
+ '<section id="radioAction" class="radioAction" hidden><div class="radioActionHeader"><h3 id="radioActionTitle">Ký nhận</h3><button type="button" id="radioActionCancel">✕</button></div><div class="radioFields"><label>Mã máy<input id="radioActionCode" readonly></label><label>Người thực hiện<input id="radioPerson" readonly></label><label>Ca nhận bộ đàm (bắt buộc)<select id="radioShift" required><option value="">— Bắt buộc chọn ca —</option><option value="AM">Ca sáng · mốc nhận 08:00–18:30</option><option value="PM">Ca tối · mốc nhận 18:31–07:59 hôm sau</option></select><small id="radioShiftHint">Mốc nhận: sáng 08:00–18:30; tối 18:31–07:59 hôm sau. Bắt buộc chọn ca; giờ ký thực tế vẫn được Firebase ghi độc lập.</small></label><label id="radioReasonWrap">Lý do<select id="radioReason">'+REASONS.map(([v,n])=>'<option value="'+v+'">'+esc(n)+'</option>').join('')+'</select></label><label id="radioReturnReasonWrap" hidden>Lý do trả<select id="radioReturnReason"><option value="END_SHIFT">Hết ca</option><option value="HANDOVER">Bàn giao ca tiếp theo</option><option value="STOP_USE">Không tiếp tục sử dụng</option><option value="OTHER">Lý do khác (ghi cụ thể)</option></select></label><label id="radioSwapWrap">Máy thay thế<select id="radioSwapTarget"></select></label><label class="wide">Ghi chú hiện trạng<textarea id="radioDetail" rows="2" placeholder="Ghi cụ thể hiện tượng, thời gian, vị trí..."></textarea></label></div><section id="radioPhotoArea" class="radioPhotoArea" hidden><div class="radioPhotoHeading"><strong id="radioPhotoStep">1 · Ảnh bộ đàm thực tế</strong><small>Camera trực tiếp · không chọn thư viện</small></div><div class="radioCameraView"><input id="radioNativeCamera" type="file" accept="image/*" capture="environment" hidden><video id="radioCameraVideo" playsinline autoplay muted></video><img id="radioCameraPhoto" alt="Ảnh chụp mã máy và thời gian" hidden></div><div id="radioPhotoChips" class="radioPhotoChips"></div><p id="radioDraftStorageWarning" role="alert" hidden></p><div class="radioPhotoActions"><button id="radioTakePhoto" type="button" class="radioPrimary">📷 Chụp ảnh</button><button id="radioRetakePhoto" type="button" hidden>Chụp lại</button><button id="radioInspectPhoto" type="button" hidden>🔎 Phóng to kiểm tra ảnh</button><button id="radioRetryPhoto" type="button" hidden>Mở camera</button></div><small class="radioHint">Giờ trên ảnh là giờ của điện thoại; Firebase ghi riêng thời điểm xác nhận trên máy chủ.</small></section><div id="radioSigWrap"><p>Chữ ký xác nhận của tài khoản đang đăng nhập</p><canvas id="radioSignature" width="540" height="150" aria-label="Ký bằng ngón tay hoặc chuột"></canvas><button type="button" id="radioClearSignature">Xóa nét ký</button></div><p id="radioActionMessage" class="radioActionMessage" role="status" aria-live="polite"></p><div class="radioActions"><button type="button" id="radioCancel">Hủy</button><button class="radioPrimary" type="button" id="radioConfirm">Xác nhận và lưu lịch sử</button></div></section>'+
  '<div class="radioProofViewer" id="radioProofViewer" hidden><div><header><strong id="radioProofName">Ảnh và chữ ký</strong><button type="button" id="radioProofClose">✕</button><button id="radioProofZoom" type="button">🔎 Phóng to</button></header><div class="radioProofScroll"><img id="radioProofImage" alt="Bằng chứng ảnh có giờ và chữ ký"></div><p id="radioProofQuality"></p><p id="radioProofTimestamp"></p></div></div><footer>Giờ trên ảnh do thiết bị cung cấp; giờ xác nhận chính thức theo Firebase.</footer></div>';
  document.body.appendChild(p);
  $('radioClose').onclick=close;$('radioActionCancel').onclick=cancel;$('radioCancel').onclick=cancel;
@@ -123,6 +124,7 @@ function tpl(){
  };
  for(const id of DRAFT_FIELDS){$(id).addEventListener('input',queueDraftSave);if(id==='radioShift')$(id).addEventListener('change',queueDraftSave)}
  document.addEventListener('visibilitychange',()=>{if(document.hidden)queueDraftSave()});
+ root.addEventListener('beforeunload',e=>{if(nativeMemoryOnly&&nativeDraft&&photos.old){e.preventDefault();e.returnValue=''}});
  $('radioTakePhoto').onclick=()=>nativeMode()?openNativeCamera():takePhoto();$('radioRetakePhoto').onclick=()=>void retakePhoto();$('radioInspectPhoto').onclick=inspectCapturedPhoto;$('radioRetryPhoto').onclick=()=>void startCamera(cameraLeg);$('radioProofClose').onclick=closeProof;
  $('radioProofViewer').onclick=e=>{if(e.target.id==='radioProofViewer')closeProof()};
   $('radioProofZoom').onclick=()=>{const box=$('radioProofViewer');box.classList.toggle('radioProofZoomed');$('radioProofZoom').textContent=box.classList.contains('radioProofZoomed')?'↩ Thu vừa':'🔎 Phóng to'};
@@ -234,7 +236,8 @@ function setNativePhoto(photo){
  const image=$('radioCameraPhoto');image.src=photo.preview;image.hidden=false;
  updatePhotoUI();
  notify('Ảnh '+photo.captureWidth+'×'+photo.captureHeight+' px · '+shotStamp(photo)+
-  ' · CHƯA XÁC MINH. Ảnh đã lưu trên máy. Kiểm tra mã máy rồi ký.');
+  (nativeMemoryOnly?' · CHƯA LƯU NHÁP: giữ tạm trong trang này cho tới khi Firebase xác nhận; không tải lại.':
+  ' · CHƯA XÁC MINH. Ảnh đã lưu trên máy. Kiểm tra mã máy rồi ký.'),nativeMemoryOnly);
 }
 async function acceptNativePhoto(file){
  if(busy||!choice||!nativeMode()||currentUser().uid!==signingUid)return;
@@ -243,26 +246,38 @@ async function acceptNativePhoto(file){
  setBusy(true);
  let decoded;
  try{
+  const original=file,first=!nativeDraft;
   let clock;
-  if(file.size>DRAFT_MAX_PHOTO_BYTES){
-   clock=await readCaptureClock(file,receivedAt);
-   file=await normalizeLargeDraftPhoto(file,clock,choice.code);
+  if(file.size>DRAFT_MAX_PHOTO_BYTES){clock=await readCaptureClock(file,receivedAt);file=await normalizeLargeDraftPhoto(file,clock,choice.code)}
+  const draft=first?{id:fs().collection(EVENTS).doc().id,uid:signingUid,code:choice.code,action:mode,deviceVersion:choice.version,receivedAt,clock:clock||null}:nativeDraft;
+  if(first&&!nativeMemoryOnly){
+   try{await saveNativeDraft(file,draft,[]);nativeDraftPersisted=true}
+   catch(e){
+    if(radioDraftQuotaError(e)){
+     clock=clock||await readCaptureClock(original,receivedAt);
+     const compressed=await radioDraftJpegRetry(original,draft,clock);
+     if(compressed)file=compressed;
+     else if(radioCanDirectSave(e))enableDirectRadioSave();
+     else throw e;
+    }else if(radioCanDirectSave(e))enableDirectRadioSave();else throw e;
+   }
   }
-  // Store the source before decoding on the first shot, so a tab killed
-  // during image decode can reopen the same camera file.
-  if(!nativeDraft){
-   const draft={id:fs().collection(EVENTS).doc().id,uid:signingUid,code:choice.code,action:mode,
-    deviceVersion:choice.version,receivedAt,clock:clock||null};
-   await saveNativeDraft(file,draft);
-   nativeDraft=draft;
-  }
-  clock=clock||await readCaptureClock(file,receivedAt);
+  clock=clock||await readCaptureClock(original,receivedAt);
   decoded=await decodeNativePhoto(file,clock,choice.code);
-  const next={...nativeDraft,receivedAt,clock};
-  delete next.shift;
-  await saveNativeDraft(file,next,[]);
-  nativeDraft=next;
-  clearSignature();setNativePhoto(decoded);decoded=null;
+  const next={...draft,receivedAt,clock};delete next.shift;
+  if(!nativeMemoryOnly){
+   try{
+    // The first photo was already stored. Only rewrite the file on RETAKE.
+    await saveNativeDraft(first?null:file,next,[]);nativeDraftPersisted=true;
+   }catch(e){
+    if(!first&&radioDraftQuotaError(e)){
+     const compressed=await radioDraftJpegRetry(original,next,clock);
+     if(compressed){URL.revokeObjectURL(decoded.preview);decoded=await decodeNativePhoto(compressed,clock,choice.code)}
+     else if(radioCanDirectSave(e))enableDirectRadioSave();else throw e;
+    }else if(radioCanDirectSave(e))enableDirectRadioSave();else throw e;
+   }
+  }
+  nativeDraft=next;clearSignature();setNativePhoto(decoded);decoded=null;
  }catch(e){notify(S(e?.message||e),true)}
  finally{if(decoded)URL.revokeObjectURL(decoded.preview);setBusy(false)}
 }
@@ -281,11 +296,48 @@ async function normalizeLargeDraftPhoto(file,clock,code){
   return blob;
  }finally{canvas.width=1;canvas.height=1;URL.revokeObjectURL(photo.preview)}
 }
+function radioDraftQuotaError(e){return e?.quota===true||/QuotaExceeded|NS_ERROR_DOM_QUOTA_REACHED|quota|storage.*exceed/i.test(String(e?.name||'')+' '+String(e?.message||''))}
+function radioCanDirectSave(e){return connected&&navigator.onLine&&!!currentUser().uid&&
+ !/Bản nháp đã thay đổi ở tab khác|Phiên ký nhận đã thay đổi|đang mở ở tab khác/i.test(String(e?.message||''))}
+function enableDirectRadioSave(){
+ nativeMemoryOnly=true;
+ const el=$('radioDraftStorageWarning');
+ if(el){el.hidden=false;el.textContent='⚠ Safari không lưu được bản nháp. Ảnh và chữ ký chỉ giữ trong trang này đến khi Firebase xác nhận. KHÔNG thoát hoặc tải lại trang trước khi báo ĐÃ LƯU.'}
+}
+function resetDirectRadioSave(){
+ nativeMemoryOnly=false;
+ const el=$('radioDraftStorageWarning');if(el){el.hidden=true;el.textContent=''}
+}
+function canDiscardDirectSave(){
+ return !(nativeMemoryOnly&&nativeDraft&&photos.old)||root.confirm('Ảnh và chữ ký chưa được lưu trên Firebase. Safari không lưu được nháp. Nếu hủy, ảnh có thể mất. Bạn muốn hủy?');
+}
+async function radioDraftJpegRetry(original,draft,clock){
+ const photo=await decodeNativePhoto(original,clock,draft.code),canvas=document.createElement('canvas');
+ try{
+  for(const [edge,quality] of DRAFT_JPEG_TIERS){
+   const scale=Math.min(1,edge/Math.max(photo.captureWidth,photo.captureHeight));
+   canvas.width=Math.max(1,Math.round(photo.captureWidth*scale));
+   canvas.height=Math.max(1,Math.round(photo.captureHeight*scale));
+   const ctx=canvas.getContext('2d',{alpha:false,colorSpace:'srgb'});if(!ctx)break;
+   ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+   ctx.drawImage(photo.image,0,0,canvas.width,canvas.height);
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality));
+   if(!blob||blob.type!=='image/jpeg'||blob.size<1200||blob.size>DRAFT_MAX_PHOTO_BYTES)continue;
+   try{await saveNativeDraft(blob,{...draft,clock},[]);nativeDraftPersisted=true;return blob}
+   catch(e){if(!radioDraftQuotaError(e))throw e}
+  }
+  return null;
+ }finally{canvas.width=1;canvas.height=1;URL.revokeObjectURL(photo.preview)}
+}
 function draftError(error){
- console.warn('Radio draft storage',error?.name||'Error');
- return 'Không lưu/đọc được bản nháp. Kiểm tra dung lượng và quyền lưu dữ liệu của Safari rồi thử lại.';
+ const name=String(error?.name||error?.code||'Error');
+ console.warn('Radio draft storage',name);
+ if(radioDraftQuotaError(error))return 'Bộ nhớ ảnh nháp Safari không đủ. Đang thử ảnh nhỏ hơn; nếu vẫn lỗi có thể lưu trực tiếp lên Firebase khi có mạng.';
+ if(/blocked|đang mở ở tab khác/i.test(name+' '+String(error?.message||'')))return 'Kho bản nháp đang mở ở tab khác. Đóng tab E-REPORT trùng rồi thử lại; không xóa dữ liệu Safari.';
+ return 'Safari không mở/lưu được kho bản nháp ('+name+'). Không xóa dữ liệu Safari khi còn lượt ký dở.';
 }
 function radioNativeDraftDb(){
+ if(!root.indexedDB)return Promise.reject(Object.assign(Error('IndexedDB không khả dụng'),{name:'NotSupportedError'}));
  if(!nativeDraftDb)nativeDraftDb=new Promise((resolve,reject)=>{
   const request=root.indexedDB.open('sags-radio-handover-drafts',1);
   request.onupgradeneeded=()=>{
@@ -295,6 +347,7 @@ function radioNativeDraftDb(){
   request.onsuccess=()=>{
    const db=request.result;
    db.onversionchange=()=>{db.close();nativeDraftDb=null};
+   db.onclose=()=>{nativeDraftDb=null};
    resolve(db);
   };
   request.onerror=()=>reject(request.error);
@@ -340,10 +393,10 @@ async function saveNativeDraft(file,draft=nativeDraft,ink=strokes){
     if(file)files.put(file,snapshot.id);
    };
   });
- }catch(e){throw Error(draftError(e))}
+ }catch(e){const wrapped=Error(draftError(e));wrapped.name=e?.name||'Error';wrapped.code=e?.code||'';wrapped.quota=radioDraftQuotaError(e);throw wrapped}
 }
 function queueDraftSave(){
- if(nativeDraft&&!busy)void saveNativeDraft().catch(e=>notify(e.message,true));
+ if(nativeDraft&&!nativeMemoryOnly&&!busy)void saveNativeDraft().catch(e=>notify(e.message,true));
 }
 function removeNativeDraft(uid,id){
  return nativeDraftTransaction('readwrite',(drafts,files)=>{
@@ -375,8 +428,8 @@ async function nativeReceiptExists(draft){
  }
 }
 async function finishNativeDraft(message){
- await removeNativeDraft(nativeDraft.uid,nativeDraft.id).catch(e=>console.warn('Radio draft cleanup',e));
- cancel();notify(message);
+ if(nativeDraftPersisted)await removeNativeDraft(nativeDraft.uid,nativeDraft.id).catch(e=>console.warn('Radio draft cleanup',e));
+ resetDirectRadioSave();cancel();notify(message);
 }
 async function resumeNativeDraft(){
  if(busy||!currentUser().uid)return;
@@ -783,6 +836,7 @@ function paintSignature(c,points,x,y){const ctx=c.getContext('2d');ctx.strokeSty
 function clearSignature(){strokes=[];canvasDirty=false;const c=$('radioSignature');if(c)c.getContext('2d').clearRect(0,0,c.width,c.height)}
 function signature(){if(!canvasDirty||!strokes.some(a=>a.length>=2))throw Error('Vui lòng ký xác nhận trực tiếp trên màn hình.');const c=$('radioSignature');let v=c.toDataURL('image/webp',0.45);if(!v.startsWith('data:image/webp;base64,')){v=c.toDataURL('image/png')}if(v.length>45000)throw Error('Chữ ký quá lớn. Xóa và ký lại nét ngắn gọn.');return v}
 function tab(t){
+ if(!canDiscardDirectSave())return;
  if(t==='stock'&&!canMonitor(currentUser()))t='devices';
  for(const id of ['devices','history','summary','stock']){
   $('radio'+id[0].toUpperCase()+id.slice(1)+'Tab').hidden=id!==t;
@@ -795,7 +849,7 @@ function tab(t){
  if(t==='summary')renderSummary();if(t==='stock')renderStock();
 }
 function close(){
- if(busy)return;
+ if(busy||!canDiscardDirectSave())return;
  // Re-open on the employee-focused view even after AD inspected all devices.
  adminAllDevices=false;radioOnlyUnreturned=false;cancelStock();
  if(radioLiveClock){clearInterval(radioLiveClock);radioLiveClock=null}
@@ -807,12 +861,13 @@ function close(){
  const el=$('sagsRadioPanel');if(el)el.hidden=true;
  for(const fn of unsubs)try{fn()}catch(e){console.warn('Radio unsubscribe',e)}
  unsubs=[];connected=false;
- try{cancel()}catch(e){console.warn('Radio form cleanup',e)}
+ try{cancel({skipCheck:true})}catch(e){console.warn('Radio form cleanup',e)}
  root.dispatchEvent(new Event('sags:ui-ready'));
 }
-function cancel(){
- resetCamera();choice=null;nativeDraft=null;signingUid='';drawing=false;$('radioAction').hidden=true;clearSignature();
- void showNativeDraft();
+function cancel({skipCheck=false}={}){
+ if(!skipCheck&&!canDiscardDirectSave())return false;
+ resetCamera();choice=null;nativeDraft=null;signingUid='';drawing=false;nativeDraftPersisted=false;resetDirectRadioSave();
+ $('radioAction').hidden=true;clearSignature();void showNativeDraft();return true;
 }
 function radioShiftAt(ms){
  const date=new Date(ms),p=Object.fromEntries(
@@ -884,11 +939,15 @@ async function start(action,code){
   try{
    const pending=await readNativeDraft(u.uid);
    if(pending){notify('Còn bản nháp chưa đồng bộ. Chọn Tiếp tục ký nhận/trả hoặc Bỏ bản nháp.',true);return}
-  }catch(e){notify(draftError(e),true);return}
+  }catch(e){
+   if(!radioCanDirectSave(e)){notify(draftError(e),true);return}
+   nativeMemoryOnly=true;
+  }
   finally{setBusy(false)}
   if(currentUser().uid!==u.uid||$('sagsRadioPanel').hidden)return;
  }
  if(!showSigningForm(action,d,u))return;
+ if(nativeMemoryOnly)enableDirectRadioSave();
  if(needsPhoto(action)&&!nativeMode(action))void startCamera('old');
 }
 function showSigningForm(action,d,u){
@@ -1665,7 +1724,11 @@ async function submit(){
  setBusy(true);
  notify('Đang xử lý ảnh chụp và chữ ký để ghi Firebase…');
  try{
-  if(nativeDraft){nativeDraft.shift=shiftVal;await saveNativeDraft()}
+  if(nativeDraft){nativeDraft.shift=shiftVal;
+   if(!nativeMemoryOnly){try{await saveNativeDraft()}catch(storageError){
+    if(radioCanDirectSave(storageError))enableDirectRadioSave();else throw storageError;
+   }}
+  }
   await new Promise(resolve=>requestAnimationFrame(resolve));
   if(nativeDraft){
    if(await nativeReceiptExists(nativeDraft)){
@@ -1832,7 +1895,8 @@ async function submit(){
   }
  }
  if(canMonitor(user))queueRosterAudit(150);
- if(nativeDraft)await removeNativeDraft(nativeDraft.uid,nativeDraft.id).catch(e=>console.warn('Radio draft cleanup',e));
+ if(nativeDraftPersisted)await removeNativeDraft(nativeDraft.uid,nativeDraft.id).catch(e=>console.warn('Radio draft cleanup',e));
+ resetDirectRadioSave();
  if(originalQueued){
   cancel();notify('✓ Đã ký nhận, lưu ảnh và chữ ký trên Firebase. '+
    'Ảnh gốc sắc nét đã lưu vào hàng chờ trên điện thoại và đang đồng bộ lên Supabase.'+
@@ -1854,7 +1918,7 @@ async function submit(){
    '✓ Đã lưu ảnh chất lượng cao, giữ màu trên Firebase cùng chữ ký và giờ máy chủ.');
  }
  }catch(e){notify(nativeDraft?
-  errText(e)+' Bản nháp ảnh và chữ ký vẫn lưu trên máy. Mở lại để thử lưu khi kết nối ổn định.':
+  errText(e)+(nativeMemoryOnly?' Ảnh và chữ ký còn trong trang này; không tải lại, hãy thử xác nhận khi có mạng.':' Bản nháp ảnh và chữ ký vẫn lưu trên máy. Mở lại để thử lưu khi kết nối ổn định.'):
   errText(e),true)}finally{setBusy(false)}
 }
 async function seed(){
