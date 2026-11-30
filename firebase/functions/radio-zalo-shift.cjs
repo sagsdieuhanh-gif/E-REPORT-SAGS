@@ -231,12 +231,18 @@ async function execute(opts={}) {
   if(!process.env.GOOGLE_APPLICATION_CREDENTIALS)throw Error('Firebase identity missing');
   if(!dry&&now.getTime()<shiftRunTime(day,shift))
     throw Error('Cannot publish a shift report before the scheduled close');
-  if(!dry&&!['SAGS_ZALO_BOT_TOKEN','SAGS_ZALO_GROUP_CHAT_ID','SAGS_ZALO_REPORT_BUCKET']
-      .every(x=>!!process.env[x]))throw Error('Zalo bot/group/bucket configuration incomplete');
+  if(!dry&&!['SAGS_ZALO_BOT_TOKEN','SAGS_ZALO_REPORT_BUCKET']
+      .every(x=>!!process.env[x]))throw Error('Zalo bot/bucket configuration incomplete');
   const admin=require('firebase-admin');
   if(!admin.apps.length)admin.initializeApp({
     credential:admin.credential.applicationDefault(),projectId:PROJECT});
   const db=admin.firestore();
+  let groupId=process.env.SAGS_ZALO_GROUP_CHAT_ID||'';
+  if(!dry&&!groupId){
+    const cfg=await db.collection('sags_radio_zalo_config_v1').doc('default').get();
+    if(cfg.data()?.verifiedFrom==='zalo-bot-group-event')groupId=cfg.data()?.groupChatId||'';
+  }
+  if(!dry&&!groupId)throw Error('Zalo group chat ID not yet paired or configured');
   const [raw,inventory]=await Promise.all([
     fetchEvents(db,admin,day,shift,now),inventoryNow(db)
   ]);
@@ -279,7 +285,7 @@ async function execute(opts={}) {
       if(textMessage.length>2000)throw Error('PDF signed URL makes Zalo message too long');
       deliveryAttempted=true;
       const sent=await sendBot('sendMessage',{
-        chat_id:process.env.SAGS_ZALO_GROUP_CHAT_ID,text:textMessage});
+        chat_id:groupId,text:textMessage});
       await ref.update({status:'SENT',
         messageId:safe(sent.message_id,150),objectPath:filename,
         sentAt:admin.firestore.FieldValue.serverTimestamp(),
