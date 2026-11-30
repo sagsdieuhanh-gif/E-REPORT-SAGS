@@ -4,7 +4,7 @@ const {test}=require('node:test');
 const {readFileSync}=require('node:fs');
 const {
   vnParts,dateAdd,validDay,dayForShift,shiftRunTime,bounds,
-  eventDuty,pairEvents,buildReport
+  eventDuty,pairEvents,buildReport,sendBotFile
 }=require('../firebase/functions/radio-zalo-shift.cjs');
 
 const {groupMatches,validPairCode}=require('../firebase/functions/radio-zalo-pair.cjs');
@@ -107,4 +107,36 @@ test('Delivery gate is main-only and feature branch cannot message group',()=>{
   assert.ok(yaml.includes("schedule:"));
   assert.ok(yaml.includes("cron: '10 12 * * *'"));
   assert.ok(yaml.includes("cron: '40 1 * * *'"));
+});
+
+
+test('Zalo native PDF attachment uses multipart sendFile without public PDF URL',async()=>{
+  const prev=process.env.SAGS_ZALO_BOT_TOKEN;
+  process.env.SAGS_ZALO_BOT_TOKEN='123456789:SAFE_TEST_TOKEN';
+  const pdf=Buffer.from('%PDF-1.4\n1 0 obj\n<<>>\nendobj\n%%EOF');
+  try {
+    let calls=0;
+    const fakeFetch=async(url,request)=>{
+      calls++;
+      assert.ok(url.endsWith('/sendFile'));
+      assert.equal(request.method,'POST');
+      assert.ok(request.body instanceof FormData);
+      assert.equal(request.body.get('chat_id'),'zgr-test-group-id');
+      assert.equal(request.body.get('file_name'),'test.pdf');
+      assert.equal(request.body.get('file').name,'test.pdf');
+      assert.equal(await request.body.get('file').text(),pdf.toString());
+      assert.equal(request.body.get('file_url'),null);
+      return {ok:true,status:200,json:async()=>({
+        ok:true,result:{message_id:'file-message-1',message_type:'CHAT_FILE'}
+      })};
+    };
+    const sent=await sendBotFile('zgr-test-group-id',pdf,'test.pdf','Bàn giao ca',fakeFetch);
+    assert.equal(sent.message_id,'file-message-1');
+    assert.equal(calls,1);
+    await assert.rejects(sendBotFile('zgr-test-group-id',Buffer.from('not a PDF'),
+      'test.pdf','',fakeFetch),/Invalid PDF bytes/);
+  } finally {
+    if(prev===undefined)delete process.env.SAGS_ZALO_BOT_TOKEN;
+    else process.env.SAGS_ZALO_BOT_TOKEN=prev;
+  }
 });
