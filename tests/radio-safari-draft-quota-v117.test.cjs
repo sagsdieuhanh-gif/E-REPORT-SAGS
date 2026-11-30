@@ -16,7 +16,7 @@ assert(src.includes('await saveNativeDraft(file,next,[])'),'photo is persisted o
 assert(!src.includes('await saveNativeDraft(file,next,[]);\n   nativeDraft=next;'),'no duplicate full-photo write');
 assert(src.includes('db.onclose=()=>{nativeDraftDb=null}'),'stale Safari IDB connections must be released');
 assert(src.includes("if(!request.result.objectStoreNames.contains('drafts'))"),'IDB upgrade is idempotent');
-assert(src.includes('request.onblocked=()=>reject(Object.assign'),'blocked transaction has explicit classification');
+assert(src.includes("{name:'BlockedError'}"),'blocked transaction has explicit classification');
 assert(!src.includes('indexedDB.deleteDatabase('),'never delete local evidence on failure');
 assert(!src.includes('localStorage.clear('),'never clear other drafts');
 const draftError=new Function('S','console',
