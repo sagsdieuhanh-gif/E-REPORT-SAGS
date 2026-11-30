@@ -7,6 +7,28 @@ const {
   eventDuty,pairEvents,buildReport
 }=require('../firebase/functions/radio-zalo-shift.cjs');
 
+const {groupMatches,validPairCode}=require('../firebase/functions/radio-zalo-pair.cjs');
+
+test('Pairing requires a recent group mention; private messages and wrong codes ignored',()=>{
+  const now=Date.parse('2026-11-30T12:30:00+07:00');
+  const code='SAGS583214';
+  assert.equal(validPairCode(code),true);
+  assert.equal(validPairCode('abc; rm -rf'),false);
+  const result={ok:true,result:[
+    {message:{date:now,chat:{id:'private-1',chat_type:'PRIVATE'},
+      text:'TEST E-REPORT-SAGS '+code}},
+    {message:{date:now,chat:{id:'group-a',chat_type:'GROUP'},
+      text:'@E-REPORT TEST E-REPORT-SAGS '+code}},
+    {message:{date:now-31*60000,chat:{id:'old-group',chat_type:'GROUP'},
+      text:'TEST E-REPORT-SAGS '+code}},
+    {message:{date:now,chat:{id:'group-b',chat_type:'GROUP'},
+      text:'TEST E-REPORT-SAGS WRONGCODE'}}
+  ]};
+  assert.deepEqual(groupMatches(result,code,now),['group-a']);
+  assert.deepEqual(groupMatches(result,'DIFFERENT01',now),[]);
+  assert.deepEqual(groupMatches({ok:true,result:result.result[1]},code,now),['group-a']);
+});
+
 const ms=s=>Date.parse(s);
 const event=(id,action,at,shift='AM',uid='staff-a',extra={})=>({
   id,action,atMs:ms(at),shift,personUid:uid,personName:uid==='staff-a'?'Nhân viên A':'Nhân viên B',
