@@ -45,16 +45,16 @@ jobs:
     timeout-minutes: 18
     env:
       FIREBASE_PROJECT_ID: e-report-sags
-      SAGS_ZALO_BOT_TOKEN: \${{ secrets.SAGS_ZALO_BOT_TOKEN }}
-      SAGS_ZALO_GROUP_CHAT_ID: \${{ vars.SAGS_ZALO_GROUP_CHAT_ID }}
-      SAGS_ZALO_REPORT_BUCKET: \${{ vars.SAGS_ZALO_REPORT_BUCKET }}
+      SAGS_ZALO_BOT_TOKEN: ${{ secrets.SAGS_ZALO_BOT_TOKEN }}
+      SAGS_ZALO_GROUP_CHAT_ID: ${{ vars.SAGS_ZALO_GROUP_CHAT_ID }}
+      SAGS_ZALO_REPORT_BUCKET: ${{ vars.SAGS_ZALO_REPORT_BUCKET }}
     steps:
       - uses: actions/checkout@v4
       - name: Check Firebase identity and delivery settings
         env:
-          WIF_PROVIDER: \${{ vars.FIREBASE_WIF_PROVIDER }}
-          HAS_JSON: \${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON != '' }}
-          DRY_RUN: \${{ github.event_name == 'workflow_dispatch' && inputs.dry_run == true }}
+          WIF_PROVIDER: ${{ vars.FIREBASE_WIF_PROVIDER }}
+          HAS_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON != '' }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run == true }}
         run: |
           set -euo pipefail
           if [ -z "$WIF_PROVIDER" ] && [ "$HAS_JSON" != "true" ]; then
@@ -74,14 +74,14 @@ jobs:
         if: vars.FIREBASE_WIF_PROVIDER != ''
         uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
         with:
-          workload_identity_provider: \${{ vars.FIREBASE_WIF_PROVIDER }}
+          workload_identity_provider: ${{ vars.FIREBASE_WIF_PROVIDER }}
           service_account: sags-retention@e-report-sags.iam.gserviceaccount.com
           project_id: e-report-sags
       - name: Firebase via service account JSON
         if: vars.FIREBASE_WIF_PROVIDER == ''
         uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
         with:
-          credentials_json: \${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
           project_id: e-report-sags
       - name: Install server-only dependencies
         run: |
@@ -91,11 +91,11 @@ jobs:
         run: node tests/radio-zalo-shift-report.test.cjs
       - name: Generate/dispatch report
         env:
-          EVENT_NAME: \${{ github.event_name }}
-          SCHEDULE: \${{ github.event.schedule }}
-          INPUT_SHIFT: \${{ inputs.shift }}
-          INPUT_DAY: \${{ inputs.report_day }}
-          DRY_RUN: \${{ github.event_name == 'workflow_dispatch' && inputs.dry_run == true }}
+          EVENT_NAME: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
+          INPUT_SHIFT: ${{ inputs.shift }}
+          INPUT_DAY: ${{ inputs.report_day }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run == true }}
         run: |
           set -euo pipefail
           if [ "$EVENT_NAME" = "schedule" ]; then
@@ -110,4 +110,4 @@ jobs:
             ARGS+=("--date=$INPUT_DAY")
           fi
           if [ "$DRY_RUN" = "true" ]; then ARGS+=("--dry-run"); fi
-          node firebase/functions/radio-zalo-shift.cjs "\${ARGS[@]}"
+          node firebase/functions/radio-zalo-shift.cjs "${ARGS[@]}"
