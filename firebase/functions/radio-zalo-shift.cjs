@@ -179,7 +179,8 @@ async function claim(db,admin,key,day,shift) {
     const snap=await tx.get(ref),previous=snap.data()||{};
     if(previous.status==='SENT')return false;
     if(previous.status==='DELIVERY_UNKNOWN')return false;
-    if(previous.status==='CLAIMED'&&now-Number(previous.claimAtMs||0)<20*60000)return false;
+    // A stopped runner may already have uploaded the PDF. Require reconciliation.
+    if(previous.status==='CLAIMED')return false;
     tx.set(ref,{status:'CLAIMED',claimAtMs:now,
       attempts:Number(previous.attempts||0)+1,day,shift,
       updatedAt:admin.firestore.FieldValue.serverTimestamp()},{merge:true});
@@ -243,7 +244,7 @@ async function sendBotFile(groupId,pdf,filename,caption,fetchImpl=fetch) {
     const data=await result.json().catch(()=>null);
     if(!result.ok||!data||data.ok!==true)
       throw Object.assign(Error('Zalo API sendFile rejected (HTTP '+result.status+
-        ', code '+safe(data?.error_code,10)+')'),{confirmedRejected:true});
+        ', code '+safe(data?.error_code,10)+')'),{confirmedRejected:data?.ok===false && result.status<500 && result.status!==408});
     if(!data.result?.message_id)
       throw Error('Zalo sendFile success response lacks message_id');
     if(data.result?.message_type&&data.result.message_type!=='CHAT_FILE')
@@ -277,6 +278,9 @@ async function execute(opts={}) {
   const data=buildReport(day,shift,raw,inventory,now);
   const key=day+'_'+shift;
   if(dry) {
+    const dir=fs.mkdtempSync(path.join(os.tmpdir(),'sags-preview-'));
+    try { renderPdf(data,path.join(dir,'preview.pdf')); }
+    finally { fs.rmSync(dir,{recursive:true,force:true}); }
     console.log(JSON.stringify({state:'DRY_RUN',key,
       events:data.totals.events,unverified:data.totals.unverified,
       unmatchedReturns:data.unmatchedReturns.length,notReturnedInRange:data.totals.notReturnedInRange}));
