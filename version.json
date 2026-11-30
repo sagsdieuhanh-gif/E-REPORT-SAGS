@@ -1,13 +1,13 @@
 {
-  "version": "V1.16",
-  "displayVersion": "V1.16",
-  "label": "V1.16 - ĐỒNG BỘ FONT SỐ/GIỜ/N/A THEO MẪU KE",
-  "build": "V1.16-20261129-PDF-TIME-FONT-KE-PARITY-01",
-  "releasedAt": "2026-11-29",
-  "type": "pdf-time-number-font-parity",
+  "version": "V1.17",
+  "displayVersion": "V1.17",
+  "label": "V1.17 - TVJ ƯU TIÊN BÀN PHÍM SỐ",
+  "build": "V1.17-20261130-TVJ-NUMERIC-KEYBOARD-01",
+  "releasedAt": "2026-11-30",
+  "type": "tvj-numeric-keyboard",
   "base": "Giữ nguyên toàn bộ dữ liệu và chức năng đã ổn định từ E-REPORT-SAGS V2.2; chỉ đặt lại dãy số phiên bản hiển thị",
   "updatePolicy": "required",
-  "notes": "Đồng bộ font Times New Roman đậm trong PDF cho giờ, số, N/A cùng kiểu đã áp dụng ở phần đầu. Ưu tiên cỡ 23px trên các ô đủ chỗ, tự giữ cỡ an toàn cho ô hẹp, đặc biệt 42.1; không thay đổi dữ liệu, đường kẻ, nền mẫu hay chữ ký.",
-  "message": "V1.16: Chữ giờ, số và N/A trên PDF dùng Times New Roman Bold cùng phong cách với phần đầu.",
-  "previousBuild": "V1.15-20261129-RADIO-NAV-HOVER-01"
+  "notes": "TVJ-GOF-035 ưu tiên phím số cho giờ, PAX/PCS/KGS và mã thiết bị; 4 mốc STA/ETA/STD/ETD nhận 4 chữ số; giữ NIL, dấu /, Next, ghi chú chữ và nút ABC/123 khi nhập mã xe. Không thay đổi các hãng khác, dữ liệu hoặc PDF.",
+  "message": "V1.17: TVJ ưu tiên bàn phím số, vẫn hỗ trợ NIL và nhập mã có chữ.",
+  "previousBuild": "V1.16-20261129-PDF-TIME-FONT-KE-PARITY-01"
 }
