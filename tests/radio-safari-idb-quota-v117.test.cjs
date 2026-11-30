@@ -30,7 +30,13 @@ function simulate({first=true,quota=false,hardFail=false}={}){
   },
   radioDraftQuotaError:e=>e?.quota||e?.name==='QuotaExceededError',
   radioCanDirectSave:()=>true,
-  radioDraftJpegRetry:async()=>{compressed++;return {size:1400000,type:photoType}},
+  radioDraftJpegRetry:async(original,draft,clock)=>{
+   compressed++;
+   const compact={size:1400000,type:photoType};
+   await context.saveNativeDraft(compact,{...draft,clock},[]);
+   context.nativeDraftPersisted=true;
+   return compact;
+  },
   enableDirectRadioSave:()=>{context.nativeMemoryOnly=true},
   decodeNativePhoto:async(file,clock,code)=>({
    file,clock,code,preview:'blob:test',captureWidth:1600,captureHeight:1200
@@ -56,7 +62,8 @@ function simulate({first=true,quota=false,hardFail=false}={}){
  const quota=await simulate({quota:true}).run();
  assert.equal(quota.compressed,1,'quota triggers one adaptive JPEG retry');
  assert.equal(quota.showing.length,1,'successful retry permits signing');
- assert.equal(quota.stored[1].file,null,'metadata does not re-store compressed JPEG');
+ assert.equal(quota.stored[1].file.type,'image/jpeg','quota retry stores compact JPEG');
+ assert.equal(quota.stored[2].file,null,'metadata does not re-store compressed JPEG');
  assert.equal(quota.context.nativeMemoryOnly,false);
 
  const fail=await simulate({hardFail:true}).run();
