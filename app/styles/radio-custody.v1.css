@@ -448,3 +448,21 @@
 .radioAuditPerson:first-of-type{border-top:0}
 .radioAuditRow .radioActionBadge-issued{font-weight:800}
 .radioAuditRow .radioActionBadge-returned{font-weight:800}
+
+/* Device-specific audit: photo proof stays private, bounded and responsive. */
+.sagsRadioPanel .radioTraceHeading h3{font-size:20px;margin:4px 0 6px;color:#eaf8ff}
+.sagsRadioPanel .radioTraceHeading p,.sagsRadioPanel #radioTraceMeta{font-size:14px;line-height:1.55;color:#c8e0eb}
+.sagsRadioPanel .radioTraceTools{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:14px 0}
+.sagsRadioPanel .radioTraceTools label{display:grid;gap:5px;flex:1 1 190px;font-size:14px;font-weight:700}
+.sagsRadioPanel .radioTraceTools select{width:100%;min-height:46px;color:#edf8ff;background:#0b283a;border:1px solid #719bab;border-radius:9px;padding:8px 10px;font-size:16px}
+.sagsRadioPanel #radioTraceMore{min-height:46px;width:100%;margin:14px 0;border:1px solid #6daebc;border-radius:10px;background:#153e53;color:#fff;font-weight:700}
+.sagsRadioPanel .radioTraceList{display:grid;gap:12px;margin-top:14px}
+.sagsRadioPanel .radioTraceCard{display:grid;grid-template-columns:minmax(130px,210px) minmax(0,1fr);gap:12px;padding:12px;border:1px solid #42687d;border-radius:12px;background:#102b3d}
+.sagsRadioPanel .radioTracePhotoWrap{min-height:130px;display:flex;align-items:center;justify-content:center;background:#071824;border-radius:9px;overflow:hidden}
+.sagsRadioPanel .radioTracePhoto{display:block;width:100%;max-height:210px;object-fit:contain}
+.sagsRadioPanel .radioTraceNoPhoto{padding:10px;text-align:center;color:#a7bfcb;font-size:13px}
+.sagsRadioPanel .radioTraceInfo{display:flex;flex-direction:column;min-width:0;gap:5px;font-size:14px;overflow-wrap:anywhere}
+.sagsRadioPanel .radioTraceInfo>strong{font-size:18px;color:#edf9ff}
+.sagsRadioPanel .radioTraceInfo small{color:#c6dae6;line-height:1.45;white-space:pre-wrap}
+.sagsRadioPanel .radioTraceInfo .radioViewProof{align-self:flex-start;margin-top:6px;max-width:100%}
+@media(max-width:560px){.sagsRadioPanel .radioTraceCard{grid-template-columns:1fr}.sagsRadioPanel .radioTracePhotoWrap{min-height:110px}.sagsRadioPanel .radioTracePhoto{max-height:225px}.sagsRadioPanel .radioTraceTools button{width:100%}}
