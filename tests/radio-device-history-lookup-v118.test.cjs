@@ -19,7 +19,7 @@ function harness(authorized=true){
    dataset:{},replaceChildren(){this.innerHTML=''}};
  }
  const host={hidden:false,innerHTML:'',querySelector(selector){
-  if(controls[selector])return controls[selector];
+  if(controls[selector])return this.innerHTML.includes('id="radioLookupInput"')?controls[selector]:null;
   if(selector.startsWith('[data-radio-lookup-image'))return null;
   return null;
  }};
