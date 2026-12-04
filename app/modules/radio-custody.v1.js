@@ -56,7 +56,29 @@ let adminAllDevices=false,radioOnlyUnreturned=false,radioLiveClock=null,stockCho
 let cameraStream=null,cameraToken=0,cameraLeg='old',photos={old:null,new:null},historyStop=null,historyVerified=false;
 const radioScriptUrl=document.currentScript?.src;
 // Supabase original-photo helper is lazy: no extra download on the main menu.
-let radioVaultLoading=null;
+let radioVaultLoading=null,radioLookupLoading=null;
+function loadRadioDeviceLookup(){
+ if(root.SAGSRadioDeviceLookupV1)return Promise.resolve(root.SAGSRadioDeviceLookupV1);
+ if(!radioLookupLoading)radioLookupLoading=new Promise((resolve,reject)=>{
+  const script=document.createElement('script');
+  const url=new URL('./radio-device-lookup.v1.js',radioScriptUrl||root.location.href);
+  url.searchParams.set('v','20261204-DEVICE-TIMELINE-01');
+  script.src=url.toString();script.async=true;
+  script.onload=()=>root.SAGSRadioDeviceLookupV1?resolve(root.SAGSRadioDeviceLookupV1):reject(Error('Chưa khởi tạo được phần tra cứu máy'));
+  script.onerror=()=>reject(Error('Không tải được chức năng truy tìm lịch sử bộ đàm'));
+  document.head.appendChild(script);
+ }).catch(e=>{radioLookupLoading=null;throw e});
+ return radioLookupLoading;
+}
+async function showRadioLookup(){
+ if(!canMonitor(currentUser()))return;
+ try{
+  const lookup=await loadRadioDeviceLookup();
+  if($('radioLookupTab')?.hidden||!canMonitor(currentUser()))return;
+  lookup.mount({host:$('radioLookupTab'),devices:()=>devices,db:fs,
+   canMonitor:()=>canMonitor(currentUser()),currentUser});
+ }catch(e){notify('Không mở được tra cứu bộ đàm: '+S(e?.message||e),true)}
+}
 function loadRadioPhotoVault(){
  if(root.SAGSRadioPhotoVaultV1)return Promise.resolve(root.SAGSRadioPhotoVaultV1);
  if(!radioVaultLoading)radioVaultLoading=new Promise((resolve,reject)=>{
@@ -103,12 +125,13 @@ function tpl(){
  '<div class="radioStats" id="radioStats"></div>'+ 
  '<section id="radioOverdueAlert" class="radioOverdueAlert" role="status" aria-live="polite" hidden></section>'+
  '<details id="radioAdminDisclosure" class="radioAdminDisclosure" hidden><summary>Quản trị bộ đàm · Giám sát & đối soát ca</summary><section id="radioAdminOverview" class="radioAdminOverview" hidden><div class="radioAdminHeading"><div><small>QUẢN TRỊ THIẾT BỊ · TRẠNG THÁI TRỰC TUYẾN</small><h3>Giám sát bàn giao bộ đàm</h3><p>Người giữ máy, máy cần xử lý và đối soát theo ca ở một nơi.</p></div><button type="button" data-radio-go="summary" class="radioPrimary">Báo cáo ngày / ca</button></div><div id="radioAdminDashboard" class="radioAdminDashboard"></div><div id="radioRosterMonitor" class="radioRosterMonitor"><div class="radioRosterHeader"><b>📋 Đối chiếu roster và ký nhận</b><div class="radioRosterFilters"><label>Ngày<input type="date" id="radioRosterDate"></label><label>Ca<select id="radioRosterShift"><option value="AM">Sáng</option><option value="PM">Tối</option></select></label><button id="radioRosterReload" type="button">↻ Kiểm tra</button></div></div><div id="radioRosterAlert" role="status" aria-live="polite"></div></div></section></details>'+
- '<div class="radioTabs"><button type="button" data-radio-tab="devices" class="selected">Ký nhận / Trả máy</button><button type="button" data-radio-tab="history">Lịch sử ký nhận</button><button type="button" data-radio-tab="summary">Tổng hợp</button><button type="button" data-radio-tab="stock" id="radioStockTabButton" hidden>📦 Kho bộ đàm</button></div>'+
+ '<div class="radioTabs"><button type="button" data-radio-tab="devices" class="selected">Ký nhận / Trả máy</button><button type="button" data-radio-tab="history">Lịch sử ký nhận</button><button type="button" data-radio-tab="lookup" id="radioLookupTabButton" hidden>🔎 Truy tìm theo số</button><button type="button" data-radio-tab="summary">Tổng hợp</button><button type="button" data-radio-tab="stock" id="radioStockTabButton" hidden>📦 Kho bộ đàm</button></div>'+
  '<section id="radioReportControl" class="radioReportControl" hidden><div class="radioReportTitle"><strong>📅 Báo cáo ký nhận bộ đàm</strong><small>Chọn phạm vi → Tải dữ liệu Firebase → Xuất PDF có hoặc không kèm ảnh</small></div><label class="radioReportModeWrap" id="radioReportModeWrap" hidden>Phạm vi báo cáo (AD)<select id="radioReportMode"><option value="SHIFT">Một ngày / một ca</option><option value="RANGE">Khoảng ngày / cả ca sáng và tối</option></select></label><div class="radioReportInputs" id="radioShiftInputs"><label>Ngày cần báo cáo<input id="radioReportDate" type="date"></label><label>Ca trực<select id="radioReportShift"><option value="AM">Ca sáng (AM)</option><option value="PM">Ca tối (PM)</option></select></label><button type="button" id="radioReportLoad" class="radioPrimary">🔎 Tải báo cáo ca</button><button type="button" id="radioReportReset">Lịch sử gần đây</button></div><div class="radioReportInputs radioRangeInputs" id="radioRangeInputs" hidden><div class="radioRangePresets"><button type="button" data-radio-range-preset="7">7 ngày qua</button><button type="button" data-radio-range-preset="30">30 ngày qua</button><button type="button" data-radio-range-preset="month">Tháng này</button></div><label>Từ ngày<input id="radioRangeFrom" type="date"></label><label>Đến ngày<input id="radioRangeTo" type="date"></label><button type="button" id="radioRangeLoad" class="radioPrimary">🔎 Tải toàn bộ ca trong khoảng</button><button type="button" id="radioRangeReset">Lịch sử gần đây</button><small class="radioRangeNote">Tính cả 2 ca mỗi ngày; ca tối kết thúc 08:29 hôm sau. Tối đa 31 ngày mỗi lần.</small></div><div id="radioPdfChoice" class="radioPdfChoice" hidden><label><input type="checkbox" id="radioPdfIncludePhotos"><span>Kèm ảnh chụp và chữ ký trong PDF</span></label><small>AD / Quản lý bộ đàm: Bật để xuất báo cáo kèm ảnh từng lần nhận/trả.</small></div><p id="radioReportState" class="radioReportState" role="status" aria-live="polite">Chọn ngày và ca để lấy đúng dữ liệu, không giới hạn ở lịch sử gần nhất.</p><small>Mốc nhận máy: sáng 08:00–18:30, tối 18:31–07:59 hôm sau. Phải tự chọn ca khi ký. Hạn kết thúc ca giữ 19:00 và 08:29; báo cáo theo ca đã xác nhận, giờ Firebase giữ nguyên.</small></section>'+ 
  '<section id="radioDevicesTab"><div class="radioTools radioDeviceTools"><strong id="radioDevicesTitle">Máy còn trống</strong><div class="radioDeviceToolActions"><button type="button" id="radioOnlyUnreturned" hidden aria-pressed="false">🚩 Chỉ xem chưa trả</button><button type="button" id="radioAdminAll" hidden aria-pressed="false">Quản lý tất cả (AD)</button><button type="button" id="radioSeed" hidden>+ Khởi tạo máy</button></div></div><div id="radioDraftControls" class="radioTools" hidden><span>Ảnh và chữ ký đang lưu trên máy, chờ xác nhận Firebase.</span><button type="button" id="radioResumeDraft">Tiếp tục ký nhận/trả</button><button type="button" id="radioDiscardDraft">Bỏ bản nháp</button></div><div id="radioDeviceList" class="radioDeviceList"></div></section>'+
  '<section id="radioStockTab" class="radioStockTab" hidden><header class="radioStockHeading"><h3>📦 Danh sách kho bộ đàm</h3><p>AD và Quản lý bộ đàm điều chuyển thiết bị giữa kho và khu vực sử dụng. Ký nhận/trả máy là nghiệp vụ riêng.</p></header><div id="radioStockStats" class="radioStockStats"></div><div class="radioStockFilters"><label>Tìm mã máy<input id="radioStockSearch" type="search" placeholder="DH01, TBDH02..." autocomplete="off"></label><label>Trạng thái kho<select id="radioStockFilter"><option value="ALL">Toàn bộ danh mục</option><option value="IN_SERVICE">Đã xuất kho</option><option value="IN_STORE">Trong kho</option><option value="OUT">Đang có người giữ</option><option value="LOST">Thất lạc</option></select></label></div><div id="radioStockList" class="radioStockList"></div><section id="radioStockAction" class="radioStockAction" hidden><h4 id="radioStockActionTitle">Điều chuyển bộ đàm</h4><p id="radioStockActionDesc"></p><label>Ghi chú / lý do điều chuyển<textarea id="radioStockNote" rows="2" maxlength="500" placeholder="Ví dụ: Dư máy trong ca nên cất kho, hoặc thiếu máy nên xuất bổ sung" required></textarea></label><div class="radioStockActions"><button id="radioStockCancel" type="button">Hủy</button><button id="radioStockConfirm" type="button" class="radioPrimary">Xác nhận trên Firebase</button></div></section><p class="radioHint">Máy đang có người giữ phải ký trả trước. Máy thất lạc không được điều chuyển. Máy báo lỗi vẫn được sử dụng sau khi xuất kho; sự cố chỉ là thông tin theo dõi.</p></section>'+
  '<section id="radioHistoryTab" hidden><div class="radioTools"><span>Danh sách sự kiện của ca đã chọn (AD) hoặc lịch sử cá nhân</span><button type="button" id="radioExport" class="radioPrimary">📄 Xuất PDF ca</button></div><div class="radioHistoryFilters"><label>Mã máy<select id="radioHistoryDevice"><option value="">Tất cả máy</option></select></label><label>Thao tác<select id="radioHistoryAction"><option value="">Tất cả</option><option value="ISSUE">Nhận máy</option><option value="RETURN">Trả máy</option><option value="SWAP_OUT">Đổi máy</option><option value="REPORT">Báo lỗi</option><option value="STORE">Cất kho</option><option value="DEPLOY">Xuất kho sử dụng</option></select></label><label>Tìm kiếm<input id="radioHistorySearch" type="search" placeholder="Tên, UID hoặc ghi chú" autocomplete="off"></label></div><div id="radioHistoryMeta" class="radioHistoryMeta"></div><div id="radioHistoryList"></div></section>'+
- '<section id="radioSummaryTab" hidden><div class="radioTools"><span>Tổng hợp ca trực · theo ngày đã chọn</span><button type="button" id="radioSummaryExport" class="radioPrimary">📄 Xuất PDF ca</button></div><div id="radioSummary"></div><p class="radioHint">Tổng hợp dữ liệu đã tải trên màn hình; không gửi email.</p></section>'+
+ '<section id="radioLookupTab" class="radioLookupTab" hidden></section>'+ 
+  '<section id="radioSummaryTab" hidden><div class="radioTools"><span>Tổng hợp ca trực · theo ngày đã chọn</span><button type="button" id="radioSummaryExport" class="radioPrimary">📄 Xuất PDF ca</button></div><div id="radioSummary"></div><p class="radioHint">Tổng hợp dữ liệu đã tải trên màn hình; không gửi email.</p></section>'+
  '<section id="radioAction" class="radioAction" hidden><div class="radioActionHeader"><h3 id="radioActionTitle">Ký nhận</h3><button type="button" id="radioActionCancel">✕</button></div><div class="radioFields"><label>Mã máy<input id="radioActionCode" readonly></label><label>Người thực hiện<input id="radioPerson" readonly></label><label>Ca nhận bộ đàm (bắt buộc)<select id="radioShift" required><option value="">— Bắt buộc chọn ca —</option><option value="AM">Ca sáng · mốc nhận 08:00–18:30</option><option value="PM">Ca tối · mốc nhận 18:31–07:59 hôm sau</option></select><small id="radioShiftHint">Mốc nhận: sáng 08:00–18:30; tối 18:31–07:59 hôm sau. Bắt buộc chọn ca; giờ ký thực tế vẫn được Firebase ghi độc lập.</small></label><label id="radioReasonWrap">Lý do<select id="radioReason">'+REASONS.map(([v,n])=>'<option value="'+v+'">'+esc(n)+'</option>').join('')+'</select></label><label id="radioReturnReasonWrap" hidden>Lý do trả<select id="radioReturnReason"><option value="END_SHIFT">Hết ca</option><option value="HANDOVER">Bàn giao ca tiếp theo</option><option value="STOP_USE">Không tiếp tục sử dụng</option><option value="OTHER">Lý do khác (ghi cụ thể)</option></select></label><label id="radioSwapWrap">Máy thay thế<select id="radioSwapTarget"></select></label><label class="wide">Ghi chú hiện trạng<textarea id="radioDetail" rows="2" placeholder="Ghi cụ thể hiện tượng, thời gian, vị trí..."></textarea></label></div><section id="radioPhotoArea" class="radioPhotoArea" hidden><div class="radioPhotoHeading"><strong id="radioPhotoStep">1 · Ảnh bộ đàm thực tế</strong><small>Camera trực tiếp · không chọn thư viện</small></div><div class="radioCameraView"><input id="radioNativeCamera" type="file" accept="image/*" capture="environment" hidden><video id="radioCameraVideo" playsinline autoplay muted></video><img id="radioCameraPhoto" alt="Ảnh chụp mã máy và thời gian" hidden></div><div id="radioPhotoChips" class="radioPhotoChips"></div><div class="radioPhotoActions"><button id="radioTakePhoto" type="button" class="radioPrimary">📷 Chụp ảnh</button><button id="radioRetryDraftPhoto" type="button" hidden>↻ Thử lưu lại ảnh vừa chụp</button><button id="radioRetakePhoto" type="button" hidden>Chụp lại</button><button id="radioInspectPhoto" type="button" hidden>🔎 Phóng to kiểm tra ảnh</button><button id="radioRetryPhoto" type="button" hidden>Mở camera</button></div><small class="radioHint">Giờ trên ảnh là giờ của điện thoại; Firebase ghi riêng thời điểm xác nhận trên máy chủ.</small></section><div id="radioSigWrap"><p>Chữ ký xác nhận của tài khoản đang đăng nhập</p><canvas id="radioSignature" width="540" height="150" aria-label="Ký bằng ngón tay hoặc chuột"></canvas><button type="button" id="radioClearSignature">Xóa nét ký</button></div><p id="radioActionMessage" class="radioActionMessage" role="status" aria-live="polite"></p><div class="radioActions"><button type="button" id="radioCancel">Hủy</button><button class="radioPrimary" type="button" id="radioConfirm">Xác nhận và lưu lịch sử</button></div></section>'+
  '<div class="radioProofViewer" id="radioProofViewer" hidden><div><header><strong id="radioProofName">Ảnh và chữ ký</strong><button type="button" id="radioProofClose">✕</button><button id="radioProofZoom" type="button">🔎 Phóng to</button></header><div class="radioProofScroll"><img id="radioProofImage" alt="Bằng chứng ảnh có giờ và chữ ký"></div><p id="radioProofQuality"></p><p id="radioProofTimestamp"></p></div></div><footer>Giờ trên ảnh do thiết bị cung cấp; giờ xác nhận chính thức theo Firebase.</footer></div>';
  document.body.appendChild(p);
@@ -790,6 +813,15 @@ async function highProofData(e,allowLocal=false){
 let proofViewToken=0;
 async function viewProof(id){
  let e=(reportReady?reportEvents:events).find(x=>x.id===id);
+ if(!e&&canMonitor(currentUser())&&root.SAGSRadioDeviceLookupV1?.hasResult(id)){
+  try{
+   const snap=await fs().collection(EVENTS).doc(id).get({source:'server'});
+   const data=snap.data()||{};
+   if(!snap.exists||snap.metadata?.fromCache||data.deviceCode!==root.SAGSRadioDeviceLookupV1.currentCode())
+    throw Error('Sự kiện không còn khớp mã máy hoặc chưa được xác nhận trên máy chủ.');
+   e={id,...data};
+  }catch(error){return notify('Không thể mở ảnh bộ đàm: '+S(error?.message||error),true)}
+ }
  if(!e)return notify('Không tìm thấy sự kiện trong lịch sử đang hiển thị. Hãy tải lại lịch sử.',true);
  try{e=await hydrateRangeEvidence(e)}catch(error){return notify('Không thể xem bằng chứng: '+S(error?.message||error),true)}
  if(!e.signature||!/^data:image\/(webp|png|jpeg);base64,/.test(e.signature))return notify('Không có dữ liệu ảnh hợp lệ cho lượt ký này.',true);
@@ -819,16 +851,18 @@ function paintSignature(c,points,x,y){const ctx=c.getContext('2d');ctx.strokeSty
 function clearSignature(){strokes=[];canvasDirty=false;const c=$('radioSignature');if(c)c.getContext('2d').clearRect(0,0,c.width,c.height)}
 function signature(){if(!canvasDirty||!strokes.some(a=>a.length>=2))throw Error('Vui lòng ký xác nhận trực tiếp trên màn hình.');const c=$('radioSignature');let v=c.toDataURL('image/webp',0.45);if(!v.startsWith('data:image/webp;base64,')){v=c.toDataURL('image/png')}if(v.length>45000)throw Error('Chữ ký quá lớn. Xóa và ký lại nét ngắn gọn.');return v}
 function tab(t){
- if(t==='stock'&&!canMonitor(currentUser()))t='devices';
- for(const id of ['devices','history','summary','stock']){
+ if(['stock','lookup'].includes(t)&&!canMonitor(currentUser()))t='devices';
+ if(t!=='lookup')root.SAGSRadioDeviceLookupV1?.stop();
+ for(const id of ['devices','history','lookup','summary','stock']){
   $('radio'+id[0].toUpperCase()+id.slice(1)+'Tab').hidden=id!==t;
   const btn=document.querySelector('[data-radio-tab="'+id+'"]');btn?.classList.toggle('selected',t===id);
  }
- $('radioPdfChoice').hidden=!canMonitor(currentUser())||t==='devices'||t==='stock';
- $('radioReportControl').hidden=!isAdmin(currentUser())||t==='devices'||t==='stock';
+ $('radioPdfChoice').hidden=!canMonitor(currentUser())||t==='devices'||t==='stock'||t==='lookup';
+ $('radioReportControl').hidden=!isAdmin(currentUser())||t==='devices'||t==='stock'||t==='lookup';
  cancel();if(t!=='stock')cancelStock();
  if(t==='history'||t==='summary')subscribeHistory();else stopHistory();
  if(t==='summary')renderSummary();if(t==='stock')renderStock();
+ if(t==='lookup')void showRadioLookup();
 }
 function close(){
  if(busy)return;
@@ -837,6 +871,7 @@ function close(){
  if(radioLiveClock){clearInterval(radioLiveClock);radioLiveClock=null}
  if($('radioAdminDisclosure'))$('radioAdminDisclosure').open=false;
  stopRosterWatch();
+ root.SAGSRadioDeviceLookupV1?.stop();
  try{closeProof()}catch(e){console.warn('Radio photo viewer close',e)}
  try{stopHistory()}catch(e){console.warn('Radio history close',e)}
  clearShiftReport();
@@ -1161,6 +1196,7 @@ function render(){
   active=administrator&&radioOnlyUnreturned,liveHolds=active?radioLiveCustody(devices):[],
   visible=active?liveHolds.map(x=>devices.find(d=>d.code===x.deviceCode)).filter(Boolean):radioVisibleDevices(devices,u.uid,admin,adminAllDevices);
  $('radioSeed').hidden=!connected||!administrator||INIT.every(code=>devices.some(x=>x.code===code));
+ const lookupTab=$('radioLookupTabButton');if(lookupTab)lookupTab.hidden=!admin;
  const adminToggle=$('radioAdminAll');adminToggle.hidden=!admin;
  const pendingToggle=$('radioOnlyUnreturned');pendingToggle.hidden=!administrator;
  pendingToggle.setAttribute('aria-pressed',String(active));
