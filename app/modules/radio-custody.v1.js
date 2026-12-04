@@ -793,7 +793,8 @@ async function highProofData(e,allowLocal=false){
 }
 let proofViewToken=0;
 async function viewProof(id){
- let e=[...traceRows,...(reportReady?reportEvents:events)].find(x=>x.id===id);
+ let e=(reportReady?reportEvents:events).find(x=>x.id===id);
+ if(!e&&canMonitor(currentUser()))e=traceRows.find(x=>x.id===id);
  if(!e)return notify('Không tìm thấy sự kiện trong lịch sử đang hiển thị. Hãy tải lại lịch sử.',true);
  try{e=await hydrateRangeEvidence(e)}catch(error){return notify('Không thể xem bằng chứng: '+S(error?.message||error),true)}
  if(!e.signature||!/^data:image\/(webp|png|jpeg);base64,/.test(e.signature))return notify('Không có dữ liệu ảnh hợp lệ cho lượt ký này.',true);
