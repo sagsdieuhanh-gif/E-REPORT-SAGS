@@ -15,7 +15,7 @@ assert.match(code,/\.get\(\{source:'server'\}\)/);
 assert.match(code,/traceMore=snap\.docs\.length>TRACE_BATCH/);
 assert.match(code,/if\(snap\.metadata\?\.fromCache\)throw/);
 assert.match(code,/hasSignature:!!data\.signature,__radioTrace:true/);
-assert.match(code,/let e=\[\.\.\.traceRows,\.\.\.\(reportReady\?reportEvents:events\)\]\.find/);
+assert.match(code,/if\(!e&&canMonitor\(currentUser\(\)\)\)e=traceRows\.find/);
 assert.match(code,/load only visible/);
 assert.match(css,/\.radioTraceCard\{/);
 assert.match(css,/@media\(max-width:560px\).*radioTraceCard/s);
@@ -49,7 +49,7 @@ const fakeDb={
  }}
 };
 const context={
- TRACE_BATCH:40,traceDeviceCode:'',traceRows:[],traceCursor:null,traceMore:false,traceBusy:false,
+ EVENTS:'sags_radio_events_v1',TRACE_BATCH:40,traceDeviceCode:'',traceRows:[],traceCursor:null,traceMore:false,traceBusy:false,
  traceToken:0,devices:[{code:'DH01',status:'OUT',holderName:'A'}],
  $:id=>dom[id],canMonitor:()=>authorized,currentUser:()=>({uid:'manager'}),
  connected:true,navigator:{onLine:true},S:v=>String(v??'').trim(),
