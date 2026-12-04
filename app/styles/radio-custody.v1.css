@@ -448,3 +448,36 @@
 .radioAuditPerson:first-of-type{border-top:0}
 .radioAuditRow .radioActionBadge-issued{font-weight:800}
 .radioAuditRow .radioActionBadge-returned{font-weight:800}
+
+/* Isolated AD / RADIO_MANAGER per-device image audit. */
+.sagsRadioPanel .radioLookupShell{padding:14px 0;color:#e5f4fa}
+.sagsRadioPanel .radioLookupShell h3{font-size:20px;font-weight:800;color:#fff;margin:0 0 7px}
+.sagsRadioPanel .radioLookupHelp{font-size:13px;color:#bad4e4;margin:0 0 15px;line-height:1.55}
+.sagsRadioPanel .radioLookupSearch{display:flex;align-items:end;gap:10px;flex-wrap:wrap}
+.sagsRadioPanel .radioLookupSearch label{flex:1 1 180px;font-size:13px;font-weight:700;display:grid;gap:6px;color:#d9eaf3}
+.sagsRadioPanel .radioLookupSearch input{width:100%;min-height:46px;background:#0b2333;color:#fff;border:1px solid #79adbe;border-radius:10px;font-size:17px;padding:9px 12px}
+.sagsRadioPanel .radioLookupSearch button{min-height:46px}
+.sagsRadioPanel .radioLookupCodes{display:flex;flex-wrap:wrap;gap:8px;margin:15px 0}
+.sagsRadioPanel .radioLookupCodes button,.sagsRadioPanel #radioLookupMore{background:#103b55;border:1px solid #74aabf;color:#fff;border-radius:10px;padding:10px 14px;font-size:13px;font-weight:800;min-height:42px;cursor:pointer}
+.sagsRadioPanel .radioLookupCodes button.selected{background:#117a81;border-color:#c6faff}
+.sagsRadioPanel .radioLookupState{background:#0c3045;color:#d7ebf7;border:1px solid #426a7d;border-radius:9px;padding:11px 13px;margin:0 0 14px;font-size:13px;line-height:1.5}
+.sagsRadioPanel .radioLookupState[data-error="1"]{border-color:#e0a272;color:#ffdcc5}
+.sagsRadioPanel .radioLookupGallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.sagsRadioPanel .radioLookupCard{background:#102f45;border:1px solid #476a7e;border-radius:13px;overflow:hidden;display:flex;flex-direction:column;min-width:0}
+.sagsRadioPanel .radioLookupCardHeader{display:grid;gap:6px;padding:12px;color:#f5fdff}
+.sagsRadioPanel .radioLookupCardHeader strong{font-size:14px;line-height:1.45}
+.sagsRadioPanel .radioLookupCardHeader time{color:#c3dbe8;font-size:12px}
+.sagsRadioPanel .radioLookupSeq{color:#9be7de}
+.sagsRadioPanel .radioLookupEvidence{background:#061827;min-height:150px;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden}
+.sagsRadioPanel .radioLookupEvidence img{width:100%;max-height:210px;object-fit:contain;background:#061827;display:block}
+.sagsRadioPanel .radioLookupEvidence img[hidden]{display:none}
+.sagsRadioPanel .radioLookupEvidence span{color:#b6cbd9;font-size:12px;padding:15px}
+.sagsRadioPanel .radioLookupCardBody{padding:11px 13px;display:grid;gap:8px;line-height:1.45;flex:1}
+.sagsRadioPanel .radioLookupCardBody b{font-size:13px;color:#fff}
+.sagsRadioPanel .radioLookupCardBody span{font-size:12px;color:#c4dce9;overflow-wrap:anywhere}
+.sagsRadioPanel .radioLookupView{margin:0 10px 10px;min-height:42px;border:1px solid #8fc0d1;border-radius:9px;background:#17485e;color:#fff;font-weight:800;cursor:pointer}
+.sagsRadioPanel #radioLookupMore{display:block;width:100%;margin:14px auto}
+.sagsRadioPanel #radioLookupMore[hidden]{display:none}
+.sagsRadioPanel .radioLookupEmpty{font-size:13px;color:#c8d7e3}
+@media(max-width:950px){.sagsRadioPanel .radioLookupGallery{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.sagsRadioPanel .radioLookupGallery{grid-template-columns:minmax(0,1fr)}.sagsRadioPanel .radioLookupEvidence{min-height:190px}.sagsRadioPanel .radioLookupEvidence img{max-height:260px}.sagsRadioPanel .radioLookupShell h3{font-size:18px}}
