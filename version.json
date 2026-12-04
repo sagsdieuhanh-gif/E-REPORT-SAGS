@@ -1,13 +1,13 @@
 {
-  "version": "V1.17",
-  "displayVersion": "V1.17",
-  "label": "V1.17 - TVJ ƯU TIÊN BÀN PHÍM SỐ",
-  "build": "V1.17-20261130-TVJ-NUMERIC-KEYBOARD-01",
-  "releasedAt": "2026-11-30",
-  "type": "tvj-numeric-keyboard",
+  "version": "V1.18",
+  "displayVersion": "V1.18",
+  "label": "V1.18 - TRUY TÌM BỘ ĐÀM THEO SỐ",
+  "build": "V1.18-20261204-RADIO-DEVICE-TRACE-01",
+  "releasedAt": "2026-12-04",
+  "type": "radio-device-trace",
   "base": "Giữ nguyên toàn bộ dữ liệu và chức năng đã ổn định từ E-REPORT-SAGS V2.2; chỉ đặt lại dãy số phiên bản hiển thị",
   "updatePolicy": "required",
-  "notes": "TVJ-GOF-035 ưu tiên phím số cho giờ, PAX/PCS/KGS và mã thiết bị; 4 mốc STA/ETA/STD/ETD nhận 4 chữ số; giữ NIL, dấu /, Next, ghi chú chữ và nút ABC/123 khi nhập mã xe. Không thay đổi các hãng khác, dữ liệu hoặc PDF.",
-  "message": "V1.17: TVJ ưu tiên bàn phím số, vẫn hỗ trợ NIL và nhập mã có chữ.",
-  "previousBuild": "V1.16-20261129-PDF-TIME-FONT-KE-PARITY-01"
+  "notes": "Thêm Truy tìm máy ĐH 01, ĐH 02… theo mã chính xác trên Firebase, xem toàn bộ lượt nhận/trả, ảnh ký nhận, người ký, thời gian máy chủ, phân trang để tránh lag; chỉ ADMIN và người có quyền quản lý bộ đàm. Giữ nguyên chức năng TVJ và sửa Safari V1.17.",
+  "message": "V1.18: Truy tìm lịch sử và ảnh ký nhận/trả bộ đàm theo số máy.",
+  "previousBuild": "V1.17-20261130-TVJ-NUMERIC-KEYBOARD-01"
 }
