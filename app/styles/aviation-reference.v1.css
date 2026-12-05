@@ -2144,7 +2144,7 @@ html.new-ui-v1.new-ui-v1.new-ui-v1.new-ui-v1 body #aclSimpleModal#aclSimpleModal
   }
 
   /* V1.21: One screen-only contract for outer navigation + inner workspaces.
-     Do not target .sheet, paper/SVG overlays, printed forms or signatures. */
+     Do not target paper/SVG overlays, printed forms or signatures. */
   html.new-ui-v1.new-ui-v1.new-ui-v1[data-ui-theme="light"] {
     --ops-bg:#f1f6fa;
     --ops-panel:#f8fbfe;
