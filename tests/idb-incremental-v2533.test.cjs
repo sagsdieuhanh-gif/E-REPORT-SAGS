@@ -14,6 +14,16 @@ const c={indexedDB,document:{readyState:'loading',getElementById:()=>null,addEve
  envs.F2={state:null};damaged=await api.mirrorCurrentLocalStorage(['F2']);assert.equal(damaged.errors.length,1);assert.equal((await api.getEnvelope('F2')).state.note,'NEW');
  envs.F2={v22LocalRevision:20,state:{note:'SIGNED',sigArr:'SIGNATURE',remarks:'N/A'}};await api.mirrorCurrentLocalStorage(['F2']);
  envs.F2={v22LocalRevision:19,state:{note:'STALE'}};damaged=await api.mirrorCurrentLocalStorage(['F2']);assert.equal(damaged.errors.length,1);assert.equal((await api.getEnvelope('F2')).state.sigArr,'SIGNATURE');
+ // Missing, zero, malformed and non-integer revisions cannot overwrite a signed version.
+ for(const invalid of [undefined,null,0,-1,NaN,Infinity,20.5,'21']){
+   const incoming={state:{}};if(invalid!==undefined)incoming.v22LocalRevision=invalid;
+   envs.F2=incoming;damaged=await api.mirrorCurrentLocalStorage(['F2']);assert.equal(damaged.errors.length,1,'reject unsafe revision '+String(invalid));assert.equal((await api.getEnvelope('F2')).state.sigArr,'SIGNATURE');
+ }
+ await assert.rejects(api.putEnvelope('F2',{state:{}}),/revision/i);
+ assert.equal((await api.getEnvelope('F2')).state.sigArr,'SIGNATURE');
+ envs.F3={state:{}};damaged=await api.mirrorCurrentLocalStorage(['F3']);assert.equal(damaged.errors.length,1);assert.equal((await api.getEnvelope('F3')).state.note,'THREE');
+ await api.putEnvelope('LEGACY_NEW',{state:{}});assert.deepEqual((await api.getEnvelope('LEGACY_NEW')).state,{});
+ await api.putEnvelope('STAMP',{v22LocalSavedAtMs:25,state:{note:'timestamp fallback'}});await assert.rejects(api.putEnvelope('STAMP',{state:{}}),/revision/i);
  envs.F2={v22LocalRevision:21,state:{note:''}};const newer=await api.mirrorCurrentLocalStorage(['F2']);assert.equal(newer.errors.length,0);assert.equal((await api.getEnvelope('F2')).state.note,'','explicit newer clearing remains allowed');
  console.log('V2.5.33 IndexedDB: changed-flight-only mirror, queued save follow-up, retained other flights and account-switch isolation passed');
 })().catch(e=>{console.error(e);process.exitCode=1});

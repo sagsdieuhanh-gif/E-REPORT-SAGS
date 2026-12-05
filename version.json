@@ -1,13 +1,13 @@
 {
-  "version": "V1.39",
-  "displayVersion": "V1.39",
-  "label": "V1.39 - TỐI ƯU ẢNH VÀ NHẬP NHANH N/A",
-  "build": "V1.39-20261205-PHOTO-QUICK-NA-HOTFIX-01",
-  "releasedAt": "2026-12-05",
-  "type": "photo-quick-na-hotfix",
+  "version": "V1.40",
+  "displayVersion": "V1.40",
+  "label": "V1.40 - BẢO VỆ BẢN SAO INDEXEDDB",
+  "build": "V1.40-20261206-IDB-REVISION-GUARD-01",
+  "releasedAt": "2026-12-06",
+  "type": "idb-revision-guard",
   "base": "Giữ nguyên toàn bộ dữ liệu và chức năng đã ổn định từ E-REPORT-SAGS V2.2; chỉ đặt lại dãy số phiên bản hiển thị",
   "updatePolicy": "required",
-  "notes": "Lưu ảnh theo nhóm 3, giữ ảnh cũ và chống nhầm chuyến; tránh nén LZ hồ sơ ảnh lớn mỗi lần nhập, vẫn nén khi thiếu dung lượng; nhập nhanh giữ draft khi lưu lỗi; giảm sao chép IndexedDB. Giữ thông báo cập nhật V1.38.",
-  "message": "V1.39: giảm treo khi thêm ảnh và nhập nhanh N/A.",
-  "previousBuild": "V1.38-20261205-UPDATE-NOTICE-01"
+  "notes": "Chặn bản lưu thiếu revision, revision không hợp lệ hoặc cũ hơn ghi đè bản sao có revision; giữ bản sao legacy có dữ liệu nếu local rỗng. Không thay đổi dữ liệu gốc, không tự phục hồi hoặc xóa hồ sơ.",
+  "message": "V1.40: bảo vệ bản sao IndexedDB khỏi bản lưu lỗi.",
+  "previousBuild": "V1.39-20261205-PHOTO-QUICK-NA-HOTFIX-01"
 }
