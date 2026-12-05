@@ -13,6 +13,7 @@ const strictPending=new Function('openDb','valid',code.slice(pendingStart,pendin
 async function simulate(initial,outcome){
  let pending=initial,phases=[];
  const ctx={
+  wakeTimer:0,reconnectPending:false,lastWakeScope:'',clearTimeout(){},scopeOf:i=>i.account+'|'+i.flightSessionId,
   installWrap(){},capture(){return {account:'person',flightSessionId:'flight'}},
   active(){return true},restoreLocal:async()=>true,
   navigator:{onLine:true},notifyOfflineOnce(){phases.push('offline')},

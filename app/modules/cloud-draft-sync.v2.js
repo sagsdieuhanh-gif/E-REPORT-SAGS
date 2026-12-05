@@ -13,6 +13,7 @@
   const hash=v=>{let h=2166136261;for(const ch of String(v||'')){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)>>>0}return h.toString(36)};
   const writer=root.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
   const timers=new Map(),chains=new Map(),clocks=new Map(),pulls=new Map();
+  let idleCloudTimer=0,wakeTimer=0,lastWakeScope='',reconnectPending=false;
   let dbPromise=null,offsetRef=null,serverOffset=0,epoch=0,lastContext='',wrapped=false,suppress=false;
   let lastCloudSyncAtMs=0,lastCloudError='',lastPullAtMs=0,cloudWrites=0,idbWrites=0;
   const wrapState={originalRecord:null,originalForget:null};
@@ -87,7 +88,7 @@
         notifyDraftState('local-failed');
       }
     }
-    scheduleCloud(entry);
+    scheduleCloud(entry,saved?8000:0);
     return saved;
   }
   async function restoreLocal(){
@@ -178,9 +179,13 @@
     const run=previous.catch(()=>{}).then(()=>syncEntry(entry));chains.set(entry.key,run);
     void run.finally(()=>{if(chains.get(entry.key)===run)chains.delete(entry.key)});return run;
   }
-  function scheduleCloud(entry,delay=320){
+  function scheduleCloud(entry,delay=8000){
     if(!valid(entry))return;
-    clearTimeout(timers.get(entry.key));timers.set(entry.key,setTimeout(()=>{timers.delete(entry.key);void enqueue(entry)},Math.max(0,delay)));
+    // The queue is durable before this timer. Quota failure still gets an immediate
+    // field-specific attempt; ordinary typing shares one trailing idle flush.
+    if(delay===0){void enqueue(entry);return}
+    clearTimeout(idleCloudTimer);
+    idleCloudTimer=setTimeout(()=>{idleCloudTimer=0;void flushPending()},8000);
   }
   async function flushPending(strict=false){
     const user=account();if(!user)return false;
@@ -211,18 +216,20 @@
     };record.__sagsV2=true;
     const forget=function(field,part='manual'){
       const i=capture(),before=api.read?.(field,part),out=wrapState.originalForget(field,part);if(suppress)return out;
-      const entry=makeEntry(i,field,'',part,before,true);fallback.delete(entry.key);void idbPut(entry).then(()=>scheduleCloud(entry,40));return out;
+      const entry=makeEntry(i,field,'',part,before,true);fallback.delete(entry.key);void idbPut(entry).then(saved=>scheduleCloud(entry,saved?8000:0));return out;
     };forget.__sagsV2=true;api.record=record;api.forget=forget;wrapped=true;return true;
   }
   function wake(delay=0,reconnected=false){
-    setTimeout(async()=>{
+    reconnectPending=reconnectPending||reconnected;clearTimeout(wakeTimer);
+    wakeTimer=setTimeout(async()=>{
+      const reconnect=reconnectPending;reconnectPending=false;wakeTimer=0;
       installWrap();
       const context=capture();
       await restoreLocal();
       if(!active(context))return;
       if(navigator.onLine===false){notifyOfflineOnce();return}
+      if(!reconnect){const key=scopeOf(context);if(lastWakeScope!==key){lastWakeScope=key;void pullCloud()}return}
       void pullCloud();
-      if(!reconnected){void flushPending();return}
       try{
         // IDB reads are strict for user-visible results: an unreadable queue
         // must never be reported as a successful Firebase synchronization.
@@ -255,9 +262,10 @@
     root.addEventListener?.('pageshow',()=>wake(180),{passive:true});
     ['sags:login','sags:logout','sags:rolechange','sags:profilechange','sags:personal-roster-updated','sags:flightchange'].forEach(name=>root.addEventListener?.(name,()=>{epoch++;wake(250)}));
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake(80)},{passive:true});
-    document.addEventListener('click',e=>{if(e.target?.closest?.('.v1199TaskBtn,[data-task-aid],#roleBtnQuickTime,#roleBtnFlights,#roleBtnRosterFlights,.v157MenuItem[data-v157-key="myflight"]')){epoch++;wake(650)}},true);
+    root.addEventListener?.('sags:logout',()=>{lastWakeScope='';clearTimeout(idleCloudTimer)},{passive:true});
     root.addEventListener?.('pagehide',()=>{if(offsetRef){offsetRef.off('value');offsetRef=null}},{passive:true});
   }
+  root.sagsDraftV2SyncNow=()=>wake(0,true);
   root.sagsDraftV2RestoreLocal=restoreLocal;root.sagsDraftV2Pull=pullCloud;root.sagsDraftV2Flush=flushPending;
   root.sagsDraftV2Status=()=>({build:'V2.1',wrapped,cloudCapable:!!(baseFor(identity())&&typeof root.sagsV470Ref==='function'),online:navigator.onLine!==false,...identity(),lastCloudSyncAtMs,lastPullAtMs,lastCloudError,cloudWrites,idbWrites,lastLocalBackupError,localBackupWrites});
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
