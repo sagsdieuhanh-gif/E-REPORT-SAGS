@@ -1,13 +1,13 @@
 {
-  "version": "V1.35",
-  "displayVersion": "V1.35",
-  "label": "V1.35 - BẢO VỆ BẢN SAO INDEXEDDB",
-  "build": "V1.35-20261205-IDB-RECOVERY-GUARD-01",
+  "version": "V1.36",
+  "displayVersion": "V1.36",
+  "label": "V1.36 - TỐI ƯU TÁC VỤ NỀN / OFFLINE",
+  "build": "V1.36-20261205-PERF-OFFLINE-HOTFIX-01",
   "releasedAt": "2026-12-05",
-  "type": "idb-recovery-guard",
+  "type": "performance-offline-hotfix",
   "base": "Giữ nguyên toàn bộ dữ liệu và chức năng đã ổn định từ E-REPORT-SAGS V2.2; chỉ đặt lại dãy số phiên bản hiển thị",
   "updatePolicy": "required",
-  "notes": "Giữ toàn bộ bảo vệ V1.34. Không ghi đè bản sao IndexedDB bằng hồ sơ localStorage không hợp lệ hoặc revision cũ hơn. Không thay đổi quy tắc nhận chuyến.",
-  "message": "V1.35: bảo vệ bản sao phục hồi IndexedDB khi dữ liệu trên máy đọc lỗi.",
-  "previousBuild": "V1.34-20261205-LOCAL-DRAFT-SIGN-NA-SAFETY-01"
+  "notes": "Giảm lượt sao lưu toàn bộ, tránh kiểm tra cache khi không có cache cũ, chuẩn bị offline bằng worker đang hoạt động nếu chưa kiểm soát trang; hiển thị kết quả tải đầu ca tại My Flight. Giữ bảo vệ dữ liệu V1.34/V1.35.",
+  "message": "V1.36: giảm tải nền và sửa cảnh báo tải offline đầu ca.",
+  "previousBuild": "V1.35-20261205-IDB-RECOVERY-GUARD-01"
 }

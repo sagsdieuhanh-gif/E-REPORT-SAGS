@@ -1,7 +1,7 @@
 {
   "schema": 2,
-  "version": "V1.35",
-  "build": "V1.35-20261205-IDB-RECOVERY-GUARD-01",
+  "version": "V1.36",
+  "build": "V1.36-20261205-PERF-OFFLINE-HOTFIX-01",
   "strategy": "V2.4.8 · strict worker roster mailbox completeness and publish verification",
   "mutableMetadata": [
     "./forms/forms.registry.json",
@@ -282,8 +282,8 @@
       "bytes": 42651
     },
     "./app/modules/indexeddb-flight-store.v1.js": {
-      "sha256": "f7477366d5a26fc608c5f7a418724e1cdf766871ac58a31c85f837d4ef9b0735",
-      "bytes": 15450
+      "sha256": "55651f4f38a74a8eebf2927e10299b142a25ed94c62e9f2cabc66d12b22d1696",
+      "bytes": 15993
     },
     "./app/modules/mh-f27.v1.js": {
       "sha256": "3bb20b82b44b583fc9a5b59d663fdc93fe19529d7246be6f25577959db64dbf4",
@@ -342,8 +342,8 @@
       "bytes": 4329
     },
     "./app/modules/stability.v6-core.js": {
-      "sha256": "7ffb7b2249b7d15a07e67b34ec228c17e203148f2e3c054ed451dbdc9275fbe4",
-      "bytes": 28196
+      "sha256": "3045206b5b12bdf76f4058b042c87d73b16f40b47cdadd22bca2ee15a76e407f",
+      "bytes": 28444
     },
     "./app/modules/stability.v6.js": {
       "sha256": "198ec95d3f783be1cbbeec9f2ec06f1a1331e876ba90bbd436615c2670ea9133",
@@ -850,8 +850,8 @@
       "bytes": 284127
     },
     "./index.html": {
-      "sha256": "3a1ddd75161ee0dc458be696c7799923fd8873470b781c2bdd1b5ff0ef6589a5",
-      "bytes": 156034
+      "sha256": "6a5a454132e513b7cd56956ffbac01c2d892dd901bb8bf68a2d87ee6cf2b112d",
+      "bytes": 156115
     },
     "./manifest.webmanifest": {
       "sha256": "37bed2c9d467c863170a40049ca253d38862ef43a67b4d3d6a939d93302ba721",
@@ -902,16 +902,16 @@
       "bytes": 8901
     },
     "./service-worker.js": {
-      "sha256": "16490951870aef1eb28f91cc86f38245a51de0857175c63c54924c27de3eb4f0",
-      "bytes": 25482
+      "sha256": "048d3ff118edfd0a444d218737c5de2a18bf0222ef4d7b0f4486bb9612cbb6a5",
+      "bytes": 25881
     },
     "./storage-recovery.html": {
       "sha256": "08817204a946fbdfa404e8c083dd0c2016e935fb8fe56ff8ef99f405978d3df6",
       "bytes": 26106
     },
     "./version.json": {
-      "sha256": "d27eaa3cda41669989f079ab23517875a8a696d9e10b41b16418735dd7924637",
-      "bytes": 794
+      "sha256": "3c6e5027b49e09a9ce29bb4b599e9eeda61f3f1eb45c0b462965dabf6e297f9e",
+      "bytes": 865
     }
   },
   "mutableAssets": [
