@@ -115,6 +115,29 @@
   function quickNAAdvance(st,next){return quickSlashAllowed(st,next)?2:1}
   function ensureUi(){
     if(ui)return ui;
+    const style=document.createElement('style');
+    style.id='sagsQuickEntryStyle';
+    style.textContent=`
+      #sagsQuickEntry{position:fixed;inset:0;z-index:2147482600;display:none;align-items:flex-end;justify-content:center;background:rgba(8,31,46,.64);padding:12px;box-sizing:border-box;font:500 15px/1.5 system-ui,Arial,sans-serif;color:#eef8ff}
+      #sagsQuickEntry.open{display:flex}
+      #sagsQuickEntry [hidden]{display:none!important}
+      #sagsQuickEntry .sq-card{width:min(100%,520px);max-height:calc(100dvh - 24px);overflow:auto;box-sizing:border-box;background:#0b1e2c;color:#f4fbff;border-radius:20px;padding:20px;box-shadow:0 15px 40px #001f3050}
+      #sagsQuickEntry .sq-overline{font-size:12px;font-weight:750;color:#bfd3e2;letter-spacing:.03em}
+      #sagsQuickEntry .sq-title{font-size:23px;line-height:1.25;font-weight:850;margin:7px 0;color:#f4fbff}
+      #sagsQuickEntry .sq-count{font-size:13px;color:#bfd3e2;font-weight:700;margin-bottom:14px}
+      #sagsQuickEntry .sq-input{box-sizing:border-box;width:100%;min-height:58px;border:2px solid #4daac7;border-radius:12px;padding:9px 14px;font:750 25px/1.2 system-ui,Arial;text-align:center;color:#f4fbff;background:#081c2b;outline-offset:3px}
+      #sagsQuickEntry .sq-hint{font-size:12px;color:#bfd3e2;min-height:22px;margin:9px 0 2px}
+      #sagsQuickEntry .sq-error{color:#ffb4ae;font-weight:750;font-size:13px;min-height:19px}
+      #sagsQuickEntry .sq-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0}
+      #sagsQuickEntry button{min-height:46px;border-radius:11px;border:1px solid #46667b;background:#173b50;color:#eef8ff;font:800 15px system-ui,Arial;cursor:pointer}
+      #sagsQuickEntry button.sq-na{width:100%;margin-top:8px;background:#173b50;color:#eef8ff;border-color:#46667b}
+      #sagsQuickEntry button.sq-next{background:#116b84;color:#fff;border-color:#2c96b3}
+      #sagsQuickEntry button:disabled{opacity:1;cursor:default;background:#173242;color:#bdd2df}
+      #sagsQuickEntry .sq-close{background:transparent;border:0;min-height:32px;width:100%;font-size:13px;color:#bfd3e2}
+      @media (min-width:700px){#sagsQuickEntry{align-items:center}}
+      @media (max-width:380px){#sagsQuickEntry .sq-card{padding:14px}#sagsQuickEntry .sq-title{font-size:20px}}
+    `;
+    document.head.appendChild(style);
     const shell=document.createElement('div');shell.id='sagsQuickEntry';shell.setAttribute('role','dialog');
     shell.setAttribute('aria-modal','true');shell.setAttribute('aria-label','Nhập nhanh FSAGS');
     shell.innerHTML='<div class="sq-card"><div class="sq-overline" id="sqHeading"></div><div class="sq-title" id="sqTitle" aria-live="polite"></div><div class="sq-count" id="sqCount"></div><input id="sqValue" class="sq-input" type="text" inputmode="numeric" enterkeyhint="next" autocomplete="off" spellcheck="false" aria-labelledby="sqTitle"><div class="sq-hint" id="sqHint"></div><button id="sqRestoreDraft" type="button" hidden style="width:100%;min-height:36px;margin:6px 0;border:1px solid #60a5fa;background:#eff6ff;color:#1d4ed8">↩ Khôi phục số nhập dở trên máy</button><button id="sqDiscardDraft" type="button" hidden style="width:100%;min-height:32px;margin:4px 0;border:1px solid #d1d5db;background:#fff;color:#475569">Bỏ số nhập dở</button><div class="sq-error" id="sqError" role="alert"></div><button id="sqNA" class="sq-na" type="button">N/A &middot; &#212; TR&#7888;NG</button><div class="sq-actions" id="sqExtras"><button id="sqSlash" type="button" hidden>/ kg</button><button id="sqCalc" type="button">Máy tính</button></div><div id="sqCalcPanel" hidden><div class="sq-actions"><input id="sqCalcLeft" class="sq-input" inputmode="numeric" aria-label="Số thứ nhất"><input id="sqCalcRight" class="sq-input" inputmode="numeric" aria-label="Số thứ hai"></div><div class="sq-actions"><button type="button" data-sq-op="+">+</button><button type="button" data-sq-op="-">−</button><button type="button" data-sq-op="×">×</button><button type="button" data-sq-op="÷">÷</button></div></div><div class="sq-actions"><button id="sqPrev" type="button">‹ Trước</button><button id="sqNext" class="sq-next" type="button">Tiếp ›</button></div><button id="sqClose" class="sq-close" type="button">Đóng nhập nhanh</button></div>';
