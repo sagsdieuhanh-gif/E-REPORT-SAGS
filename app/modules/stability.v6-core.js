@@ -169,7 +169,7 @@
       const result=await prepareAssets(groups);
       if(root.__sagsGetSession?.()?.profile?.username!==owner)return;
       const msg=result?.ok?'Đã kiểm tra '+result.ready+'/'+result.total+' tài nguyên của '+groups.length+' nhóm. Nhận chuyến mới vẫn cần mạng.':'Chưa xác nhận đủ tài nguyên. Bấm tải lại khi có mạng.';
-      await root.sagsV478OpenMyFlightLite?.(d);alert(msg);
+      const modal=document.getElementById('fwcModal');if(modal&&!modal.hidden&&modal.classList.contains('show')&&document.getElementById('fwcDate')?.value===d){await root.sagsV478OpenMyFlightLite?.(d);const el=document.getElementById('fwcStatus');if(el)el.textContent=msg;alert(msg)}
     }catch(e){alert(String(e?.message||e))}finally{shiftBusy=false}
   };
   function showPending(){
