@@ -44,7 +44,7 @@
       const device=S(localStorage.getItem(THEME_ROOT+':device'));
       if(device==='dark'||device==='light')return device;
     }catch(_){}
-    return 'light';
+    return 'dark';
   }
   function applyTheme(theme,persist){
     theme=theme==='dark'?'dark':'light';
