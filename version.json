@@ -1,13 +1,13 @@
 {
-  "version": "V1.34",
-  "displayVersion": "V1.34",
-  "label": "V1.34 - BẢO VỆ DỮ LIỆU CHUYẾN / KÝ / N/A",
-  "build": "V1.34-20261205-LOCAL-DRAFT-SIGN-NA-SAFETY-01",
+  "version": "V1.35",
+  "displayVersion": "V1.35",
+  "label": "V1.35 - BẢO VỆ BẢN SAO INDEXEDDB",
+  "build": "V1.35-20261205-IDB-RECOVERY-GUARD-01",
   "releasedAt": "2026-12-05",
-  "type": "local-draft-sign-na-safety",
+  "type": "idb-recovery-guard",
   "base": "Giữ nguyên toàn bộ dữ liệu và chức năng đã ổn định từ E-REPORT-SAGS V2.2; chỉ đặt lại dãy số phiên bản hiển thị",
   "updatePolicy": "required",
-  "notes": "N/A giới hạn theo nhóm biểu mẫu; chữ ký tải đúng phiên, không xóa BBBT khi đổi người ký; kiểm tra bản lưu trước khi đổi chuyến; hợp nhất snapshot giữ dữ liệu cục bộ. Giữ xác minh nhận chuyến và đồng bộ, không yêu cầu hoàn tất chuyến cũ.",
-  "message": "V1.34: bảo vệ dữ liệu khi ký, N/A và chuyển chuyến.",
-  "previousBuild": "V1.33-20261205-FORM-TABS-NO-OVERLAP-01"
+  "notes": "Giữ toàn bộ bảo vệ V1.34. Không ghi đè bản sao IndexedDB bằng hồ sơ localStorage không hợp lệ hoặc revision cũ hơn. Không thay đổi quy tắc nhận chuyến.",
+  "message": "V1.35: bảo vệ bản sao phục hồi IndexedDB khi dữ liệu trên máy đọc lỗi.",
+  "previousBuild": "V1.34-20261205-LOCAL-DRAFT-SIGN-NA-SAFETY-01"
 }

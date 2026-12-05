@@ -85,14 +85,23 @@
       return rec?JSON.parse(rec.payload):null;
     }finally{db.close();}
   }
+  // A failed local read returns {}. Never let it erase a valid recovery copy.
+  function validateEnvelopeForMirror(envelope,previous){
+    if(!envelope||typeof envelope.state!=='object'||!envelope.state||Array.isArray(envelope.state))throw new Error('Bản lưu cục bộ không hợp lệ; giữ nguyên bản sao IndexedDB.');
+    const revision=x=>Number(x?.v22LocalRevision||x?.v22LocalSavedAtMs||0);
+    const incoming=revision(envelope),existing=revision(previous);
+    if(existing>0&&incoming>0&&incoming<existing)throw new Error('Bản lưu cục bộ cũ hơn IndexedDB; giữ nguyên bản sao mới hơn.');
+  }
   async function putEnvelope(sessionId,envelope,scope=accountScope()){
     sessionId=S(sessionId);if(!sessionId)throw new Error('Thiếu sessionId.');
-    const payload=json(envelope||{}),key=scope+'::'+sessionId;
+    validateEnvelopeForMirror(envelope,null);
+    const payload=json(envelope),key=scope+'::'+sessionId;
     const record={key,scope,sessionId,payload,bytes:bytes(payload),mirroredAtMs:Date.now()};
     const db=await openDb();
     try{
       const tx=db.transaction([STORE_ENVELOPES],'readwrite');
       const store=tx.objectStore(STORE_ENVELOPES),previous=await req(store.get(key));
+      if(previous?.payload!==payload){try{validateEnvelopeForMirror(envelope,previous?JSON.parse(previous.payload):null)}catch(error){await txDone(tx);throw error;}}
       if(previous?.payload===payload){await txDone(tx);return {key,bytes:record.bytes,unchanged:true};}
       store.put(record);
       await txDone(tx);
