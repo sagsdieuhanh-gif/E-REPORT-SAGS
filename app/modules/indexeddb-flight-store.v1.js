@@ -146,10 +146,10 @@
       const id=S(meta?.id);if(!id||selected&&!selected.has(id))continue;
       if(scope!==accountScope())return {skipped:true,reason:'account-changed',errors:[],listVerified:false};
       try{
-        const env=clone(root.readFlightSessionEnvelope(id)||{});
+        const env=root.readFlightSessionEnvelope(id)||{};
         const out=await putEnvelope(id,env,scope);
         const verify=await getEnvelope(id,scope);
-        if(json(verify)!==json(env))throw new Error('Read-back không khớp');
+        if(!(root.sagsV61Draft?.sameSavedState||((a,b)=>json(a)===json(b)))(verify,env))throw new Error('Read-back không khớp');
         mirrored++;totalBytes+=out.bytes;
       }catch(error){errors.push({sessionId:id,error:S(error?.message||error)});}
     }

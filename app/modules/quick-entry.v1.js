@@ -233,11 +233,12 @@
     const draft=bagDraft(st.key);
     const raw=numberText(ui.value.value);
     if(raw.toUpperCase()==='N/A'){
+      const previousDraft={...draft};
       draft.pcs='N/A';draft.kg='N/A';draft.original='N/A';draft.valid=true;draft.dirty=false;
       if(numberText(state[st.key]).toUpperCase()!=='N/A'){
         const hadOld=Object.prototype.hasOwnProperty.call(state,st.key),old=state[st.key];
         state[st.key]='N/A';
-        try{persist();}catch(e){if(hadOld)state[st.key]=old;else delete state[st.key];ui.error.textContent=String(e?.message||e);return false}
+        try{if(persist()===false)throw Error('Lỗi lưu dữ liệu');}catch(e){Object.assign(draft,previousDraft);if(hadOld)state[st.key]=old;else delete state[st.key];ui.error.textContent=String(e?.message||e);return false}
       }
       try{root.sagsV61Draft?.forget(st.key,'pcs');root.sagsV61Draft?.forget(st.key,'kg')}catch(_){ }
       return true;
@@ -254,7 +255,7 @@
     if(combined!==numberText(state[st.key])){
       const hadOld=Object.prototype.hasOwnProperty.call(state,st.key),old=state[st.key];
       if(combined)state[st.key]=combined;else delete state[st.key];
-      try{persist();}catch(e){
+      try{if(persist()===false)throw Error('Lỗi lưu dữ liệu');}catch(e){
         if(hadOld)state[st.key]=old;else delete state[st.key];
         ui.error.textContent='Không lưu được trên máy. Giữ nguyên ô đang nhập; không tải lại. '+String(e?.message||e);
         return false;
@@ -278,7 +279,7 @@
       const hadOld=Object.prototype.hasOwnProperty.call(state,st.key),old=state[st.key];
       if(canonical)state[st.key]=canonical;else delete state[st.key];
       if(st.kind==='number'&&canonical!=='N/A')updateBagTotals();
-      try{persist();}catch(e){
+      try{if(persist()===false)throw Error('Lỗi lưu dữ liệu');}catch(e){
         if(hadOld)state[st.key]=old;else delete state[st.key];
         if(st.kind==='number'&&canonical!=='N/A')updateBagTotals();
         ui.error.textContent='Không lưu được trên máy. Giữ nguyên ô đang nhập; không tải lại. '+String(e?.message||e);
