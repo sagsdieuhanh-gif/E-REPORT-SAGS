@@ -1,13 +1,13 @@
 {
-  "version": "V1.19",
-  "displayVersion": "V1.19",
-  "label": "V1.19 - 3U SMS GÓC PHẢI VÀ GIAO DIỆN ĐỒNG BỘ",
-  "build": "V1.19-20261205-3U-TOPRIGHT-UNIFIED-UI-01",
+  "version": "V1.20",
+  "displayVersion": "V1.20",
+  "label": "V1.20 - SMS 3U CHỈ ĐH ROSTER TRONG BIỂU MẪU",
+  "build": "V1.20-20261205-3U-ROSTER-DH-FORM-ONLY-01",
   "releasedAt": "2026-12-05",
-  "type": "3u-topright-unified-ui",
+  "type": "3u-dh-roster-form-only",
   "base": "Giữ nguyên toàn bộ dữ liệu và chức năng đã ổn định từ E-REPORT-SAGS V2.2; chỉ đặt lại dãy số phiên bản hiển thị",
   "updatePolicy": "required",
-  "notes": "Nút 3U REPORT cố định góc trên bên phải, không còn bị toolbar che hoặc lưu vị trí kéo thả cũ; popup 3U mở cùng góc với đủ chức năng soạn/chia sẻ/sao chép. Chuẩn hóa giao diện Aviation cho Trang chủ, My Flight, Roster, Cài đặt, Admin, bộ đàm và các editor trên PC/Mobile. Không thay đổi nghiệp vụ, dữ liệu hoặc biểu mẫu giấy/PDF.",
-  "message": "V1.19: Nút SMS 3U cố định góc phải phía trên; chuẩn hóa giao diện PC và điện thoại.",
-  "previousBuild": "V1.18-20261204-RADIO-DEVICE-TRACE-01"
+  "notes": "Nút 3U REPORT chỉ hiển thị cho tài khoản ĐH có phân công Roster của đúng chuyến 3U đang mở biểu mẫu Ramp, đủ 6 mốc. Ẩn trên Trang chủ, My Flight, popup ngoài biểu mẫu, khi đổi người/chuyến; chặn cả thao tác mở/chia sẻ/sao chép từ nút cũ. Giữ vị trí góc phải trên, UI V1.19 và nghiệp vụ/PDF không đổi.",
+  "message": "V1.20: SMS 3U chỉ cho ĐH được phân công bên trong biểu mẫu 3U.",
+  "previousBuild": "V1.19-20261205-3U-TOPRIGHT-UNIFIED-UI-01"
 }
