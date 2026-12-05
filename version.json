@@ -1,13 +1,13 @@
 {
-  "version": "V1.28",
-  "displayVersion": "V1.28",
-  "label": "V1.28 - TẢI PHÂN CHUYẾN THỦ CÔNG / BBBT",
-  "build": "V1.28-20261205-MANUAL-ROSTER-BBBT-PERSON-01",
+  "version": "V1.29",
+  "displayVersion": "V1.29",
+  "label": "V1.29 - TÀI NGUYÊN OFFLINE / NHÁP NHẸ",
+  "build": "V1.29-20261205-OFFLINE-ASSET-PACK-DRAFT-BATCH-01",
   "releasedAt": "2026-12-05",
-  "type": "manual-roster-bbbt-person",
+  "type": "offline-asset-pack-draft-batch",
   "base": "Giữ nguyên toàn bộ dữ liệu và chức năng đã ổn định từ E-REPORT-SAGS V2.2; chỉ đặt lại dãy số phiên bản hiển thị",
   "updatePolicy": "required",
-  "notes": "Sửa CSS và thao tác thêm người BBBT. MY FLIGHT bỏ listener roster liên tục, lấy snapshot khi mở lần đầu hoặc bấm tải lại, dùng cache khi xem lại. Đọc dữ liệu bàn giao độc lập song song. Giữ xác nhận claim, quyền và đồng bộ draft an toàn; chưa phải chế độ offline tuyệt đối.",
-  "message": "V1.28: tải phân chuyến thủ công, sửa thêm người BBBT và tối ưu nhận chuyến.",
-  "previousBuild": "V1.27-20261205-FLIGHT-FORM-BBBT-TABS-01"
+  "notes": "Tải trước ảnh nền đúng nhóm chuyến đã nhận, kiểm tra SHA256 qua service worker. Lưu nháp cục bộ ngay; gộp đồng bộ sau khi ngừng nhập, kết nối lại hoặc yêu cầu. Không vô hiệu hóa xác minh nhận chuyến và đồng bộ dữ liệu chính thức. Chưa đảm bảo PDF offline toàn bộ.",
+  "message": "V1.29: tải sẵn ảnh nền nhóm biểu mẫu, giảm đồng bộ khi nhập.",
+  "previousBuild": "V1.28-20261205-MANUAL-ROSTER-BBBT-PERSON-01"
 }

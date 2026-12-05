@@ -140,12 +140,27 @@
     const cloud=root.sagsDraftV2Status?.()||{},cloudReady=cloud.cloudCapable===true,cloudVerified=cloud.cloudWrites>0&&cloud.lastCloudSyncAtMs>0&&!cloud.lastCloudError;
     set('textContent',p.length||manual||quick||quickTimeTyping?'📝 Nháp đang lưu trên thiết bị':'✓ Nháp lưu trên thiết bị');
     level(p.length||manual||quick||quickTimeTyping?'pending':'local');
-    set('title',cloudVerified?'Bản nháp được lưu trên thiết bị. Firebase đã xác nhận một lần đồng bộ trước đó ('+new Date(cloud.lastCloudSyncAtMs).toLocaleTimeString('vi-VN')+'); dữ liệu mới có thể vẫn đang chờ.':cloudReady?'Nháp đang được bảo vệ trên thiết bị; Firebase sẽ tự đồng bộ khi có kết nối và phân công hợp lệ. Chưa xác nhận đã lưu trên máy chủ.':'Bản nháp đang được lưu trên thiết bị này. Chưa xác nhận lưu lên Firebase.');
+    set('title',cloudVerified?'Bản nháp được lưu trên thiết bị. Firebase đã xác nhận một lần đồng bộ trước đó ('+new Date(cloud.lastCloudSyncAtMs).toLocaleTimeString('vi-VN')+'); dữ liệu mới có thể vẫn đang chờ.':cloudReady?'Nháp đang được bảo vệ trên thiết bị; Firebase đồng bộ sau khi ngừng nhập, khi kết nối lại hoặc khi bấm trạng thái nháp. Chưa xác nhận đã lưu trên máy chủ.':'Bản nháp đang được lưu trên thiết bị này. Chưa xác nhận lưu lên Firebase.');
   }
+  let assetJob=null,assetReady=null;
+  function prepareAssets(group){
+    group=String(group||'').toLowerCase();const controller=navigator.serviceWorker?.controller,build=document.querySelector('meta[name="sags-release-build"]')?.content;
+    if(!controller||!build||!group||typeof MessageChannel!=='function')return Promise.resolve({ok:false});
+    const key=build+'|'+group;
+    if(assetJob?.key===key)return assetJob.promise;
+    const promise=new Promise(resolve=>{const channel=new MessageChannel();let timer;const finish=r=>{clearTimeout(timer);channel.port1.close();if(r?.ok&&r.build===build)assetReady={key,...r};resolve(r?.build===build?r:{ok:false})};
+      channel.port1.onmessage=e=>finish(e.data);timer=setTimeout(()=>finish({ok:false}),60000);
+      try{controller.postMessage({type:'SAGS_PREPARE_FLIGHT_ASSETS',group},[channel.port2])}catch(_){finish({ok:false})}
+    });
+    assetJob={key,promise};void promise.finally(()=>{if(assetJob?.promise===promise)assetJob=null});return promise;
+  }
+  root.sagsPrepareFlightAssets=prepareAssets;
   function showPending(){
-    const p=pending();alert(p.length
-      ?`Các ô có nội dung nhập dở:\n${p.map(x=>'• '+x.field+(x.part!=='manual'?' · '+x.part:'')).join('\n')}\n\nNháp được lưu tức thời trên máy. Với chuyến roster, lớp V2.0 sẽ đồng bộ dự phòng lên server khi có mạng để hỗ trợ phục hồi trên thiết bị khác.`
-      :'Biểu mẫu đang được bảo vệ cục bộ. Với chuyến roster và khi có mạng, V2.0 đồng bộ bản nháp dự phòng lên server; thao tác gửi/hoàn tất chính thức vẫn là quy trình riêng.');
+    const p=pending(),g=String(typeof activeFormGroup==='undefined'?'':activeFormGroup),ready=assetReady?.group===g;
+    const lines=p.map(x=>'• '+x.field+(x.part!=='manual'?' · '+x.part:'')).join('\n');
+    if(!confirm((lines?'Nháp đang lưu trên máy:\n'+lines:'Nháp được lưu trên máy.')+'\n'+(ready?'Ảnh nền nhóm biểu mẫu đã được tải và kiểm tra.':'Ảnh nền chưa được xác nhận tải đủ.')+'\n\nBấm OK để tải ảnh nền của biểu mẫu hiện tại và kiểm tra đồng bộ nháp. Đây không phải Hoàn tất chuyến.'))return;
+    if(navigator.onLine===false)return alert('Đang mất mạng. Giữ nguyên dữ liệu đã lưu; thử lại khi có mạng.');
+    void prepareAssets(g).then(r=>{alert(r.ok?'Đã kiểm tra '+r.ready+'/'+r.total+' tài nguyên ảnh nền.':'Chưa xác nhận đủ ảnh nền. Có thể tiếp tục dùng tài nguyên đã lưu.');root.sagsDraftV2SyncNow?.()});
   }
   function ensureUi(){
     if($('sagsV61DraftStatus'))return;
