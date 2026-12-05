@@ -1,13 +1,13 @@
 {
-  "version": "V1.21",
-  "displayVersion": "V1.21",
-  "label": "V1.21 - ĐỒNG BỘ GIAO DIỆN PC/MOBILE VÀ CSS",
-  "build": "V1.21-20261205-AVIATION-UI-UNIFIED-RESPONSIVE-01",
+  "version": "V1.22",
+  "displayVersion": "V1.22",
+  "label": "V1.22 - ADMIN TEST BIỂU MẪU FSAGS 42.3 VẼ SVG",
+  "build": "V1.22-20261205-ADMIN-SVG423-VECTOR-LAB-01",
   "releasedAt": "2026-12-05",
-  "type": "aviation-ui-responsive-consistency",
+  "type": "admin-svg423-vector-lab",
   "base": "Giữ nguyên toàn bộ dữ liệu và chức năng đã ổn định từ E-REPORT-SAGS V2.2; chỉ đặt lại dãy số phiên bản hiển thị",
   "updatePolicy": "required",
-  "notes": "Chuẩn hóa quy chuẩn font, màu/độ tương phản, focus và khung điều hướng ngoài/bên trong các trang vận hành. Sửa xung đột CSS ở chế độ sáng và giới hạn khung My Flight, Roster, Settings, Admin, bộ đàm trên mobile theo safe-area/dynamic viewport, tránh tràn ngang. Không đụng ảnh, PDF, biểu mẫu giấy, vùng nhập/chữ ký. Chưa thay thế kiểm thử bằng thiết bị thực.",
-  "message": "V1.21: giao diện vận hành đồng nhất PC/mobile, sửa CSS sáng/tối và khung mobile.",
-  "previousBuild": "V1.20-20261205-3U-ROSTER-DH-FORM-ONLY-01"
+  "notes": "Bổ sung THỬ NGHIỆM ADMIN trong Home (PC/mobile) để mở mẫu 42.3 hai trang tự vẽ SVG, không cần ảnh nền; chỉ sử dụng logo SAGS chính thức. Dữ liệu demo trong bộ nhớ, không ghi đè chuyến thật/PDF/Roster; module chỉ tải khi Admin mở. Ảnh PNG gốc chỉ tải nếu người thử chủ động chọn đối chiếu.",
+  "message": "V1.22: Admin có phòng thử 42.3 SVG riêng, không ảnh nền, giữ nguyên nghiệp vụ chính.",
+  "previousBuild": "V1.21-20261205-AVIATION-UI-UNIFIED-RESPONSIVE-01"
 }
