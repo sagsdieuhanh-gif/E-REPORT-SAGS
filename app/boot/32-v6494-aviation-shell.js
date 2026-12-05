@@ -183,7 +183,7 @@ const icon=ICONS[item.key]||ICONS.home;
 return '<button type="button" data-v6494-key="'+esc(item.key)+'" class="'+(item.key==='home'?'active ':'')+(compact?'compact':'')+'"><i>'+icon+'</i><span><b>'+esc(item.label)+'</b><small>'+esc(item.meta||'')+'</small></span><em>›</em></button>';
 }
 function renderMenus(){
-const visible=DEF.map(sec=>({group:sec.group,items:sec.items.filter(x=>available(x.key))})).filter(sec=>sec.items.length);
+const visible=DEF.filter(sec=>sec.group!=='NGHIỆP VỤ CHUYẾN'||document.documentElement.dataset.sagsFlightOps==='on').map(sec=>({group:sec.group,items:sec.items.filter(x=>available(x.key))})).filter(sec=>sec.items.length);
 const sig=visible.map(sec=>sec.group+':'+sec.items.map(x=>x.key).join(',')).join('|');
 if(sig===lastMenuSignature)return;
 if(menuPointerActive){pendingMenuRender=true;return}
@@ -255,7 +255,7 @@ function boot(){
 ensure();sync();observeStateTargets();
 window.addEventListener('pageshow',()=>{observeStateTargets();scheduleSync()},{passive:true});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){observeStateTargets();scheduleSync()}},{passive:true});
-['sags:login','sags:logout','sags:rolechange','sags:profilechange','sags:ui-ready','sags:profile-display-updated'].forEach(name=>root.addEventListener?.(name,()=>{observeStateTargets();scheduleSync()}));
+['sags:login','sags:logout','sags:rolechange','sags:profilechange','sags:ui-ready','sags:profile-display-updated','sags:flight-ops-display'].forEach(name=>root.addEventListener?.(name,()=>{observeStateTargets();scheduleSync()}));
 document.addEventListener('click',e=>{if(e.target?.closest?.('#v157MenuBody [data-v157-key]'))setTimeout(scheduleSync,0)},true);
 document.addEventListener('click',e=>{if(e.target?.closest?.('[data-v6494-key],[data-v6494-account],#v157LogoutBtn,.fwcHead button,.sagsAdminTopActions button'))setTimeout(scheduleSync,0)},true);
 }

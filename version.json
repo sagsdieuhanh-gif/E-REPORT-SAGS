@@ -1,13 +1,13 @@
 {
-  "version": "V1.30",
-  "displayVersion": "V1.30",
-  "label": "V1.30 - TẢI OFFLINE ĐẦU CA / PDF",
-  "build": "V1.30-20261205-SHIFT-OFFLINE-REGISTRY-PDF-01",
+  "version": "V1.31",
+  "displayVersion": "V1.31",
+  "label": "V1.31 - TẢI CHUYẾN THỦ CÔNG / ẨN NGHIỆP VỤ CHUYẾN",
+  "build": "V1.31-20261205-MANUAL-LOAD-FLIGHT-OPS-TOGGLE-01",
   "releasedAt": "2026-12-05",
-  "type": "shift-offline-registry-pdf",
+  "type": "manual-load-flight-ops-toggle",
   "base": "Giữ nguyên toàn bộ dữ liệu và chức năng đã ổn định từ E-REPORT-SAGS V2.2; chỉ đặt lại dãy số phiên bản hiển thị",
   "updatePolicy": "required",
-  "notes": "Tải trước tài nguyên nhóm biểu mẫu được phân, khử trùng, xác minh SHA256; ưu tiên registry đã tải cho nhân viên, giữ admin cập nhật. Cho phép PDF BBBT offline dạng bản nháp ghi rõ chưa có số CXR; cấp số chính thức vẫn online. Không thay đổi quyền nhận chuyến hoặc đồng bộ nháp.",
-  "message": "V1.30: tải offline đầu ca, dùng registry cục bộ, BBBT PDF bản nháp khi mất mạng.",
-  "previousBuild": "V1.29-20261205-OFFLINE-ASSET-PACK-DRAFT-BATCH-01"
+  "notes": "MY FLIGHT không tải roster khi mở lần đầu nếu chưa có cache. Tải chuyến và tải offline chủ động; hiện roster trước khi tải ảnh, hiển thị lỗi. Ẩn nhóm Nghiệp vụ chuyến mặc định, bật lại trong Cài đặt/Giao diện. Không sửa quyền hay hồ sơ.",
+  "message": "V1.31: tải chuyến thủ công, tiến độ offline rõ ràng, công tắc Nghiệp vụ chuyến.",
+  "previousBuild": "V1.30-20261205-SHIFT-OFFLINE-REGISTRY-PDF-01"
 }

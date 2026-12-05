@@ -19,7 +19,7 @@ async function run(source,assert){
  assert(e.root.sagsV478GetAssignmentFast('A',d)===null,'offline cache never authorizes claim');
  e.person('TEST_B');let rejected=false;try{await e.root.sagsV478ManifestForWorker(d)}catch(_){rejected=true}assert(rejected&&e.calls()===0,'different account cannot read cache');
  const n=env(false);rejected=false;try{await n.root.sagsV478ManifestForWorker(d)}catch(_){rejected=true}assert(rejected&&n.calls()===0&&n.timers()===0,'offline without preload fails immediately');
- const o=env(true,undefined,{});m=await o.root.sagsV478ManifestForWorker(d);assert(!m.fromDeviceCache&&o.storage.has(key),'first empty server roster is cached');
+ const o=env(true,undefined,{});await assert.rejects(o.root.sagsV478ManifestForWorker(d),/TẢI PHÂN CHUYẾN/);assert.equal(o.calls(),0,'first open must not fetch');m=await o.root.sagsV478ManifestForWorker(d,true);assert(!m.fromDeviceCache&&o.storage.has(key),'first empty server roster is cached');
  o.root.navigator.onLine=false;m=await o.root.sagsV478ManifestForWorker(d);assert(m.fromDeviceCache&&o.calls()===1,'warm in-memory roster marked offline');
  const r=env(false,data,{A:{...data.A,bay:'42'}});await r.root.sagsV478ManifestForWorker(d);r.root.navigator.onLine=true;m=await r.root.sagsV478ManifestForWorker(d);assert(m.fromDeviceCache&&r.calls()===0,'reconnect does not fetch');m=await r.root.sagsV478ManifestForWorker(d,true);assert(!m.fromDeviceCache&&m.items.A.bay==='42'&&r.calls()===1,'manual refresh fetches changed assignment');m=await r.root.sagsV478ManifestForWorker(d);assert(m.fromDeviceCache&&r.calls()===1,'reopen reuses snapshot');
  return 10;
