@@ -1,13 +1,13 @@
 {
-  "version": "V1.22",
-  "displayVersion": "V1.22",
-  "label": "V1.22 - ADMIN TEST 42.3 VECTOR KHÔNG ẢNH NỀN",
-  "build": "V1.22-20261205-ADMIN-423-VECTOR-LAB-01",
+  "version": "V1.23",
+  "displayVersion": "V1.23",
+  "label": "V1.23 - ADMIN 42.3 VECTOR TEST NÚT RIÊNG TRANG CHỦ",
+  "build": "V1.23-20261205-ADMIN-423-ONE-TAP-HOME-01",
   "releasedAt": "2026-12-05",
-  "type": "admin-fsags423-vector-lab",
+  "type": "admin-423-one-tap-home-shortcut",
   "base": "Giữ nguyên toàn bộ dữ liệu và chức năng đã ổn định từ E-REPORT-SAGS V2.2; chỉ đặt lại dãy số phiên bản hiển thị",
   "updatePolicy": "required",
-  "notes": "Thử nghiệm riêng chỉ dành cho Admin tại DAILY ROSTER: dựng 2 trang FSAGS 42.3 từ schema 206 trường bằng SVG, không nạp PNG/JPG trong phiên test; chỉnh dữ liệu mẫu trong RAM và đo thời gian dựng. Bố cục đường kẻ cố định là bản thử nghiệm, chưa đạt độ chính xác giấy/PDF. Không chỉnh nghiệp vụ Roster, không ghi dữ liệu thật, không xuất PDF thử, giữ nguyên mọi biểu mẫu và PDF chính thức.",
-  "message": "V1.22: Admin có khu vực riêng thử FSAGS 42.3 tự vẽ SVG, không ảnh nền.",
-  "previousBuild": "V1.21-20261205-AVIATION-UI-UNIFIED-RESPONSIVE-01"
+  "notes": "Đưa ADMIN · 42.3 VECTOR TEST thành nút chức năng riêng nổi bật ở đầu bảng chức năng nhanh trên trang chủ, chỉ hiện cho tài khoản AD. Bấm mở trực tiếp bản thử SVG 42.3 đã có, không cần vào Daily Roster/Quản lý Roster. Bỏ nút lồng trong Roster để tránh khó tìm. Không chạm biểu mẫu thực, PDF, Firebase hoặc quyền các tài khoản khác.",
+  "message": "V1.23: Admin mở trực tiếp 42.3 VECTOR TEST từ trang chủ, không cần qua Roster.",
+  "previousBuild": "V1.22-20261205-ADMIN-423-VECTOR-LAB-01"
 }
