@@ -27,23 +27,7 @@
    '<main style="max-width:540px;text-align:center"><h1 style="font-size:22px">Địa chỉ E-REPORT không hợp lệ</h1>'+
    '<p>Chỉ sử dụng địa chỉ chính thức của E-REPORT SAGS.</p>'+
    '<p><a style="color:#80d7ff" href="'+OFFICIAL+'">'+OFFICIAL+'</a></p>'+
-   '<p>Đang chuyển về địa chỉ chính thức…</p></main>
-<script id="sags-admin-vector-423-lazy">
-(function(root){"use strict";var pending=null;
-root.sagsAdminVector423Open=function(){
- var s=root.__sagsGetSession?.()||{};
- if(s.role!=="AD"||!document.body.classList.contains("v157-authenticated")||!root.firebase?.auth?.().currentUser){alert("Chỉ ADMIN đã đăng nhập được mở thử nghiệm.");return}
- if(root.SAGSAdminVector423V1)return root.SAGSAdminVector423V1.open();
- if(!pending)pending=new Promise(function(resolve,reject){
-  var node=document.createElement("script");node.src="./app/modules/admin-vector-423.v1.js?v="+encodeURIComponent(document.querySelector('meta[name="sags-release-build"]')?.content||"current");
-  node.onload=function(){root.SAGSAdminVector423V1?resolve(root.SAGSAdminVector423V1):reject(Error("Module SVG không sẵn sàng"))};
-  node.onerror=function(){reject(Error("Không tải được bản thử SVG"))};document.head.appendChild(node);
- }).catch(function(e){pending=null;throw e});
- pending.then(function(mod){mod.open()}).catch(function(e){alert(e.message||e)});
-};
-})(window);
-</script>
-</body>';
+   '<p>Đang chuyển về địa chỉ chính thức…</p></main></body>';
  }catch(_){}
  try{root.location.replace(OFFICIAL)}catch(_){}
 })(window);
@@ -2196,6 +2180,21 @@ try{firebase.auth().onAuthStateChanged(function(user){
  if(!user){root.SAGSAdminAccountGrantV111?.stop();return}
  load().then(function(mod){mod.ensureListener()}).catch(function(e){console.info("Permission module lazy",e.message||e)})
 })}catch(e){}
+})(window);
+</script>
+<script id="sags-admin-vector-423-lazy">
+(function(root){"use strict";var pending=null;
+root.sagsAdminVector423Open=function(){
+ var s=root.__sagsGetSession?.()||{};
+ if(s.role!=="AD"||!document.body.classList.contains("v157-authenticated")||!root.firebase?.auth?.().currentUser){alert("Chỉ ADMIN đã đăng nhập được mở thử nghiệm.");return}
+ if(root.SAGSAdminVector423V1)return root.SAGSAdminVector423V1.open();
+ if(!pending)pending=new Promise(function(resolve,reject){
+  var node=document.createElement("script");node.src="./app/modules/admin-vector-423.v1.js?v="+encodeURIComponent(document.querySelector('meta[name="sags-release-build"]')?.content||"current");
+  node.onload=function(){root.SAGSAdminVector423V1?resolve(root.SAGSAdminVector423V1):reject(Error("Module SVG không sẵn sàng"))};
+  node.onerror=function(){reject(Error("Không tải được bản thử SVG"))};document.head.appendChild(node);
+ }).catch(function(e){pending=null;throw e});
+ pending.then(function(mod){mod.open()}).catch(function(e){alert(e.message||e)});
+};
 })(window);
 </script>
 </body>
