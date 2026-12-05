@@ -21,6 +21,6 @@ assert.match(html,/id="v423HomeEntry"/);
 assert.doesNotMatch(html,/root\.openDailyRosterManager=wrapped/,'standalone entry must not depend on opening Admin Roster');
 assert.match(html,/script\.src="\.\/app\/modules\/admin-svg423-lab\.v1\.js\?v="/,'module must load on demand');
 assert.equal((html.match(/<link[^>]*rel="stylesheet"/g)||[]).length,6);
-assert.equal(JSON.parse(read('version.json')).version,'V1.23');
-assert.match(read('service-worker.js'),/const DISPLAY_VERSION='V1.23'/);
+assert.equal(JSON.parse(read('version.json')).version,'V1.24');
+assert.match(read('service-worker.js'),/const DISPLAY_VERSION='V1.24'/);
 console.log('FSAGS 42.3 vector trial PASS: exact 206-field registry coordinates, admin-only, lazy, no bitmap, no production writes, original PDF intact');

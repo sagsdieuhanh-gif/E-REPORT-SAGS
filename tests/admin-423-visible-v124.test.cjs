@@ -1,0 +1,18 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs');
+const html=fs.readFileSync('index.html','utf8');
+const css=fs.readFileSync('app/styles/aviation-reference.v1.css','utf8');
+const style=css.slice(css.indexOf('/* V1.24 — AD SVG 42.3 lab'));
+const entry=html.slice(html.indexOf('function syncHomeVector423'),html.indexOf('})(window);',html.indexOf('function syncHomeVector423')));
+assert.match(css,/\.v6494QuickGrid\{display:none\}/,'legacy quick actions are hidden on desktop: the original root cause');
+assert.match(entry,/\.querySelector\("\.v6494Scroll"\)/,'must mount on visible scroll area');
+assert.match(entry,/hero\.insertAdjacentElement\("afterend",button\)/);
+assert.doesNotMatch(entry,/grid\.prepend|\.v6494QuickGrid/,'must not mount inside hidden action grid');
+assert.match(style,/\.v6494Scroll > #v423HomeEntry[\s\S]*?order:4;[\s\S]*?display:flex!important/,'desktop banner visible between airline strip and Today header');
+assert.match(style,/@media\(max-width:767px\)/);
+assert.match(style,/order:2;/,'mobile banner above metrics and feature menu');
+assert.match(entry,/session\.role==="AD"&&p\.active!==false&&p\.deleted!==true/);
+assert.match(entry,/root\.sagsAdminSvg423Open\(\)/);
+assert.doesNotMatch(style,/(?:^|\n)\s*(?:\.sheet|\.paper|@media print)/,'report canvas/PDF untouched');
+assert.equal((html.match(/<link[^>]*rel="stylesheet"/g)||[]).length,6,'no extra render-blocking stylesheet');
+console.log('V1.24 visible Admin 42.3 button: PC/mobile placement, AD-only, hidden-grid avoidance PASS');
