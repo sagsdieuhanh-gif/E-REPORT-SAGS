@@ -1,0 +1,13 @@
+'use strict';
+const fs=require('fs'),vm=require('vm'),assert=require('assert/strict');
+const src=fs.readFileSync('app/modules/stability.v6-core.js','utf8');
+const start=src.indexOf('let photoBusy=false'),end=src.indexOf('  root.sagsIngestAttachmentBatch=',start);
+let saves=0,paints=0,alerts=[],durable=[],fail=false,decodeHook=null;
+const c={activeFlightSessionId:'F1',state:{attachments:[]},scope:()=>c.activeFlightSessionId+':USER',document:{body:null},alert:m=>alerts.push(m),setTimeout:fn=>{fn()},ffFileToFinalPaperDataURL:async f=>{if(decodeHook)decodeHook();return f.name},sagsV623FitPhoto:async d=>d,renderAttachments:()=>paints++,renderBBBTAttachments(){},renderFSAGS421Attachments(){},renderFSAGS551Attachments(){},sameSavedState:(a,b)=>JSON.stringify(a)===JSON.stringify(b),readFlightSessionEnvelope:()=>({state:{attachments:durable}}),persist:()=>{saves++;if(fail)throw Error('quota');durable=JSON.parse(JSON.stringify(c.state.attachments))}};
+vm.createContext(c);vm.runInContext(src.slice(start,end)+';this.run=ingestAttachmentBatch',c);
+const files=n=>Array.from({length:n},(_,i)=>({type:'image/jpeg',name:'photo'+i}));
+(async()=>{assert.equal(await c.run(files(7),'page3'),7);assert.equal(saves,3);assert.equal(paints,1);assert.equal(durable.length,7);
+ fail=true;assert.equal(await c.run(files(1),'page3'),0);assert.equal(c.state.attachments.length,7);assert.equal(durable.length,7);assert(alerts.length);
+ fail=false;decodeHook=()=>{c.activeFlightSessionId='F2';c.state.attachments=[]};assert.equal(await c.run(files(1),'page3'),0);assert.equal(c.state.attachments.length,0);assert.equal(durable.length,7);assert.equal(paints,2);
+ console.log('V1.39 photos: 7 files / 3 verified commits, quota safety, flight isolation PASS');
+})().catch(e=>{console.error(e);process.exitCode=1});

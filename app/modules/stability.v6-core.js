@@ -98,6 +98,7 @@
   }
   function currentQuick(){try{return root.sagsQuickEntryStatus?.()||null;}catch(_){return null;}}
   function blockReason(){
+    if(photoBusy)return 'Đang xử lý ảnh. Hoàn tất lưu ảnh trước khi cập nhật.';
     if(storageError||root.sagsV622StorageBlocked)return 'Trình duyệt chưa lưu được bản nháp hoặc FINAL. Giữ nguyên màn hình để xử lý.';
     if(currentManual())return 'Bạn đang nhập một ô. Hãy bấm LƯU hoặc ĐÓNG ô đó trước khi cập nhật.';
     if(currentQuick())return 'Bạn đang nhập nhanh. Hãy hoàn tất hoặc đóng nhập nhanh trước khi cập nhật.';
@@ -371,6 +372,65 @@
       };
     }
   }
+
+  // Durable batches of at most three photos; no asynchronous mutation may
+  // cross the original user/session. Existing files retain the old quality.
+  let photoBusy=false;
+  async function ingestAttachmentBatch(fileList,target){
+    if(photoBusy)return;
+    const files=[...fileList].filter(f=>f.type?.startsWith('image/'));
+    if(!files.length||!activeFlightSessionId)return;
+    const id=activeFlightSessionId,owner=scope(),same=()=>activeFlightSessionId===id&&scope()===owner;
+    const key=({bbbt:'bbbtAttachments',fsags421:'fsags421Attachments',fsags551:'fsags551Attachments'})[target]||'attachments';
+    const list=()=>Array.isArray(state[key])?state[key]:[];
+    const selected=files.slice(0,Math.max(0,20-list().length));
+    if(!selected.length){alert('Đã đủ 20 ảnh. Ảnh cũ được giữ.');return;}
+    const paint=()=>({bbbtAttachments:renderBBBTAttachments,fsags421Attachments:renderFSAGS421Attachments,fsags551Attachments:renderFSAGS551Attachments,attachments:renderAttachments})[key]();
+    let added=0,batch=[],notice=null;photoBusy=true;
+    const check=()=>{if(!same())throw Error('Đã đổi chuyến hoặc tài khoản. Giữ ảnh gốc để thêm lại.');};
+    const progress=()=>{if(notice)notice.textContent='Ảnh đã lưu: '+added+'/'+selected.length;};
+    function commit(rows){
+      check();const before=list().slice(),candidate=before.concat(rows);
+      if(candidate.length>20)throw Error('Đã đủ 20 ảnh.');
+      state[key]=candidate;
+      try{if(persist()===false)throw Error('Lỗi lưu ảnh');}
+      catch(e){
+        let durable=false;
+        try{durable=sameSavedState(readFlightSessionEnvelope(id)?.state?.[key],candidate)}catch(_){}
+        if(!durable){state[key]=before;throw e;}
+      }
+      added+=rows.length;progress();
+    }
+    async function flush(){
+      if(!batch.length)return;const rows=batch;batch=[];
+      try{commit(rows);return}catch(e){check();}
+      // On quota failure preserve any successfully committed photos, retry
+      // individual files with the previous compression limits, never erase old ones.
+      for(const row of rows){
+        let data=row.data,error;
+        for(const limit of [0,110*1024,90*1024]){
+          if(limit)data=await sagsV623FitPhoto(data,limit);
+          check();
+          try{commit([{name:row.name,data}]);error=null;break}catch(e){error=e;}
+        }
+        if(error)throw error;
+      }
+    }
+    try{
+      if(document.body?.appendChild){notice=document.createElement('div');notice.setAttribute('role','status');notice.style.cssText='position:fixed;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:59999;padding:8px 12px;background:#173b59;color:white;border-radius:8px;font:700 13px system-ui;pointer-events:none';document.body.appendChild(notice);progress();}
+      for(const file of selected){
+        check();let data;
+        try{data=await ffFileToFinalPaperDataURL(file)}catch(e){await flush();throw e;}
+        check();batch.push({name:file.name||'Ảnh đính kèm',data});
+        if(batch.length===3)await flush();
+        await new Promise(r=>setTimeout(r,0));
+      }
+      await flush();
+    }catch(e){alert('Đã lưu '+added+'/'+selected.length+' ảnh. '+String(e?.message||e)+'. Giữ ảnh gốc; không xóa dữ liệu ứng dụng.');}
+    finally{photoBusy=false;notice?.remove();if(same())paint();}
+    return added;
+  }
+  root.sagsIngestAttachmentBatch=ingestAttachmentBatch;
   function retryFailed(){
     for(const item of [...failedDrafts.values()])if(item.scope===scope())root.sagsV61Draft.record(item.field,item.value,item.part);
     persistChangedCore();status();return !storageError;
@@ -386,7 +446,7 @@
     // persist changed core state and verify it before updates.
     statusTimer=setInterval(()=>{
       if(!document.hidden)networkStatus();
-      if(!document.hidden&&!currentManual()&&!currentQuick())persistChangedCore();
+      if(!document.hidden&&!currentManual()&&!currentQuick()&&!photoBusy)persistChangedCore();
     },2000);
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();

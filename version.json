@@ -1,13 +1,13 @@
 {
-  "version": "V1.38",
-  "displayVersion": "V1.38",
-  "label": "V1.38 - KHÔI PHỤC THÔNG BÁO CẬP NHẬT",
-  "build": "V1.38-20261205-UPDATE-NOTICE-01",
+  "version": "V1.39",
+  "displayVersion": "V1.39",
+  "label": "V1.39 - TỐI ƯU ẢNH VÀ NHẬP NHANH N/A",
+  "build": "V1.39-20261205-PHOTO-QUICK-NA-HOTFIX-01",
   "releasedAt": "2026-12-05",
-  "type": "update-notice",
+  "type": "photo-quick-na-hotfix",
   "base": "Giữ nguyên toàn bộ dữ liệu và chức năng đã ổn định từ E-REPORT-SAGS V2.2; chỉ đặt lại dãy số phiên bản hiển thị",
   "updatePolicy": "required",
-  "notes": "Thông báo bản mới trước khi kiểm tra chuyến đang làm hoặc hàng đợi; kiểm tra version.json mỗi 15 giây khi trang hiển thị; giữ xác minh bản phát hành và lưu dữ liệu trước khi cập nhật.",
-  "message": "V1.38: thông báo cập nhật bắt buộc không bị chặn bởi chuyến đang làm.",
-  "previousBuild": "V1.37-20261205-NA-SAVE-PERFORMANCE-01"
+  "notes": "Lưu ảnh theo nhóm 3, giữ ảnh cũ và chống nhầm chuyến; tránh nén LZ hồ sơ ảnh lớn mỗi lần nhập, vẫn nén khi thiếu dung lượng; nhập nhanh giữ draft khi lưu lỗi; giảm sao chép IndexedDB. Giữ thông báo cập nhật V1.38.",
+  "message": "V1.39: giảm treo khi thêm ảnh và nhập nhanh N/A.",
+  "previousBuild": "V1.38-20261205-UPDATE-NOTICE-01"
 }

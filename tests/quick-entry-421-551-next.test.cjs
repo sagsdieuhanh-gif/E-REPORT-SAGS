@@ -38,5 +38,5 @@ assert.ok(src.includes("if(st.kind!=='text' && value"),'text validation must pre
 assert.ok(src.includes("ui.value.inputMode=st.kind==='text'?'text':'numeric'"),'keyboard must adapt to field');
 assert.ok(src.includes("if(e.key==='Enter'){e.preventDefault();move(1)}"),'next on keyboard must share button flow');
 assert.ok(src.includes("ui.next.addEventListener('click',()=>move(1))"),'visible Next must be bound');
-assert.ok(src.includes("try{persist();}catch(e)"),'wizard must persist entered value without new schema');
+assert.ok(src.includes("try{if(persist()===false)throw Error('Lỗi lưu dữ liệu');}catch(e)"),'wizard must persist entered value without new schema');
 console.log('FSAGS 42.1 and 55.1 quick-entry Next navigation regression passed.');

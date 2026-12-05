@@ -538,6 +538,7 @@ if (typeof define === 'function' && define.amd) {
   if(typeof value!=='string'||value.length!==length||checksum(value)!==hash)throw Error('SAGS_STORAGE_DAMAGED');
   return value;
  }
+ function largeMedia(value){return value.length>=1000000&&value.includes('data:image/');}
  function pack(value){
   if(value.length<1024)return value;
   const encoded=MAGIC+value.length.toString(16)+':'+checksum(value)+':'+codec.compressToUTF16(value);
@@ -554,9 +555,10 @@ if (typeof define === 'function' && define.amd) {
   const rows=[];for(let i=0;i<root.localStorage.length;i++){const key=root.localStorage.key(i);if(!allowed.test(key))continue;const raw=get.call(root.localStorage,key);if(raw&&raw.length>=1024&&!raw.startsWith(MAGIC))rows.push({key,size:raw.length})}
   return rows.sort((a,b)=>b.size-a.size);
  }
- function compactOne(key){
+ function compactOne(key,urgent=false){
   if(!enabled)return false;
   const raw=get.call(root.localStorage,key);if(!raw||raw.startsWith(MAGIC)||!allowed.test(key))return false;
+  if(!urgent&&largeMedia(raw))return false;
   const encoded=pack(raw);if(encoded===raw)return false;
   // No asynchronous gap between reading, verifying and replacing this exact value.
   set.call(root.localStorage,key,encoded);
@@ -572,11 +574,13 @@ if (typeof define === 'function' && define.amd) {
   // A cache hit is the exact raw record already decoded and checksummed.
   // Another tab/corruption changes raw bytes and must still be verified.
   if(packedBefore&&hit?.raw!==previous)unpack(previous);
-  const encoded=hit?.raw===previous&&hit.value===v?previous:(enabled||packedBefore)&&allowed.test(k)?pack(v):v;
+  const rawFirst=allowed.test(k)&&largeMedia(v);
+  let encoded=hit?.raw===previous&&hit.value===v?previous:!rawFirst&&(enabled||packedBefore)&&allowed.test(k)?pack(v):v;
   try{set.call(this,k,encoded)}catch(e){
    if(!enabled||!quota(e))throw e;
+   if(rawFirst){encoded=pack(v);try{set.call(this,k,encoded);if(get.call(this,k)!==encoded)throw Error('SAGS_STORAGE_WRITE_VERIFY');remember(k,encoded,v);return}catch(err){if(!quota(err))throw err;}}
    // A shrinking overwrite is atomic and does not need a second storage copy.
-   for(const row of candidates().slice(0,8)){if(row.key===k)continue;try{compactOne(row.key)}catch(_){} }
+   for(const row of candidates().slice(0,8)){if(row.key===k)continue;try{compactOne(row.key,true)}catch(_){} }
    set.call(this,k,encoded);
   }
   if(get.call(this,k)!==encoded)throw Error('SAGS_STORAGE_WRITE_VERIFY');
