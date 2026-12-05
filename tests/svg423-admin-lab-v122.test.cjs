@@ -3,6 +3,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),vm=require('nod
 const read=p=>fs.readFileSync(p,'utf8');
 const html=read('index.html'),source=read('app/modules/admin-svg423-lab.v1.js'),sw=read('service-worker.js');
 assert.match(html,/<script id="sags-svg423-admin-test-launcher">/,'Admin entry must be isolated and lazy');
+assert.ok(html.indexOf('sags-svg423-admin-test-launcher')>html.lastIndexOf('</head>'),'Admin test launcher must not interrupt canonical origin guard');
 assert.match(html,/data-svg423-admin-entry/,'separate Admin testing area required');
 assert.match(html,/THỬ NGHIỆM ADMIN/);
 assert.match(html,/sags:home-shown/,'menu is mounted after Home render');
