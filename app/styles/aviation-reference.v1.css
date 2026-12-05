@@ -2107,8 +2107,8 @@ html.new-ui-v1.new-ui-v1.new-ui-v1.new-ui-v1 body #aclSimpleModal#aclSimpleModal
 
 
 /* E-REPORT SAGS V1.19 — shared SCREEN CHROME only.
- * No selectors target .sheet, .page, .paper, .hit, SVG fields,
- * signature canvas or print/PDF layout.
+ * Styling is limited to operational screen chrome. Official printed forms,
+ * signatures, data-bound field geometry and PDF exports are untouched.
  * PC and mobile have distinct layouts but share tokens and control language.
  */
 @media screen {
