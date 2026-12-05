@@ -199,7 +199,9 @@
   function ensureUi(){
     if($('sagsV61DraftStatus'))return;
     const st=document.createElement('style');st.id='sagsV61Style';st.textContent=`
-      #sagsV61DraftStatus{position:fixed;right:max(6px,env(safe-area-inset-right));top:calc(70px + env(safe-area-inset-top));bottom:auto;z-index:14910;max-width:112px;min-height:32px;border:1px solid #9bc8e3;background:#dbeafe;color:#164e77;border-radius:7px;padding:3px 7px;font:800 11px/1.1 Arial;box-shadow:none;white-space:nowrap;text-align:center}body.v157-home #sagsV61DraftStatus{top:calc(70px + env(safe-area-inset-top))}#sagsV61DraftStatus[data-network="online"]{background:#dcfce7;color:#166534}#sagsV61DraftStatus[data-network="sync"]{background:#fff7e6;color:#92400e}#sagsV61DraftStatus[data-network="offline"]{background:#fee2e2;color:#991b1b}
+      #sagsV61DraftStatus{position:fixed;right:max(6px,env(safe-area-inset-right));top:calc(70px + env(safe-area-inset-top));bottom:auto;z-index:14910;max-width:112px;min-height:32px;border:1px solid #9bc8e3;background:#dbeafe;color:#164e77;border-radius:7px;padding:3px 7px;font:800 11px/1.1 Arial;box-shadow:none;white-space:nowrap;text-align:center}body.v157-home #sagsV61DraftStatus{top:calc(70px + env(safe-area-inset-top))}
+      body.v163-operational:not(.v157-home) #sagsFormTabRow>#sagsV61DraftStatus{position:static!important;inset:auto!important;flex:0 0 auto;max-width:112px;min-height:32px;margin:0 0 0 auto;box-sizing:border-box}
+      @media print{#sagsV61DraftStatus{display:none!important}}#sagsV61DraftStatus[data-network="online"]{background:#dcfce7;color:#166534}#sagsV61DraftStatus[data-network="sync"]{background:#fff7e6;color:#92400e}#sagsV61DraftStatus[data-network="offline"]{background:#fee2e2;color:#991b1b}
       #sagsV61DraftStatus[data-level="pending"]{border-style:dashed} #sagsV61DraftStatus[data-network-label]{font-size:0} #sagsV61DraftStatus[data-network-label]::before{content:attr(data-network-label);font:800 11px/1.1 Arial}
       #sagsV61DraftStatus[data-level="error"]{border-color:#ef4444;background:#fef2f2;color:#991b1b}
       #sagsV61DraftStatus[hidden]{display:none!important}
@@ -208,7 +210,7 @@
       @media(max-width:430px){#sagsV61DraftStatus{padding:3px 5px}}
     `;document.head.appendChild(st);
     const badge=document.createElement('button');badge.type='button';badge.id='sagsV61DraftStatus';badge.hidden=true;
-    badge.addEventListener('click',showPending);document.body.appendChild(badge);
+    badge.addEventListener('click',showPending);($('sagsFormTabRow')||document.body).appendChild(badge);
     const textarea=$('entryText');if(textarea){
       const box=document.createElement('div');box.id='sagsV61Restore';box.setAttribute('role','status');
       box.innerHTML='<span>Có nội dung nhập dở đã lưu trên máy.</span> <button type="button" id="sagsV61RestoreYes">Khôi phục</button> <button type="button" id="sagsV61RestoreNo">Bỏ nháp</button>';

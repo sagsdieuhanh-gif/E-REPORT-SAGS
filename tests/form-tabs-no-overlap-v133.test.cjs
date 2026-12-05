@@ -1,0 +1,12 @@
+'use strict';
+const fs=require('fs'),assert=require('assert/strict'),h=fs.readFileSync('index.html','utf8'),s=fs.readFileSync('app/modules/stability.v6-core.js','utf8'),dock=fs.readFileSync('app/modules/mobile-form-dock.v2.js','utf8');
+assert.match(h,/<div id="sagsFormTabRow"><nav id="bbbtViewTabs"[^]*?<\/nav><\/div>\s*<div class="sheet scroll-sheet" id="page1">/);
+const style=h.match(/<style id="bbbtQuickEntryStyle">([^]*?)<\/style>/)[1],rules=[...style.matchAll(/#bbbtViewTabs\{([^}]+)\}/g)];
+assert(rules.some(x=>x[1].includes('position:static!important')));
+assert(rules.every(x=>!/(?:position:sticky|position:fixed|top:calc)/.test(x[1])));
+assert.match(style,/#sagsFormTabRow\{display:contents\}/);
+assert.match(style,/#sagsFormTabRow\{display:flex;position:static/);
+assert.match(s,/#sagsFormTabRow>#sagsV61DraftStatus\{position:static!important;inset:auto!important/);
+assert.match(s,/\(\$\('sagsFormTabRow'\)\|\|document.body\)\.appendChild\(badge\)/);
+assert.match(dock,/"grid-template-columns":"repeat\(4,minmax\(0,1fr\)\)"/);
+console.log('Form tabs and network badge in normal flow; four-action dock preserved');
