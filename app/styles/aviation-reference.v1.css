@@ -2143,6 +2143,127 @@ html.new-ui-v1.new-ui-v1.new-ui-v1.new-ui-v1 body #aclSimpleModal#aclSimpleModal
     --er-shadow:0 12px 30px rgba(21,62,83,.12);
   }
 
+  /* V1.21: One screen-only contract for outer navigation + inner workspaces.
+     Do not target .sheet, paper/SVG overlays, printed forms or signatures. */
+  html.new-ui-v1.new-ui-v1.new-ui-v1[data-ui-theme="light"] {
+    --ops-bg:#f1f6fa;
+    --ops-panel:#f8fbfe;
+    --ops-panel-2:#ebf3f8;
+    --ops-text:#173247;
+    --ops-muted:#466174;
+    --ops-line:rgba(49,99,126,.28);
+    --v157-bg:#f1f6fa;
+    --v157-card:#f8fbfe;
+    --v157-text:#173247;
+    --v157-muted:#466174;
+    --v157-line:rgba(49,99,126,.28);
+    color-scheme:light;
+  }
+  /* Screen chrome only: use common font, border and foreground; do not
+     force dark surfaces into the light appearance setting. */
+  html.new-ui-v1.new-ui-v1 body :is(
+    #v6494AviationHome,#v157HomeDashboard,#fwcModal,#dailyRosterModal,
+    #sagsSettingsCenter,#v181AdminCenter,#v174DataHub,
+    .sagsRadioPanel,.sagsAdminModal,.sagsAdminPanel,
+    #quickTimeModal,#fs09QuickModal,#sagsQuickEntry
+  ) {
+    font-family:var(--er-font)!important;
+  }
+  html.new-ui-v1.new-ui-v1 body :is(
+    #v6494AviationHome,#fwcModal,#dailyRosterModal,
+    #sagsSettingsCenter,#v181AdminCenter,#v174DataHub,
+    .sagsRadioPanel,.sagsAdminPanel
+  ) :is(button,input,select,textarea) {
+    font-family:var(--er-font)!important;
+    box-sizing:border-box;
+  }
+  html.new-ui-v1.new-ui-v1 body :is(
+    #v6494AviationHome,#fwcModal,#dailyRosterModal,
+    #sagsSettingsCenter,#v181AdminCenter,#v174DataHub,
+    .sagsRadioPanel,.sagsAdminPanel
+  ) :is(button,input,select,textarea,[role="button"]):focus-visible {
+    outline:2px solid var(--er-focus)!important;
+    outline-offset:2px;
+  }
+  /* Fix high-specificity legacy dark declarations only when Light is chosen.
+     Both navigation and inner workspaces share these same semantic tokens. */
+  html.new-ui-v1.new-ui-v1.new-ui-v1.new-ui-v1[data-ui-theme="light"] body
+    :is(#fwcModal,#dailyRosterModal,#sagsSettingsCenter,
+        #v181AdminCenter,#v174DataHub,.sagsRadioPanel,.sagsAdminModal)
+    :is(.fwcPanel,.fwcHead,.fwcTools,.fwcFlight,.v1199Card,.drPanel,
+        .drFlightCard,.sagsSettingsPanel,.sagsAdminPanel,
+        .v181AdminPanel,.v181AdminCard,.v174DataHubPanel,.v174DataCard,
+        .radioShell,.radioDevice,.radioTraceCard) {
+    background:var(--er-panel)!important;
+    color:var(--er-text)!important;
+    border-color:var(--er-border)!important;
+  }
+  html.new-ui-v1.new-ui-v1.new-ui-v1.new-ui-v1[data-ui-theme="light"] body
+    :is(#fwcModal,#dailyRosterModal,#sagsSettingsCenter,
+        #v181AdminCenter,#v174DataHub,.sagsRadioPanel,.sagsAdminModal)
+    :is(h2,h3,h4,label,strong,.fwcFlightTitle,.v1199Title,.radioTraceInfo) {
+    color:var(--er-text)!important;
+    -webkit-text-fill-color:var(--er-text)!important;
+  }
+  html.new-ui-v1.new-ui-v1.new-ui-v1.new-ui-v1[data-ui-theme="light"] body
+    :is(#fwcModal,#dailyRosterModal,#sagsSettingsCenter,
+        #v181AdminCenter,#v174DataHub,.sagsRadioPanel,.sagsAdminModal)
+    :is(input:not([type="checkbox"]),select,textarea) {
+    background:var(--er-input)!important;
+    color:var(--er-text)!important;
+    -webkit-text-fill-color:var(--er-text)!important;
+    border-color:var(--er-border)!important;
+  }
+  /* Unify operational panel sizing; not the official paper/form geometry. */
+  html.new-ui-v1.new-ui-v1 body :is(
+    #fwcModal .fwcPanel,#dailyRosterModal .drPanel,
+    #sagsSettingsCenter .sagsSettingsPanel,
+    #v181AdminCenter .v181AdminPanel,#v174DataHub .v174DataHubPanel,
+    #fleetManagerModal .fleetManagerPanel
+  ) {
+    min-width:0;
+    box-sizing:border-box;
+    max-width:min(1200px,calc(100vw - 24px));
+  }
+  html.new-ui-v1.new-ui-v1 body :is(
+    #fwcModal,#dailyRosterModal,#sagsSettingsCenter,
+    #v181AdminCenter,#v174DataHub,#fleetManagerModal
+  ) :is(.fwcPanel,.drPanel,.sagsSettingsPanel,.v181AdminPanel,
+        .v174DataHubPanel,.fleetManagerPanel) :is(.fwcHead,.drHead,header) {
+    min-width:0;
+  }
+  @media(max-width:767px) {
+    html.new-ui-v1.new-ui-v1 body :is(
+      #fwcModal .fwcPanel,#dailyRosterModal .drPanel,
+      #sagsSettingsCenter .sagsSettingsPanel,
+      #v181AdminCenter .v181AdminPanel,#v174DataHub .v174DataHubPanel,
+      #fleetManagerModal .fleetManagerPanel
+    ) {
+      width:100%!important;
+      max-width:calc(100dvw - 12px)!important;
+      min-width:0!important;
+      max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 12px);
+      overflow-x:hidden;
+      overflow-y:auto;
+      overscroll-behavior:contain;
+      -webkit-overflow-scrolling:touch;
+    }
+    html.new-ui-v1.new-ui-v1 body :is(
+      #fwcModal,#dailyRosterModal,#sagsSettingsCenter,
+      #v181AdminCenter,#v174DataHub,#fleetManagerModal
+    ) :is(button,input:not([type="checkbox"]),select,textarea) {
+      max-width:100%;
+      min-width:0;
+    }
+    html.new-ui-v1.new-ui-v1 body :is(
+      #fwcModal,#dailyRosterModal,#sagsSettingsCenter,
+      #v181AdminCenter,#v174DataHub,#fleetManagerModal
+    ) :is(button,[role="button"]) {
+      min-height:44px;
+      touch-action:manipulation;
+    }
+  }
+
   /* A single visual contract across the outer shell and inner workspaces. */
   html.new-ui-v1.new-ui-v1 body :is(
     #v6494AviationHome,.sagsSettingsCenter,

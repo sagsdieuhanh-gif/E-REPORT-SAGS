@@ -2,8 +2,8 @@
    Base: V4.8.10B Layered PDF + HF1–HF4. Never mix navigation HTML with a different runtime.
 */
 'use strict';
-const BUILD='V1.20-20261205-3U-ROSTER-DH-FORM-ONLY-01';
-const DISPLAY_VERSION='V1.20';
+const BUILD='V1.21-20261205-AVIATION-UI-UNIFIED-RESPONSIVE-01';
+const DISPLAY_VERSION='V1.21';
 const CACHE_NAME='sags-app-shell-v1.20-20261205-3u-roster-dh-form-only-01';
 const META_CACHE_NAME='sags-app-meta-v1.20-20261205-3u-roster-dh-form-only-01';
 const ASSET_MANIFEST_URL='./asset-manifest.json';

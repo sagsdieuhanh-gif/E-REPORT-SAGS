@@ -1,0 +1,16 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs');
+const read=p=>fs.readFileSync(p,'utf8'),css=read('app/styles/aviation-reference.v1.css');
+const all=css.slice(css.indexOf('/* E-REPORT SAGS V1.19 — shared SCREEN CHROME only.'));
+const rule=all.slice(all.indexOf('/* V1.21: One screen-only contract'),all.indexOf('/* A single visual contract'));
+assert.ok(rule.length>3000,'shared PC/mobile contract must be in existing final CSS (no extra request)');
+assert.match(rule,/\[data-ui-theme="light"\]/,'light appearance must override old dark shell tokens');
+for(const t of ['--ops-bg','--ops-panel','--v157-bg','--v157-card','--er-panel','--er-text','--er-border','--er-font','--er-focus'])assert.ok(rule.includes(t),t);
+for(const sel of ['#v6494AviationHome','#v157HomeDashboard','#fwcModal','#dailyRosterModal','#sagsSettingsCenter','#v181AdminCenter','#v174DataHub','.sagsRadioPanel','#fleetManagerModal'])assert.ok(rule.includes(sel),'missing view '+sel);
+for(const t of ['max-width:calc(100dvw - 12px)','max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 12px)','overflow-x:hidden','overflow-y:auto','overscroll-behavior:contain','min-height:44px','touch-action:manipulation'])assert.ok(rule.includes(t),'missing phone protection '+t);
+assert.ok(!/(?:^|[\\s,])(?:\\.sheet|\\.scroll-sheet|\\.paper|\\.page|#svg1|#sigCanvas|canvas|\\.hit)\\b/.test(rule),'must not change the geometry of airline forms, PDF, signatures or drawn fields');
+assert.equal((read('index.html').match(/<link[^>]*rel="stylesheet"/g)||[]).length,6,'no additional CSS requests');
+assert.match(read('service-worker.js'),/const DISPLAY_VERSION='V1.21'/);
+assert.equal(JSON.parse(read('version.json')).version,'V1.21');
+const form=read('app/boot/11-v476-core.js');assert.ok(form.includes('v120ThreeUActiveContext'),'retain Roster-only 3U launcher');
+console.log('V1.21 aviation shell+form chrome design contract: light/dark, mobile safe-area, 6 CSS requests, unchanged paper geometry PASS');
