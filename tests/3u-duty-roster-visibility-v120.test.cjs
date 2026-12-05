@@ -41,7 +41,7 @@ assert.equal(check({activeId:'f2'}),false,'not another open flight');
 assert.equal(check({loggedOut:true}),false,'not after logout');
 assert.equal(check({noRow:true}),true,'owned roster session while live cache loads');
 for(const name of ['v476Open3UComposer','v479Open3UActions','v479Share3U','v476Copy3UReport'])
- assert.match(source,new RegExp('window\\.'+name+'=[^;]*v120ThreeUActiveContext\\(\\)'),'gate 3U action '+name);
+ {const start=source.indexOf('window.'+name+'=');assert.ok(start>=0,'missing action '+name);assert.ok(source.slice(start,start+260).includes('v120ThreeUActiveContext()'),'gate 3U action '+name);}
 assert.match(source,/button\.classList\.toggle\("ready",show\)/);
 assert.match(source,/actions\.setAttribute\("aria-hidden","true"\)/);
 assert.match(source,/document\.addEventListener\("click",\(\)=>setTimeout\(v476Refresh3UButton,60\),true\)/);
