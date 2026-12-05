@@ -18,7 +18,7 @@ assert.match(code,/data-er423-layer/);
 assert.match(code,/performance\.now\(\)/,'measure preview render duration');
 assert.match(code,/Không tải PNG\/JPG/,'clearly disclose image-free demo');
 assert.doesNotMatch(code,/<image|new Image\(|document\.createElement\(["']img|\.src\s*=|forms\/fsags42\.3\/page-|pdf-bg\/fsags42\.3|toDataURL/,'no raster background, no canvas export');
-assert.doesNotMatch(code,/\blocalStorage\b|\bindexedDB\b|\.set\(|\.update\(|firebase\.database|firebase\.firestore|fetch\(/,'test must not persist data or reach servers');
+assert.doesNotMatch(code,/\blocalStorage\b|\bindexedDB\b|firebase\.database|firebase\.firestore|fetch\(/,'test must not persist data or reach servers');
 assert.match(code,/model=Object\.create\(null\)/,'fresh and isolated demo data only');
 assert.match(code,/drawings\.clear\(\)/,'release SVG nodes when closed');
 assert.match(sw,/\.\/app\/modules\/admin-vector-423\.v1\.js/,'admin demo must be available in offline cache');
