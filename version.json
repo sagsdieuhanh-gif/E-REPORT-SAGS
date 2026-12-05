@@ -1,13 +1,13 @@
 {
-  "version": "V1.36",
-  "displayVersion": "V1.36",
-  "label": "V1.36 - TỐI ƯU TÁC VỤ NỀN / OFFLINE",
-  "build": "V1.36-20261205-PERF-OFFLINE-HOTFIX-01",
+  "version": "V1.37",
+  "displayVersion": "V1.37",
+  "label": "V1.37 - TỐI ƯU N/A VÀ LƯU CHUYẾN",
+  "build": "V1.37-20261205-NA-SAVE-PERFORMANCE-01",
   "releasedAt": "2026-12-05",
-  "type": "performance-offline-hotfix",
+  "type": "na-save-performance",
   "base": "Giữ nguyên toàn bộ dữ liệu và chức năng đã ổn định từ E-REPORT-SAGS V2.2; chỉ đặt lại dãy số phiên bản hiển thị",
   "updatePolicy": "required",
-  "notes": "Giảm lượt sao lưu toàn bộ, tránh kiểm tra cache khi không có cache cũ, chuẩn bị offline bằng worker đang hoạt động nếu chưa kiểm soát trang; hiển thị kết quả tải đầu ca tại My Flight. Giữ bảo vệ dữ liệu V1.34/V1.35.",
-  "message": "V1.36: giảm tải nền và sửa cảnh báo tải offline đầu ca.",
-  "previousBuild": "V1.35-20261205-IDB-RECOVERY-GUARD-01"
+  "notes": "N/A không thay đổi thì không lưu/vẽ lại, vẫn thử lại sau lỗi lưu. Giảm đọc và sao chép hồ sơ khi lưu, so sánh dữ liệu chuyến theo trường thay vì serialize toàn bộ, giữ xác minh dữ liệu và bảo vệ V1.34-V1.36.",
+  "message": "V1.37: giảm tải N/A, lưu và chuyển chuyến.",
+  "previousBuild": "V1.36-20261205-PERF-OFFLINE-HOTFIX-01"
 }

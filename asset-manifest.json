@@ -1,7 +1,7 @@
 {
   "schema": 2,
-  "version": "V1.36",
-  "build": "V1.36-20261205-PERF-OFFLINE-HOTFIX-01",
+  "version": "V1.37",
+  "build": "V1.37-20261205-NA-SAVE-PERFORMANCE-01",
   "strategy": "V2.4.8 · strict worker roster mailbox completeness and publish verification",
   "mutableMetadata": [
     "./forms/forms.registry.json",
@@ -18,8 +18,8 @@
       "bytes": 1253
     },
     "./app/boot/05-legacy.js": {
-      "sha256": "3958ac36d4f592fd67d3ff42874d9ea42138d02cec28d95d95af13444ec86441",
-      "bytes": 307920
+      "sha256": "e9e4b5e6bd882ca8a6b5553ae591c6cacfbf1bb0538cf81a81820c1a0c4626bd",
+      "bytes": 309148
     },
     "./app/boot/06-legacy.js": {
       "sha256": "69ac6df3e3a7d88d4db3fc771c4d135e43df22513d8df0854209a17bb1b74cc3",
@@ -142,8 +142,8 @@
       "bytes": 59876
     },
     "./app/generated/core-shared.js": {
-      "sha256": "367fd5caed6080189c1554ef2a051ce235713a6f7ee0a522b741677aacc6f9c9",
-      "bytes": 133522
+      "sha256": "80d3e53ccb52dfc4a43bf7696aa328a892079b35b8efd57e8edfb60abdacf104",
+      "bytes": 133606
     },
     "./app/generated/core-tools.js": {
       "sha256": "743600c51a989ed00446efe85cf17e3955cf9b5ae4bdacef967c505f084ee0cd",
@@ -850,7 +850,7 @@
       "bytes": 284127
     },
     "./index.html": {
-      "sha256": "6a5a454132e513b7cd56956ffbac01c2d892dd901bb8bf68a2d87ee6cf2b112d",
+      "sha256": "c3a596d63a62b40d50214805a547afc14abd628d31b6068eb136a034b9da3d95",
       "bytes": 156115
     },
     "./manifest.webmanifest": {
@@ -902,7 +902,7 @@
       "bytes": 8901
     },
     "./service-worker.js": {
-      "sha256": "048d3ff118edfd0a444d218737c5de2a18bf0222ef4d7b0f4486bb9612cbb6a5",
+      "sha256": "f3d2b84442a6a5888b9d452aae140a3b92b29a4bf1fe014b773f0594f2623ad9",
       "bytes": 25881
     },
     "./storage-recovery.html": {
@@ -910,8 +910,8 @@
       "bytes": 26106
     },
     "./version.json": {
-      "sha256": "3c6e5027b49e09a9ce29bb4b599e9eeda61f3f1eb45c0b462965dabf6e297f9e",
-      "bytes": 865
+      "sha256": "256e1036ca06298c36406e1bafc078830415982f0a7e94391e629a1c5390be8a",
+      "bytes": 826
     }
   },
   "mutableAssets": [
