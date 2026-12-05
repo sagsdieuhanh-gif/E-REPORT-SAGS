@@ -1527,10 +1527,10 @@ if (typeof define === 'function' && define.amd) {
 <script id="v470-hybrid-core" src="./app/boot/10-v470-hybrid-core.js?v=V1.18-20261204-RADIO-DEVICE-TRACE-01"></script>\n
 
 <script id="v476-core" src="./app/boot/11-v476-core.js?v=V1.18-20261204-RADIO-DEVICE-TRACE-01"></script>\n
-<button id="v476ThreeUQuick" type="button" onclick="v479Open3UActions()">3U REPORT</button>
-<div class="sagsAdminModal" id="v479ThreeUActionModal" onclick="if(event.target===this)v479Close3UActions()">
+<button id="v476ThreeUQuick" type="button" aria-label="Mở tin nhắn 3U" onclick="v479Open3UActions()">3U REPORT</button>
+<div class="sagsAdminModal" id="v479ThreeUActionModal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="v479ThreeUActionTitle" onclick="if(event.target===this)v479Close3UActions()">
   <div class="v479ThreeUActionPanel">
-    <div class="v479ThreeUActionTitle">3U REPORT</div>
+    <div class="v479ThreeUActionTitle" id="v479ThreeUActionTitle">3U REPORT</div>
     <div class="v479ThreeUActionSub" id="v479ThreeUActionMeta">—</div>
     <div class="v479ThreeUActions">
       <button class="v479ThreeUActionBtn" type="button" onclick="v479Open3UComposerFromActions()">MỞ 3U REPORT</button>
