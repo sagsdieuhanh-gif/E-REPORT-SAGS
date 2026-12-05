@@ -21,6 +21,10 @@
       return x&&x.field===field&&x.part===part&&typeof x.value==='string'?{...x,value:root.SAGSBusinessText?.draft(field,x.value)??x.value}:null;
     }catch(_){return null;}
   }
+  function committedFields(){
+    const fields=readFlightSessionEnvelope(activeFlightSessionId)?.state;
+    return fields&&typeof fields==='object'&&!Array.isArray(fields)?fields:null;
+  }
   function record(field,value,part='manual'){
     if(!field)return false;
     try{
@@ -39,7 +43,8 @@
         if(prev?.key===k&&prev.input!==v&&prev.committed!==v){
           lastManualCompare={key:k,input:v,committed:prev.committed};
         }else{
-          const committed=text(readFlightSessionEnvelope(activeFlightSessionId)?.state?.[field]);
+          const fields=committedFields();
+          const committed=fields?text(fields[field]):null;
           lastManualCompare={key:k,input:v,committed};
           matchesCommitted=v===committed;
         }
@@ -65,7 +70,7 @@
     status();
   }
   function pending(){
-    const prefix=scope(),out=[],stale=[];let committedState=null;
+    const prefix=scope(),out=[],stale=[];let committedState;
     try{for(let i=0;i<localStorage.length;i++){
       const k=localStorage.key(i);if(k?.startsWith(prefix)){
         const x=JSON.parse(localStorage.getItem(k)||'null');
@@ -73,8 +78,8 @@
         // A manual recovery record that is already identical to committed state
         // is stale, not unfinished work. Prune it lazily so it cannot block UI.
         if((x.part||'manual')==='manual'){
-          if(committedState===null)committedState=readFlightSessionEnvelope(activeFlightSessionId)?.state||{};
-          if(x.value===text(committedState[x.field])){stale.push(k);continue;}
+          if(committedState===undefined)committedState=committedFields();
+          if(committedState&&x.value===text(committedState[x.field])){stale.push(k);continue;}
         }
         out.push(x);
       }

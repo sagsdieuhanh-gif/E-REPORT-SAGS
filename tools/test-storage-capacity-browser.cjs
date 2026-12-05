@@ -21,6 +21,10 @@ function declarations(path,name){const s=fs.readFileSync(path,'utf8');let result
  for(const p of ['app/vendor/lz-string-1.5.0.js','app/modules/storage-capacity.v1.js'])await page.addScriptTag({content:fs.readFileSync(p,'utf8')});
  const start=Date.now();await page.evaluate(()=>SAGSStorageCapacity.check());
  assert.equal(await page.evaluate(()=>localStorage.getItem('sagsFlightSessionV1:TEST:old-0')===flightValue),true);
+ // Large photos are compacted only on quota pressure. Verify both paths with real storage.
+ assert.equal(await page.evaluate(()=>physicalGet.call(localStorage,'sagsFlightSessionV1:TEST:old-0')===flightValue),true);
+ await page.evaluate(()=>localStorage.setItem('quota-retry-probe','x'.repeat(4096)));
+ assert.equal(await page.evaluate(()=>localStorage.getItem('quota-retry-probe')==='x'.repeat(4096)),true);
  assert.equal(await page.evaluate(()=>physicalGet.call(localStorage,'sagsFlightSessionV1:TEST:old-0').startsWith('~SAGS-LZ1~')),true);
  // Run the actual legacy storage wrappers against the new underlying codec.
  const runtime=fs.readFileSync('app/core/runtime.v503hf2.bundle.js','utf8');

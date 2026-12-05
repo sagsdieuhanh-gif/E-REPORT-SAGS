@@ -36,3 +36,10 @@ console.log('V2.5.33 input: FINAL one atomic write, validation/failure intact; 4
 // Idle dock must not mutate the observed body/style on every animation frame.
 let removals=0,styleWrites=0;const styles=new Map();
 const dock={matchMedia:()=>({matches:true}),document:{readyState:'loading',body:{classList:{contains:()=>false,toggle(){},remove(){removals++}}},documentElement:{style:{getPropertyValue:k=>styles.get(k)||'',setProperty:(k,v)=>{styleWrites++;styles.set(k,v)}}},getElementById:()=>null,addEventListener(){}},addEventListener(){},setTimeout(){},Map};dock.window=dock;vm.createContext(dock);vm.runInContext(read('app/modules/mobile-form-dock.v2.js'),dock);dock.sagsV26SyncMobileFormDock();dock.sagsV26SyncMobileFormDock();assert.equal(removals,0);assert.equal(styleWrites,1,'unchanged height is not written again');
+
+for(const invalid of [{},{state:null},{state:[]},{state:'broken'}]){
+ c.readFlightSessionEnvelope=()=>invalid;
+ assert.equal(api.record('cleared',''),true);
+ assert.equal(api.read('cleared')?.value,'','clearing a field survives unreadable source');
+ assert(api.pending().some(row=>row.field==='cleared'),'pending scan preserves unsynced clear');
+}
