@@ -1,7 +1,7 @@
 {
   "schema": 2,
-  "version": "V1.37",
-  "build": "V1.37-20261205-NA-SAVE-PERFORMANCE-01",
+  "version": "V1.38",
+  "build": "V1.38-20261205-UPDATE-NOTICE-01",
   "strategy": "V2.4.8 · strict worker roster mailbox completeness and publish verification",
   "mutableMetadata": [
     "./forms/forms.registry.json",
@@ -18,8 +18,8 @@
       "bytes": 1253
     },
     "./app/boot/05-legacy.js": {
-      "sha256": "a9a28b94775d308b1e3733f40418463404e583815d5733a3be21a7643678362f",
-      "bytes": 308484
+      "sha256": "37152ab9c7871ad18b1d61f7fb56676ddd193b19dcb48fb4eda41005cb7ee3a7",
+      "bytes": 308502
     },
     "./app/boot/06-legacy.js": {
       "sha256": "69ac6df3e3a7d88d4db3fc771c4d135e43df22513d8df0854209a17bb1b74cc3",
@@ -110,8 +110,8 @@
       "bytes": 25398
     },
     "./app/generated/boot-group-4.js": {
-      "sha256": "be8ff627d40eb9e210d0b5234cff502a9f3d8c3a70c87f6edbfb6f04d88b7c75",
-      "bytes": 16100
+      "sha256": "d6b62905b13286f2a989013416ed18549a97128167256f413b8a33bb952fc340",
+      "bytes": 15744
     },
     "./app/generated/boot-group-5.js": {
       "sha256": "ccd1783e679528508e00b6d1dd5ff76613a8fb75d71c1f9e42533213047e1ca9",
@@ -850,8 +850,8 @@
       "bytes": 284127
     },
     "./index.html": {
-      "sha256": "c3a596d63a62b40d50214805a547afc14abd628d31b6068eb136a034b9da3d95",
-      "bytes": 156115
+      "sha256": "f200b61fd53ecde71f8857868244e408decfb62fddbebf01a9fdca5fdba1398d",
+      "bytes": 155629
     },
     "./manifest.webmanifest": {
       "sha256": "37bed2c9d467c863170a40049ca253d38862ef43a67b4d3d6a939d93302ba721",
@@ -902,16 +902,16 @@
       "bytes": 8901
     },
     "./service-worker.js": {
-      "sha256": "f3d2b84442a6a5888b9d452aae140a3b92b29a4bf1fe014b773f0594f2623ad9",
-      "bytes": 25881
+      "sha256": "58b428a0ab8d484b6ffe5c92fbd1937d2abe8cce52221c53539239a2803b4485",
+      "bytes": 25863
     },
     "./storage-recovery.html": {
       "sha256": "08817204a946fbdfa404e8c083dd0c2016e935fb8fe56ff8ef99f405978d3df6",
       "bytes": 26106
     },
     "./version.json": {
-      "sha256": "256e1036ca06298c36406e1bafc078830415982f0a7e94391e629a1c5390be8a",
-      "bytes": 826
+      "sha256": "2c00607343a3bb3e00e66d437cc9863d0adcf65d0dd52f744ab3b84fa3f38a18",
+      "bytes": 827
     }
   },
   "mutableAssets": [
