@@ -4,7 +4,7 @@ const html=fs.readFileSync('index.html','utf8');
 const boot=fs.readFileSync('app/boot/32-v6494-aviation-shell.js','utf8');
 const inline=html.match(/<script id="sags-admin-svg423-lazy-loader">([\s\S]*?)<\/script>/)?.[1]||'';
 assert.ok(inline,'Admin vector trial must retain a lazy loader');
-assert.match(boot,/class=\\"v6494QuickGrid\\"/,'shortcut belongs in actual Aviation home quick action grid');
+assert.match(boot,/class="v6494QuickGrid"/,'shortcut belongs in actual Aviation home quick action grid');
 assert.match(inline,/grid\.prepend\(button\)/,'place separate feature button at beginning of home actions');
 assert.match(inline,/button\.id="v423HomeEntry"/);
 assert.match(inline,/session\.role==="AD"&&p\.active!==false&&p\.deleted!==true/,'do not show for non-Admin or deactivated profiles');
