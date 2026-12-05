@@ -146,8 +146,8 @@
       "bytes": 132730
     },
     "./app/generated/core-tools.js": {
-      "sha256": "0ef58885522ee577e84d45b64d607e9e3f0cc3a8f9d1b68fa22ec4484a24b8a7",
-      "bytes": 127380
+      "sha256": "5febf5c60d375bcd8e464362fb983dcccb95c952c9750e89c4af46931cc4e982",
+      "bytes": 128672
     },
     "./app/generated/runtime-1.js": {
       "sha256": "519af0fce4da338c23c8000ba49c3260d9491d433b4be5c2b03a3fecb48e59d2",
@@ -306,8 +306,8 @@
       "bytes": 12286
     },
     "./app/modules/quick-entry.v1.js": {
-      "sha256": "ac86b01fb60710f396812728df03ec28e1755192aeac62ecb334db00fd3cf013",
-      "bytes": 19587
+      "sha256": "e18d3ab0853adbd02b7e1eec2fb752114e7e19a609d642b1c5dd0cf00e0b9826",
+      "bytes": 22473
     },
     "./app/modules/radio-custody.v1.js": {
       "sha256": "0938b0c1c77894309fc690a51fa66315e709bb3fd8204f40c3718ec582a6969a",
