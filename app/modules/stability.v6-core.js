@@ -285,6 +285,9 @@
     }
     try{return equal(value,snapshot)}catch(_){return false}
   }
+  // Reuse the structural comparison already used by autosave. If the shape
+  // is unsupported or differs, preserve the previous JSON equivalence check.
+  function sameSavedState(a,b){return matchesCoreSnapshot(a,captureCoreSnapshot(b))||JSON.stringify(a)===JSON.stringify(b);}
   function persistChangedCore(){
     try{
       if(!activeFlightSessionId){status();return;}
@@ -372,7 +375,7 @@
     for(const item of [...failedDrafts.values()])if(item.scope===scope())root.sagsV61Draft.record(item.field,item.value,item.part);
     persistChangedCore();status();return !storageError;
   }
-  root.sagsV61Draft={retryFailed,hasStorageError:()=>storageError||failedDrafts.size>0,read,record,forget,pending,verifyPending,blockReason,status,saveManualNow,persistChangedCore,snapshotAllEditors,contextKey:scope};
+  root.sagsV61Draft={retryFailed,hasStorageError:()=>storageError||failedDrafts.size>0,read,record,forget,pending,verifyPending,blockReason,status,saveManualNow,persistChangedCore,sameSavedState,snapshotAllEditors,contextKey:scope};
   // SAVE clears a verified draft; closing an unfinished editor retains it.
   root.sagsStabilityForgetManualDraft=function(field){if(field)root.sagsV61Draft.forget(field);const b=$('sagsV61Restore');if(b)b.style.display='none';};
   try{coreSnapshot=captureCoreSnapshot(state);coreSnapshotScope=scope();lastCore=coreSnapshot===CORE_UNSUPPORTED?JSON.stringify(state):'';}catch(_){lastCore='';}
