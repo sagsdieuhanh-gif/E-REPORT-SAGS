@@ -51,7 +51,7 @@ root.sagsV478ManifestForWorker=async function(opDate,force=false){
   return {opDate:d,items,mailboxLite:true,fromDeviceCache:live.local||root.navigator?.onLine===false};
 };
 root.sagsV477ManifestForWorker=root.sagsV478ManifestForWorker;
-root.sagsV478MailboxStats=()=>({user:live.user,date:live.date,loaded:live.loaded,local:live.local,items:Object.keys(live.items).length,query:'opDate == selected day'});
+root.sagsV478MailboxStats=()=>({user:live.user,date:live.date,loaded:live.loaded,local:live.local,busy:!!live.promise,items:Object.keys(live.items).length,query:'opDate == selected day'});
 root.sagsV478GetAssignmentFast=()=>null;
 function ensureHomeButton(modal){
   if(!modal)return;

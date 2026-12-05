@@ -6696,8 +6696,7 @@ html.new-ui-v1 body :is(.sheet,.rsOfficialTemplatePage,.page-bg,.pdf-page,.pdfCa
 /* ==========================================================================
    V2.6 · CANONICAL MOBILE FORM DOCK
    One layout only. Exact functional IDs, no :last-child / DOM-order layout.
-   Row 1: NHẬP NHANH | XUẤT PDF
-   Row 2: HOÀN TẤT   | KÝ
+   Row 1: NHẬP NHANH | XUẤT PDF | HOÀN TẤT | KÝ
    ========================================================================== */
 @media(max-width:899px){
   html.new-ui-v1 body.v163-operational:not(.v166-overlay-open):not(.sags-overlay-open):not(.v157-home) #sagsMobileFormDock{
@@ -6707,11 +6706,11 @@ html.new-ui-v1 body :is(.sheet,.rsOfficialTemplatePage,.page-bg,.pdf-page,.pdfCa
     right:8px!important;
     bottom:0!important;
     width:auto!important;
-    grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
-    grid-template-rows:44px 44px!important;
+    grid-template-columns:repeat(4,minmax(0,1fr))!important;
+    grid-template-rows:44px!important;
     grid-auto-flow:row!important;
-    gap:6px!important;
-    padding:6px max(8px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))!important;
+    gap:4px!important;
+    padding:3px max(4px,env(safe-area-inset-right)) max(3px,env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left))!important;
     box-sizing:border-box!important;
     max-height:none!important;
     height:auto!important;
@@ -6739,10 +6738,10 @@ html.new-ui-v1 body :is(.sheet,.rsOfficialTemplatePage,.page-bg,.pdf-page,.pdfCa
     grid-column:2/3!important;grid-row:1/2!important;
   }
   html.new-ui-v1 body.v163-operational #sagsMobileFormDock #v324FormActions.show > #v324HandoverBtn{
-    grid-column:1/2!important;grid-row:2/3!important;
+    grid-column:3/4!important;grid-row:1/2!important;
   }
   html.new-ui-v1 body.v163-operational #sagsMobileFormDock #v163OperationNav > #v163SignBtn{
-    grid-column:2/3!important;grid-row:2/3!important;
+    grid-column:4/5!important;grid-row:1/2!important;
   }
 
   /* Navigation lives in the top header on mobile. Only KÝ belongs in the form dock. */
@@ -6761,11 +6760,11 @@ html.new-ui-v1 body :is(.sheet,.rsOfficialTemplatePage,.page-bg,.pdf-page,.pdfCa
     height:44px!important;
     max-height:44px!important;
     margin:0!important;
-    padding:7px 6px!important;
+    padding:3px 2px!important;
     box-sizing:border-box!important;
     border-radius:10px!important;
-    font:800 12px/1.1 Arial,sans-serif!important;
-    white-space:nowrap!important;
+    font:800 10.5px/1.15 Arial,sans-serif!important;
+    white-space:normal!important;overflow-wrap:anywhere!important;
     overflow:hidden!important;
     text-overflow:ellipsis!important;
     align-self:stretch!important;
@@ -6775,12 +6774,12 @@ html.new-ui-v1 body :is(.sheet,.rsOfficialTemplatePage,.page-bg,.pdf-page,.pdfCa
   }
 
   html.new-ui-v1 body.v163-operational{
-    padding-bottom:calc(var(--sags-form-dock-height,104px) + 8px)!important;
+    padding-bottom:calc(var(--sags-form-dock-height,60px) + 8px)!important;
   }
 }
 @media(max-width:360px){
   html.new-ui-v1 body.v163-operational #sagsMobileFormDock :is(#v1134QuickTimeBtn,#v324PdfBtn,#v324HandoverBtn,#v163SignBtn){
-    font-size:10.8px!important;
+    font-size:10px!important;
     padding-left:3px!important;
     padding-right:3px!important;
   }

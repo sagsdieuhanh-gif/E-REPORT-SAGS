@@ -74,7 +74,7 @@ function buttonLayout(btn,col,row){
     "height":"44px",
     "max-height":"44px",
     "margin":"0",
-    "padding":"7px 6px",
+    "padding":"3px 2px",
     "box-sizing":"border-box",
     "align-self":"stretch",
     "justify-self":"stretch"
@@ -108,10 +108,10 @@ function apply(){
     "right":"8px",
     "bottom":"0",
     "width":"auto",
-    "grid-template-columns":"minmax(0,1fr) minmax(0,1fr)",
-    "grid-template-rows":"44px 44px",
+    "grid-template-columns":"repeat(4,minmax(0,1fr))",
+    "grid-template-rows":"44px",
     "grid-auto-flow":"row",
-    "gap":"6px",
+    "gap":"4px",
     "box-sizing":"border-box",
     "max-height":"none",
     "height":"auto",
@@ -125,8 +125,8 @@ function apply(){
 
   buttonLayout(document.getElementById("v1134QuickTimeBtn"),"1 / 2","1 / 2");
   buttonLayout(document.getElementById("v324PdfBtn"),"2 / 3","1 / 2");
-  buttonLayout(document.getElementById("v324HandoverBtn"),"1 / 2","2 / 3");
-  buttonLayout(document.getElementById("v163SignBtn"),"2 / 3","2 / 3");
+  buttonLayout(document.getElementById("v324HandoverBtn"),"3 / 4","1 / 2");
+  buttonLayout(document.getElementById("v163SignBtn"),"4 / 5","1 / 2");
 
   for(const b of operation.querySelectorAll(":scope > button:not(#v163SignBtn)")){
     force(b,"display","none");

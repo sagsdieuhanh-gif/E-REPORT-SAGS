@@ -267,6 +267,6 @@
   }
   root.sagsDraftV2SyncNow=()=>wake(0,true);
   root.sagsDraftV2RestoreLocal=restoreLocal;root.sagsDraftV2Pull=pullCloud;root.sagsDraftV2Flush=flushPending;
-  root.sagsDraftV2Status=()=>({build:'V2.1',wrapped,cloudCapable:!!(baseFor(identity())&&typeof root.sagsV470Ref==='function'),online:navigator.onLine!==false,...identity(),lastCloudSyncAtMs,lastPullAtMs,lastCloudError,cloudWrites,idbWrites,lastLocalBackupError,localBackupWrites});
+  root.sagsDraftV2Status=()=>({build:'V2.1',wrapped,cloudCapable:!!(baseFor(identity())&&typeof root.sagsV470Ref==='function'),online:navigator.onLine!==false,...identity(),lastCloudSyncAtMs,lastPullAtMs,lastCloudError,cloudWrites,idbWrites,lastLocalBackupError,localBackupWrites,writing:chains.size,reading:pulls.size});
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })(typeof window!=='undefined'?window:globalThis);
