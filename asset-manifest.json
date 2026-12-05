@@ -322,8 +322,8 @@
       "bytes": 9084
     },
     "./app/modules/roster-lite.v5.js": {
-      "sha256": "36ed4962af16d6365220fefb5319e2c81dbd05e11e32ca7ff3154443f54d06cc",
-      "bytes": 26114
+      "sha256": "29f70cc6027402bd77588dd100b8310976380132d8a427a522871f7a117c2be8",
+      "bytes": 26611
     },
     "./app/modules/roster-open-guard.v1.js": {
       "sha256": "bb5ce5b6a381db868ee52ffd01a1411a4af86871a4d31ba18493e6ce34ef409d",
