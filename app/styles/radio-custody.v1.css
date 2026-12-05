@@ -466,3 +466,31 @@
 .sagsRadioPanel .radioTraceInfo small{color:#c6dae6;line-height:1.45;white-space:pre-wrap}
 .sagsRadioPanel .radioTraceInfo .radioViewProof{align-self:flex-start;margin-top:6px;max-width:100%}
 @media(max-width:560px){.sagsRadioPanel .radioTraceCard{grid-template-columns:1fr}.sagsRadioPanel .radioTracePhotoWrap{min-height:110px}.sagsRadioPanel .radioTracePhoto{max-height:225px}.sagsRadioPanel .radioTraceTools button{width:100%}}
+
+/* V1.19 shared Aviation visual contract for radio screen chrome only.
+   Photo proof pixels, signing canvas and report/PDF exports are unchanged. */
+.sagsRadioPanel{
+ font-family:"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif;
+ background:#06131f;color:#f2f7fa;
+}
+.sagsRadioPanel :is(.radioStats>div,.radioReportGrid>div,.radioDevice,.radioTraceCard){
+ border-radius:14px;
+ border-color:rgba(116,186,207,.31);
+}
+.sagsRadioPanel :is(.radioHeader,.radioTabs){
+ border-color:rgba(116,186,207,.31);
+}
+.sagsRadioPanel .radioHeader small{color:#76dce8}
+.sagsRadioPanel .radioHeader :is(h2,p){line-height:1.3}
+.sagsRadioPanel .radioTabs button{min-height:44px;border-radius:10px;font-weight:700}
+.sagsRadioPanel :is(button,input,select,textarea){font-family:inherit}
+.sagsRadioPanel :is(button,input,select,textarea):focus-visible{
+ outline:2px solid #80e5ed;outline-offset:2px
+}
+.sagsRadioPanel :is(button,input,select,textarea):not(:disabled){touch-action:manipulation}
+.sagsRadioPanel :is(input,select,textarea){max-width:100%;box-sizing:border-box}
+@media(max-width:767px){
+ .sagsRadioPanel .radioShell{max-width:100%;padding-left:12px;padding-right:12px}
+ .sagsRadioPanel .radioHeader{gap:8px}
+ .sagsRadioPanel .radioHeader h2{font-size:clamp(20px,5vw,24px)}
+}
