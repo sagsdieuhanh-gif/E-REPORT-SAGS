@@ -7,7 +7,7 @@ assert.ok(inline,'Admin vector trial must retain a lazy loader');
 const css=fs.readFileSync('app/styles/aviation-reference.v1.css','utf8');
 const final=css.slice(css.indexOf('/* V1.24 — AD SVG 42.3 lab'));
 assert.match(final,/#v6494AviationHome \.v6494Scroll > #v423HomeEntry/,'button must use visible home parent, not hidden QuickGrid');
-assert.match(final,/display:flex!important/,'desktop shortcut must have visible display');
+assert.match(final,/display:flex;/,'desktop shortcut must have visible display');
 assert.match(final,/@media\(max-width:767px\)/,'mobile layout must be explicitly visible');
 assert.match(final,/order:2/,'mobile shortcut must appear before dashboard cards');
 assert.doesNotMatch(final,/\.sheet|\.paper|@media print/,'do not change official paper or PDF');

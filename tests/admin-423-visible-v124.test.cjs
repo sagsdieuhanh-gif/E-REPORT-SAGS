@@ -8,7 +8,7 @@ assert.match(css,/\.v6494QuickGrid\{display:none\}/,'legacy quick actions are hi
 assert.match(entry,/\.querySelector\("\.v6494Scroll"\)/,'must mount on visible scroll area');
 assert.match(entry,/hero\.insertAdjacentElement\("afterend",button\)/);
 assert.doesNotMatch(entry,/grid\.prepend|\.v6494QuickGrid/,'must not mount inside hidden action grid');
-assert.match(style,/\.v6494Scroll > #v423HomeEntry[\s\S]*?order:4;[\s\S]*?display:flex!important/,'desktop banner visible between airline strip and Today header');
+assert.match(style,/\.v6494Scroll > #v423HomeEntry[\s\S]*?order:4;[\s\S]*?display:flex;/,'desktop banner visible between airline strip and Today header');
 assert.match(style,/@media\(max-width:767px\)/);
 assert.match(style,/order:2;/,'mobile banner above metrics and feature menu');
 assert.match(entry,/session\.role==="AD"&&p\.active!==false&&p\.deleted!==true/);

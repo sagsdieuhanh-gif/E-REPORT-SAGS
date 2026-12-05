@@ -2541,7 +2541,7 @@ html.new-ui-v1.new-ui-v1.new-ui-v1.new-ui-v1 body #aclSimpleModal#aclSimpleModal
 @media screen {
   html.new-ui-v1.new-ui-v1 body #v6494AviationHome .v6494Scroll > #v423HomeEntry {
     order:4;
-    display:flex!important;
+    display:flex;
     align-items:center;
     gap:13px;
     width:min(100%,var(--ops-home-max,1380px))!important;
