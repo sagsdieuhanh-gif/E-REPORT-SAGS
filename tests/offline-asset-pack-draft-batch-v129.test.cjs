@@ -9,7 +9,7 @@ const run=Function('readManifest','BUILD','caches','CACHE_NAME','sagsPriorShellN
 (async()=>{
  const a=await run('fsags421');assert(a.ok);assert.equal(a.total,5);assert(!fetched.includes(keys[3]));assert(fetched.includes(keys[4]));
  const again=await run('fsags421');assert(again.ok);assert.equal(fetched.length,5,'second prepare reads verified cached bytes');const shift=await run(['fsags421','tvjgof035','fsags421']);assert(shift.ok);assert.equal(shift.total,6);assert.equal(shift.groups.length,2);assert.equal(fetched.length,6);
- await assert.rejects(()=>run('../../other'),/Unsupported/);
+ await assert.rejects(()=>run('../../other'),/Chưa hỗ trợ/);
  assert.match(cloud,/scheduleCloud\(entry,saved\?8000:0\)/);assert.match(cloud,/clearTimeout\(idleCloudTimer\)/);assert.match(cloud,/lastWakeScope!==key/);
  console.log('Offline pack scoped and verified; batched drafts PASS');
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -30,6 +30,7 @@ async function ensureMailbox(d,force=false){
  if(live.user!==u||live.date!==d){teardown();live.user=u;live.date=d;const cached=localRead(u,d);if(cached){live.items=cached;live.local=true}}
  if(!force&&(live.loaded||live.local)||root.navigator?.onLine===false){if(live.loaded||live.local){live.local=true;return live.items}throw Error('Chưa có phân công đã lưu. Kết nối mạng và bấm TẢI PHÂN CHUYẾN.')}
  if(live.promise)return live.promise;
+ if(!force)throw Error('Bấm TẢI PHÂN CHUYẾN để lấy danh sách.');
  const scope=live;
  const read=(async()=>{let timer;try{
  const ref=root.sagsV470Ref(`roster_mail/${safe(u)}/items`).orderByChild('opDate').equalTo(d);
@@ -131,10 +132,10 @@ function installFlightListObserver(){
 function drawShell(d){
   const modal=ensureModal();modal.hidden=false;modal.style.removeProperty('display');modal.classList.add('show');root.sagsOverlayLayout?.refresh();
   const host=document.getElementById('fwcBody');if(!host)return false;installFlightListObserver();
-  host.innerHTML='<div class="fwcTools"><input id="fwcDate" type="date"><input id="sagsFlightSearch" type="search" placeholder="Tìm chuyến" aria-label="Tìm số hiệu chuyến bay" autocomplete="off"><button class="fwcBtn" id="v477Refresh" type="button" aria-label="Tải phân chuyến" title="Tải phân chuyến">↻</button></div><button type="button" class="fwcBtn" id="v130Pack">TẢI OFFLINE ĐẦU CA</button><div class="fwcStatus" id="fwcStatus" role="status">Đang tải công việc…</div><div id="fwcList" class="v1199Queue"></div>';
+  host.innerHTML='<div class="fwcTools"><input id="fwcDate" type="date"><input id="sagsFlightSearch" type="search" placeholder="Tìm chuyến" aria-label="Tìm số hiệu chuyến bay" autocomplete="off"><button class="fwcBtn" id="v477Refresh" type="button" aria-label="Tải phân chuyến" title="Tải phân chuyến">TẢI CHUYẾN</button></div><button type="button" class="fwcBtn" id="v130Pack">TẢI OFFLINE ĐẦU CA</button><div class="fwcStatus" id="fwcStatus" role="status">Đang tải công việc…</div><div id="fwcList" class="v1199Queue"></div>';
   const inp=document.getElementById('fwcDate');inp.value=d;inp.onchange=()=>root.flightWorkspaceOpenList?.(inp.value);
   document.getElementById('v477Refresh').onclick=()=>root.flightWorkspaceRefresh?.();
-  document.getElementById('v130Pack').onclick=()=>root.sagsPrepareShiftOffline?.(d);
+  document.getElementById('v130Pack').onclick=()=>{if(root.sagsPrepareShiftOffline)return root.sagsPrepareShiftOffline(d);alert('Tải lại ứng dụng để dùng offline.')};
   try{sessionStorage.setItem('sagsV36FwcDate',d)}catch(_){}
   return true;
 }
@@ -256,15 +257,15 @@ async function openLite(requestedDate,force=false){
   }
   if(!drawShell(d))return false;
   try{
-    if(force)await root.sagsAirlineFormPolicy?.ready(true);
+    if(force)void root.sagsAirlineFormPolicy?.ready(true).catch(console.warn);
     const man=await root.sagsV478ManifestForWorker(d,force);
     const status=document.getElementById('fwcStatus');
-    if(status)status.textContent=man.fromDeviceCache?'Danh sách đã lưu trên máy · bấm ↻ để tải phân chuyến mới.':'Đã tải phân chuyến · có thể xem lại offline.';
+    if(status)status.textContent=man.fromDeviceCache?'Danh sách đã lưu · bấm TẢI CHUYẾN để cập nhật.':'Đã tải phân chuyến · có thể xem lại offline.';
     let renderer=root.__SAGS_DAILY_ROSTER_FINAL_V1199?.renderPersonal;
     for(let i=0;typeof renderer!=='function'&&i<20;i++){await new Promise(r=>setTimeout(r,50));renderer=root.__SAGS_DAILY_ROSTER_FINAL_V1199?.renderPersonal}
     if(typeof renderer!=='function')throw new Error('MY FLIGHT renderer mới chưa sẵn sàng; không dùng giao diện legacy.');
     await renderer(d,false,!man.fromDeviceCache);return true;
-  }catch(e){console.warn('My Flight read failed',e);const el=document.getElementById('fwcStatus');if(el)el.textContent='Không tải được dữ liệu. Kiểm tra kết nối và bấm Làm mới để thử lại.';return false}
+  }catch(e){console.warn('My Flight read failed',e);const el=document.getElementById('fwcStatus');if(el)el.textContent=S(e?.message||e)+' · Bấm TẢI CHUYẾN hoặc TẢI OFFLINE ĐẦU CA.';return false}
 }
 openLite.__v477MailboxLite=true;
 async function refreshLite(){
