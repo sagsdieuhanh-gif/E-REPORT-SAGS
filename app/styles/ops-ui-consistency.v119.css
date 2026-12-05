@@ -20,6 +20,21 @@
     --er-shadow:0 14px 38px rgba(0,0,0,.28);
   }
 
+  /* The existing Appearance setting remains authoritative. */
+  html.new-ui-v1[data-ui-theme="light"] {
+    --er-bg:#f1f6fa;
+    --er-panel:#f8fbfe;
+    --er-panel-raised:#ebf3f8;
+    --er-input:#fff;
+    --er-text:#173247;
+    --er-muted:#466174;
+    --er-border:rgba(49,99,126,.28);
+    --er-accent:#0a7896;
+    --er-accent-text:#fff;
+    --er-focus:#0a7896;
+    --er-shadow:0 12px 30px rgba(21,62,83,.12);
+  }
+
   /* A single visual contract across the outer shell and inner workspaces. */
   html.new-ui-v1.new-ui-v1 body :is(
     #v6494AviationHome,.sagsSettingsCenter,
@@ -116,6 +131,29 @@
   ) :is(button,[role="button"]):disabled {
     opacity:.6;
     cursor:not-allowed;
+  }
+
+  /* Card chrome is shared between My Flight, roster and administration.
+     Content and live action elements are intentionally untouched. */
+  html.new-ui-v1.new-ui-v1 body :is(
+    #fwcModal .fwcFlight,
+    #fwcModal .v1199Card,
+    #dailyRosterModal .drFlightCard,
+    #v181AdminCenter .v181AdminCard,
+    #v174DataHub .v174DataCard
+  ){
+    border-radius:var(--er-radius)!important;
+    border-color:var(--er-border)!important;
+    box-shadow:0 4px 15px rgba(0,0,0,.1)!important;
+  }
+  html.new-ui-v1.new-ui-v1 body :is(
+    #fwcModal .fwcFlight,
+    #dailyRosterModal .drFlightCard,
+    #v181AdminCenter .v181AdminCard,
+    #v174DataHub .v174DataCard
+  ) :is(button,a):focus-visible {
+    outline:2px solid var(--er-focus)!important;
+    outline-offset:2px!important;
   }
 
   /* Settings uses the same panel, tabs and spacing as the aviation shell. */
