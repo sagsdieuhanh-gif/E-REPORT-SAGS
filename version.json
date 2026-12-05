@@ -1,13 +1,13 @@
 {
-  "version": "V1.33",
-  "displayVersion": "V1.33",
-  "label": "V1.33 - TAB BIỂU MẪU KHÔNG CHE NỘI DUNG",
-  "build": "V1.33-20261205-FORM-TABS-NO-OVERLAP-01",
+  "version": "V1.34",
+  "displayVersion": "V1.34",
+  "label": "V1.34 - BẢO VỆ DỮ LIỆU CHUYẾN / KÝ / N/A",
+  "build": "V1.34-20261205-LOCAL-DRAFT-SIGN-NA-SAFETY-01",
   "releasedAt": "2026-12-05",
-  "type": "form-tabs-no-overlap",
+  "type": "local-draft-sign-na-safety",
   "base": "Giữ nguyên toàn bộ dữ liệu và chức năng đã ổn định từ E-REPORT-SAGS V2.2; chỉ đặt lại dãy số phiên bản hiển thị",
   "updatePolicy": "required",
-  "notes": "Đưa hai tab và chỉ báo mạng vào một hàng bố cục tự nhiên ngay trước biểu mẫu, không sticky/fixed trong chuyến. Giữ chế độ chuyển nhóm, quyền, dữ liệu và dock 4 nút.",
-  "message": "V1.33: sửa tab biểu mẫu/BBBT và chỉ báo mạng che nội dung trên mobile.",
-  "previousBuild": "V1.32-20261205-COMPACT-DOCK-NETWORK-STATUS-01"
+  "notes": "N/A giới hạn theo nhóm biểu mẫu; chữ ký tải đúng phiên, không xóa BBBT khi đổi người ký; kiểm tra bản lưu trước khi đổi chuyến; hợp nhất snapshot giữ dữ liệu cục bộ. Giữ xác minh nhận chuyến và đồng bộ, không yêu cầu hoàn tất chuyến cũ.",
+  "message": "V1.34: bảo vệ dữ liệu khi ký, N/A và chuyển chuyến.",
+  "previousBuild": "V1.33-20261205-FORM-TABS-NO-OVERLAP-01"
 }
