@@ -27,62 +27,7 @@
    '<main style="max-width:540px;text-align:center"><h1 style="font-size:22px">Địa chỉ E-REPORT không hợp lệ</h1>'+
    '<p>Chỉ sử dụng địa chỉ chính thức của E-REPORT SAGS.</p>'+
    '<p><a style="color:#80d7ff" href="'+OFFICIAL+'">'+OFFICIAL+'</a></p>'+
-   '<p>Đang chuyển về địa chỉ chính thức…</p></main><script id="sags-svg423-admin-test-launcher">
-/* A small menu hook. The SVG drawing engine is fetched only when Admin requests it. */
-(function(root){
-'use strict';
-const BUILD=document.querySelector('meta[name="sags-release-build"]')?.content||'current';
-let loading=null;
-function admin(){
- const s=root.__sagsGetSession?.()||{},p=s.profile||root.currentUserProfile||{};
- return String(s.role||p.role||root.currentRole||'').toUpperCase()==='AD'
- &&p.active!==false&&p.deleted!==true&&document.body.classList.contains('v157-authenticated');
-}
-function mount(){
- for(const [id,mobile] of [['v6494Nav',false],['v6494MobileMenu',true]]){
-  const parent=document.getElementById(id);if(!parent)continue;
-  const existing=parent.querySelector('[data-svg423-admin-entry]');
-  if(!admin()){existing?.remove();continue}
-  if(existing)continue;
-  const wrap=document.createElement(mobile?'div':'section');
-  wrap.dataset.svg423AdminEntry='1';
-  if(mobile)wrap.className='v6494MobileGroup';
-  wrap.innerHTML='<h3>THỬ NGHIỆM ADMIN</h3>'+(mobile?'<div>':'')+
-   '<button type="button" data-svg423-open="1" class="'+(mobile?'':'compact')+'">'+
-   '<i aria-hidden="true">▤</i><span><b>Thử nghiệm SVG 42.3</b><small>2 trang · Không ảnh nền</small></span><em>›</em></button>'+
-   (mobile?'</div>':'');
-  parent.appendChild(wrap);
- }
-}
-function load(){
- if(root.SAGS423VectorLab)return Promise.resolve(root.SAGS423VectorLab);
- if(loading)return loading;
- loading=new Promise((resolve,reject)=>{
-  const script=document.createElement('script');script.id='sags423VectorLabLoader';script.async=true;
-  script.src='./app/modules/admin-svg423-lab.v1.js?v='+encodeURIComponent(BUILD);
-  script.onload=()=>root.SAGS423VectorLab?resolve(root.SAGS423VectorLab):reject(Error('Bộ vẽ SVG chưa khởi tạo'));
-  script.onerror=()=>reject(Error('Không tải được bản thử nghiệm SVG 42.3'));
-  document.body.appendChild(script);
- }).catch(e=>{loading=null;document.getElementById('sags423VectorLabLoader')?.remove();throw e});
- return loading;
-}
-document.addEventListener('click',e=>{
- if(!e.target?.closest?.('[data-svg423-open]'))return;
- e.preventDefault();e.stopPropagation();
- if(!admin())return;
- const ticket=root.SAGSAviationBeforeRoute?.('svg423test');
- load().then(lab=>{
-  if(admin()&&(ticket==null||ticket===root.SAGSAviationRouteToken?.()))lab.open();
- }).catch(err=>root.alert?.(String(err.message||err)));
-},true);
-['sags:home-shown','sags:login','sags:logout','sags:rolechange','pageshow'].forEach(
- event=>root.addEventListener(event,()=>setTimeout(mount,0))
-);
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});
-else mount();
-})(window);
-</script>
-</body>';
+   '<p>Đang chuyển về địa chỉ chính thức…</p></main></body>';
  }catch(_){}
  try{root.location.replace(OFFICIAL)}catch(_){}
 })(window);
@@ -2235,6 +2180,61 @@ try{firebase.auth().onAuthStateChanged(function(user){
  if(!user){root.SAGSAdminAccountGrantV111?.stop();return}
  load().then(function(mod){mod.ensureListener()}).catch(function(e){console.info("Permission module lazy",e.message||e)})
 })}catch(e){}
+})(window);
+</script>
+<script id="sags-svg423-admin-test-launcher">
+/* A small menu hook. The SVG drawing engine is fetched only when Admin requests it. */
+(function(root){
+'use strict';
+const BUILD=document.querySelector('meta[name="sags-release-build"]')?.content||'current';
+let loading=null;
+function admin(){
+ const s=root.__sagsGetSession?.()||{},p=s.profile||root.currentUserProfile||{};
+ return String(s.role||p.role||root.currentRole||'').toUpperCase()==='AD'
+ &&p.active!==false&&p.deleted!==true&&document.body.classList.contains('v157-authenticated');
+}
+function mount(){
+ for(const [id,mobile] of [['v6494Nav',false],['v6494MobileMenu',true]]){
+  const parent=document.getElementById(id);if(!parent)continue;
+  const existing=parent.querySelector('[data-svg423-admin-entry]');
+  if(!admin()){existing?.remove();continue}
+  if(existing)continue;
+  const wrap=document.createElement(mobile?'div':'section');
+  wrap.dataset.svg423AdminEntry='1';
+  if(mobile)wrap.className='v6494MobileGroup';
+  wrap.innerHTML='<h3>THỬ NGHIỆM ADMIN</h3>'+(mobile?'<div>':'')+
+   '<button type="button" data-svg423-open="1" class="'+(mobile?'':'compact')+'">'+
+   '<i aria-hidden="true">▤</i><span><b>Thử nghiệm SVG 42.3</b><small>2 trang · Không ảnh nền</small></span><em>›</em></button>'+
+   (mobile?'</div>':'');
+  parent.appendChild(wrap);
+ }
+}
+function load(){
+ if(root.SAGS423VectorLab)return Promise.resolve(root.SAGS423VectorLab);
+ if(loading)return loading;
+ loading=new Promise((resolve,reject)=>{
+  const script=document.createElement('script');script.id='sags423VectorLabLoader';script.async=true;
+  script.src='./app/modules/admin-svg423-lab.v1.js?v='+encodeURIComponent(BUILD);
+  script.onload=()=>root.SAGS423VectorLab?resolve(root.SAGS423VectorLab):reject(Error('Bộ vẽ SVG chưa khởi tạo'));
+  script.onerror=()=>reject(Error('Không tải được bản thử nghiệm SVG 42.3'));
+  document.body.appendChild(script);
+ }).catch(e=>{loading=null;document.getElementById('sags423VectorLabLoader')?.remove();throw e});
+ return loading;
+}
+document.addEventListener('click',e=>{
+ if(!e.target?.closest?.('[data-svg423-open]'))return;
+ e.preventDefault();e.stopPropagation();
+ if(!admin())return;
+ const ticket=root.SAGSAviationBeforeRoute?.('svg423test');
+ load().then(lab=>{
+  if(admin()&&(ticket==null||ticket===root.SAGSAviationRouteToken?.()))lab.open();
+ }).catch(err=>root.alert?.(String(err.message||err)));
+},true);
+['sags:home-shown','sags:login','sags:logout','sags:rolechange','pageshow'].forEach(
+ event=>root.addEventListener(event,()=>setTimeout(mount,0))
+);
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});
+else mount();
 })(window);
 </script>
 </body>
