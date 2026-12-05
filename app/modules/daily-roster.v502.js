@@ -397,7 +397,7 @@ async function setFlightCloseout(date,fkey,closed,button=null){
     }
     if(!seen.size)throw new Error('Không tìm thấy assignment hợp lệ để cập nhật.');
     await db('').update(patch);queueStatusCache.clear();
-    await renderPersonal(date);
+    await renderPersonal(date,false,true);
     alert(closed?'✓ '+label+' đã chuyển sang CHUYẾN ĐÃ HOÀN TẤT.':'↻ '+label+' đã quay lại danh sách ĐANG LÀM.');
     return true;
   }finally{if(button?.isConnected)button.disabled=false}
@@ -495,17 +495,17 @@ function cardHtml(g,date){
  const docCount=Array.isArray(g.dossierDocs)?g.dossierDocs.length:0,docSummary=dossierDocsHtml(g,date),policySummary=policyAuxHtml(g),dossierText='📁 HỒ SƠ CHUYẾN'+(docCount?' · '+docCount+' TÀI LIỆU':'');
  return '<article class="v1199Card" data-fkey="'+esc(g.key)+'"><div class="v1199Title">'+esc(flightLabel(x))+'</div><div class="v1199Meta">'+esc(route)+(route?' · ':'')+'A/C '+esc(ac)+' · STA '+esc(sta)+' · STD '+esc(std)+'</div>'+closedNote+'<div class="v1199Tasks">'+forms+'</div>'+policySummary+docSummary+'<div class="v1199FlightActions"><button type="button" class="v1199Action v1199DossierBtn" data-dossier-fid="'+esc(x.flightId)+'" data-dossier-date="'+esc(date)+'">'+dossierText+'</button>'+closeBtn+'</div></article>';
 }
-async function personalGroups(date,fid=''){
+async function personalGroups(date,fid='',online=false){
  await root.sagsAirlineFormPolicy?.ready();const owner=me(),man=await readManifest(date),manifestItems=Object.values(man?.items||{}).filter(x=>x&&x.active!==false),
  // CBTT FINAL is not in operational use. Hide it from personal workflows while
  // preserving the roster source and historic data for FSAGS 54/94 derivation.
  all=manifestItems.filter(x=>norm(x.user||x.targetUser)===owner&&(!fid||S(x.flightId)===S(fid))),
  dd=dedupeItems(date,all),displayItems=dd.items.filter(x=>!(U(x.roleKey)==='CBTT'&&canonicalForm(x)==='FINAL')),
- states=await Promise.all(displayItems.map(x=>readState(x.assignmentId)));
+ local=man.fromDeviceCache&&!online&&!fid,states=await Promise.all(displayItems.map(x=>local?(queueStatusCache.get(owner+'|'+S(x.assignmentId))?.promise?.catch(()=>x)||x):readState(x.assignmentId)));
  if(me()!==owner)throw new Error('Đã đổi tài khoản; mở lại My Flight.');
  const groups=groupTasks(displayItems.map((item,i)=>({item,st:states[i]})).filter(x=>itemCompleted(x.item,x.st)||root.sagsAirlineFormPolicy?.allowed(x.item,x.item.formGroup)!==false));
  for(const g of groups){const fid0=S(g?.primary?.flightId);g.flightAssignments=manifestItems.filter(x=>{if(U(x.roleKey)==='CBTT'&&canonicalForm(x)==='FINAL')return false;if(fid0&&S(x.flightId)===fid0)return true;return g.key.includes('|')&&flightKey(x)===g.key&&(!S(x.acReg)||!S(g.primary.acReg)||U(x.acReg)===U(g.primary.acReg))})}
- await attachDossierDocs(date,groups);return {dd,groups};
+ if(!local)await attachDossierDocs(date,groups);return {dd,groups};
 }
 function bindDossierTasks(host){
  host.querySelectorAll('.v1199TaskBtn').forEach(btn=>btn.onclick=()=>openTask(btn.dataset.taskAid,btn.dataset.taskFid,btn.dataset.taskCompleted==='1',btn.dataset.taskDate,true,btn));
@@ -517,14 +517,14 @@ root.sagsPersonalFlightTasks={async renderInto(host,date,fid){
  host.innerHTML=groups.length?groups.map(g=>'<div class="v1199OwnerNote">'+esc(owner)+' · '+esc(flightLabel(g.primary))+'</div><div class="v1199DossierOverview"><div class="v1199DossierOverviewTitle">BIỂU MẪU CÁC ĐƠN VỊ TRÊN CHUYẾN</div><div class="v1199Tasks">'+flightOverviewHtml(g)+'</div></div><div class="v1199OwnerNote">THAO TÁC BIỂU MẪU CỦA TÔI</div><div class="v1199Tasks">'+taskPills(g,date)+'</div>').join(''):'<p>Không có nhiệm vụ roster được phân cho bạn trên chuyến này. Bạn vẫn có thể xem các tài liệu đã gửi theo quyền truy cập chuyến.</p>';bindDossierTasks(host);
 }};
 const personalQueueMarkup=new WeakMap;
-async function renderPersonal(date=opDate(),reuseRecent=false){
+async function renderPersonal(date=opDate(),reuseRecent=false,online=false){
   if(!me())return;date=syncQueueDate(queueDate(date));const token=++renderToken;installStyle();setHeader(date);const host=document.getElementById('fwcList');if(!host)return;const hadQueue=host.classList.contains('v1199Queue');host.classList.add('v1199Queue');if(!hadQueue&&!host.children.length)host.innerHTML='<div class="v1199Empty">Đang tải công việc được phân…</div>';
   try{
     // Switching queue tabs reuses the immediately preceding authorized snapshot.
     // Actions / refresh still call renderPersonal(date) and force fresh reads.
     const owner=me(),cached=lastQueueSnapshot;
     const useCache=reuseRecent===true&&cached&&cached.owner===owner&&cached.date===date&&Date.now()-cached.at<1500;
-    const result=useCache?cached.result:await personalGroups(date);
+    const result=useCache?cached.result:await personalGroups(date,'',online);
     if(token!==renderToken||me()!==owner)return;
     const {dd,groups}=result;
     if(!useCache)lastQueueSnapshot={owner,date,at:Date.now(),result};
@@ -541,7 +541,7 @@ async function renderPersonal(date=opDate(),reuseRecent=false){
     setHeader(date);
   }catch(e){if(token===renderToken){const next='<div class="v1199Empty">Không tải được công việc DAILY ROSTER: '+esc(e?.message||e)+'</div>';if(host.innerHTML!==next)host.innerHTML=next}}
 }
-async function reopenPushback(item,date){const aid=S(item?.assignmentId),fid=S(item?.flightId);if(!aid)throw new Error('Thiếu assignmentId.');if(typeof root.SAGSRosterOpenGuard?.requireRadio!=='function')throw new Error('Bộ kiểm tra ký nhận bộ đàm chưa sẵn sàng. Hãy tải lại ứng dụng.');await root.SAGSRosterOpenGuard.requireRadio();if(!confirm(`MỞ LẠI CHỈNH SỬA PUSHBACK\n\n${flightLabel(item)} · ${formLabel(item)}\n\nChuyến sẽ chuyển ngay về CHƯA HOÀN THÀNH trong lúc chỉnh sửa. Giờ PUSHBACK cũ vẫn được giữ trong biểu mẫu để sửa.`))return false;const t=Date.now(),u=me(),patch={};patch[`roster_sessions/${safe(aid)}/pushbackEditReopened`]=true;patch[`roster_sessions/${safe(aid)}/pushbackEditReopenedAtMs`]=t;patch[`roster_sessions/${safe(aid)}/completedPushback`]=null;patch[`roster_sessions/${safe(aid)}/claimStatus`]='CLAIMED';patch[`roster_sessions/${safe(aid)}/workPartStatus`]='IN_PROGRESS';patch[`roster_sessions/${safe(aid)}/taskStatusV333`]='IN_PROGRESS';patch[`roster_sessions/${safe(aid)}/completedAtMs`]=null;patch[`roster_sessions/${safe(aid)}/completedBy`]=null;patch[`roster_sessions/${safe(aid)}/updatedAtMs`]=t;if(fid){patch[`flight_records/${safe(date)}/${safe(fid)}/taskClaims/${safe(u)}/${safe(aid)}/status`]='CLAIMED';patch[`flight_records/${safe(date)}/${safe(fid)}/taskClaims/${safe(u)}/${safe(aid)}/taskStatus`]='IN_PROGRESS';patch[`flight_records/${safe(date)}/${safe(fid)}/taskClaims/${safe(u)}/${safe(aid)}/reopenedAtMs`]=t}await db('').update(patch);setTimeout(()=>renderPersonal(date),60);await root.v324ReceiveOrOpen?.(fid,aid,date);return true}
+async function reopenPushback(item,date){const aid=S(item?.assignmentId),fid=S(item?.flightId);if(!aid)throw new Error('Thiếu assignmentId.');if(typeof root.SAGSRosterOpenGuard?.requireRadio!=='function')throw new Error('Bộ kiểm tra ký nhận bộ đàm chưa sẵn sàng. Hãy tải lại ứng dụng.');await root.SAGSRosterOpenGuard.requireRadio();if(!confirm(`MỞ LẠI CHỈNH SỬA PUSHBACK\n\n${flightLabel(item)} · ${formLabel(item)}\n\nChuyến sẽ chuyển ngay về CHƯA HOÀN THÀNH trong lúc chỉnh sửa. Giờ PUSHBACK cũ vẫn được giữ trong biểu mẫu để sửa.`))return false;const t=Date.now(),u=me(),patch={};patch[`roster_sessions/${safe(aid)}/pushbackEditReopened`]=true;patch[`roster_sessions/${safe(aid)}/pushbackEditReopenedAtMs`]=t;patch[`roster_sessions/${safe(aid)}/completedPushback`]=null;patch[`roster_sessions/${safe(aid)}/claimStatus`]='CLAIMED';patch[`roster_sessions/${safe(aid)}/workPartStatus`]='IN_PROGRESS';patch[`roster_sessions/${safe(aid)}/taskStatusV333`]='IN_PROGRESS';patch[`roster_sessions/${safe(aid)}/completedAtMs`]=null;patch[`roster_sessions/${safe(aid)}/completedBy`]=null;patch[`roster_sessions/${safe(aid)}/updatedAtMs`]=t;if(fid){patch[`flight_records/${safe(date)}/${safe(fid)}/taskClaims/${safe(u)}/${safe(aid)}/status`]='CLAIMED';patch[`flight_records/${safe(date)}/${safe(fid)}/taskClaims/${safe(u)}/${safe(aid)}/taskStatus`]='IN_PROGRESS';patch[`flight_records/${safe(date)}/${safe(fid)}/taskClaims/${safe(u)}/${safe(aid)}/reopenedAtMs`]=t}await db('').update(patch);setTimeout(()=>renderPersonal(date,false,true),60);await root.v324ReceiveOrOpen?.(fid,aid,date);return true}
 const openingTasks=new Set();
 async function openTask(aid,fid,completed,cardDate='',exact=false,button=null){
   const date=syncQueueDate(queueDate(cardDate)),key=date+'|'+S(aid||fid);

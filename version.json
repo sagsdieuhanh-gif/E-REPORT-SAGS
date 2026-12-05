@@ -1,13 +1,13 @@
 {
-  "version": "V1.27",
-  "displayVersion": "V1.27",
-  "label": "V1.27 - TÁCH BIỂU MẪU CHÍNH VÀ BBBT",
-  "build": "V1.27-20261205-FLIGHT-FORM-BBBT-TABS-01",
+  "version": "V1.28",
+  "displayVersion": "V1.28",
+  "label": "V1.28 - TẢI PHÂN CHUYẾN THỦ CÔNG / BBBT",
+  "build": "V1.28-20261205-MANUAL-ROSTER-BBBT-PERSON-01",
   "releasedAt": "2026-12-05",
-  "type": "flight-form-bbbt-tabs",
+  "type": "manual-roster-bbbt-person",
   "base": "Giữ nguyên toàn bộ dữ liệu và chức năng đã ổn định từ E-REPORT-SAGS V2.2; chỉ đặt lại dãy số phiên bản hiển thị",
   "updatePolicy": "required",
-  "notes": "Tách BBBT khỏi cuộn biểu mẫu Ramp 42.3/42.1/55.1 và TVJ. Hai tab dùng showFormGroup hiện hành; tab BBBT mở nhập nhanh từ dock và xuất BBBT qua quyền hiện có. Giữ nguyên biểu mẫu và dữ liệu.",
-  "message": "V1.27: BIỂU MẪU / BBBT là hai tab của chuyến, nhập nhanh BBBT trong tab riêng.",
-  "previousBuild": "V1.26-20261205-BBBT-TWO-TABS-01"
+  "notes": "Sửa CSS và thao tác thêm người BBBT. MY FLIGHT bỏ listener roster liên tục, lấy snapshot khi mở lần đầu hoặc bấm tải lại, dùng cache khi xem lại. Đọc dữ liệu bàn giao độc lập song song. Giữ xác nhận claim, quyền và đồng bộ draft an toàn; chưa phải chế độ offline tuyệt đối.",
+  "message": "V1.28: tải phân chuyến thủ công, sửa thêm người BBBT và tối ưu nhận chuyến.",
+  "previousBuild": "V1.27-20261205-FLIGHT-FORM-BBBT-TABS-01"
 }

@@ -11,7 +11,7 @@ assert.doesNotMatch(myFlight,/\[0,120,500,1400\]\.forEach\(ms=>setTimeout\(asser
 assert.match(roster,/Date\.now\(\)-cached\.at<1500/,'snapshot reuse short enough not to hide real updates');
 assert.match(roster,/cached\.owner===owner&&cached\.date===date/,'queue snapshot must be account and date isolated');
 assert.match(roster,/root\.v1199QueueTab=function\(tab\)\{[^}]*renderPersonal\(queueDate\(currentQueueDate\),true\)/,'tab click reuses the recent snapshot');
-assert.match(roster,/const result=useCache\?cached\.result:await personalGroups\(date\)/,'real actions must still fetch data');
+assert.match(roster,/const result=useCache\?cached\.result:await personalGroups\(date,'',online\)/,'real actions must still fetch data');
 const events=new Map(),cloud=new Map();let writes=0;
 const fake={__sagsGetSession:()=>({role:'DH',profile:{username:'TESTUSER',fullName:'User'}}),currentFlightSessionMeta:()=>({id:'F1',rosterAssignmentId:'A1',name:'Flight 1',initialGroup:'fsags'}),firebase:{auth:()=>({currentUser:{uid:'testUID'}}),database:{ServerValue:{TIMESTAMP:{'.sv':'timestamp'}}}},sagsV470Ref:p=>({set:async data=>{cloud.set(p,data)}}),addEventListener(){},readFlightSessionEnvelope:()=>null};
 const listeners={};

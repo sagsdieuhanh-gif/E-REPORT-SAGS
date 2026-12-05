@@ -1,4 +1,4 @@
-/* E-REPORT SAGS V4.7.8: one server-filtered mailbox subscription per user and selected day.
+/* Manual roster snapshots per user and selected day; no live subscription.
  * Form envelopes are NEVER included in this list or its on-device cache.
  * Admin continues using the original daily roster / flight hub view.
  */
@@ -21,56 +21,28 @@ function compact(raw,u,d){const out={};for(const [id,v] of Object.entries(raw||{
   x.assignmentId=S(x.assignmentId||id);x.targetUser=u;x.user=u;
   if(x.assignmentId&&x.flightId)out[id]=x;
 }return out}
-let live={user:'',date:'',ref:null,handler:null,items:{},loaded:false,local:false,promise:null,resolve:null,reject:null};
-let repaint=0;
+let live={user:'',date:'',items:{},loaded:false,local:false,promise:null};
 function visible(){const m=document.getElementById('fwcModal');return !!m?.classList.contains('show')&&!!document.getElementById('fwcList')}
-function repaintSoon(){if(role()==='AD'||!visible())return;clearTimeout(repaint);repaint=setTimeout(()=>{if(visible())root.__SAGS_DAILY_ROSTER_FINAL_V1199?.renderPersonal?.(date())},420)}
-function teardown(){if(live.ref&&live.handler)try{live.ref.off('value',live.handler)}catch(_){};clearTimeout(repaint);live={user:'',date:'',ref:null,handler:null,items:{},loaded:false,local:false,promise:null,resolve:null,reject:null}}
+function teardown(){live={user:'',date:'',items:{},loaded:false,local:false,promise:null}}
 function localRead(user,d){try{const o=JSON.parse(localStorage.getItem(cacheKey(user,d))||'null');if(o?.user===user&&o.date===d&&o.items&&typeof o.items==='object')return compact(o.items,user,d)}catch(_){}return null}
-function persistLocal(){try{localStorage.setItem(cacheKey(live.user,live.date),JSON.stringify({user:live.user,date:live.date,atMs:Date.now(),items:live.items}))}catch(_) {}}
-function waitMailbox(pending,owner,d){
-  return Promise.race([pending,new Promise((resolve,reject)=>setTimeout(()=>{
-    if(live.user!==owner||live.date!==d)return reject(new Error('Đã đổi tài khoản hoặc ngày, hãy mở lại MY FLIGHT.'));
-    if(live.local)return resolve(live.items);
-    reject(new Error('Chưa tải được phân công cá nhân; kiểm tra mạng rồi thử lại.'));
-  },4000))]);
+async function ensureMailbox(d,force=false){
+ d=S(d)||dateNow();const u=me();if(!u||role()==='AD')throw Error('Chưa xác định được tài khoản nhận phân công.');
+ if(live.user!==u||live.date!==d){teardown();live.user=u;live.date=d;const cached=localRead(u,d);if(cached){live.items=cached;live.local=true}}
+ if(!force&&(live.loaded||live.local)||root.navigator?.onLine===false){if(live.loaded||live.local){live.local=true;return live.items}throw Error('Chưa có phân công đã lưu. Kết nối mạng và bấm TẢI PHÂN CHUYẾN.')}
+ if(live.promise)return live.promise;
+ const scope=live;
+ const read=(async()=>{let timer;try{
+ const ref=root.sagsV470Ref(`roster_mail/${safe(u)}/items`).orderByChild('opDate').equalTo(d);
+ const snap=await Promise.race([ref.once('value'),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Tải phân chuyến quá thời gian.')),12000)})]);
+ if(scope!==live||me()!==u)throw Error('Đã đổi tài khoản hoặc ngày.');
+ const items=compact(snap?.val?.()||{},u,d);scope.items=items;scope.loaded=true;scope.local=false;
+ try{localStorage.setItem(cacheKey(u,d),JSON.stringify({user:u,date:d,atMs:Date.now(),items}))}catch(_){}
+ root.sagsV477InvalidateQueueStatus?.();return items;
+ }catch(e){if(scope===live&&me()===u&&(scope.loaded||scope.local)){scope.local=true;return scope.items}throw e}finally{clearTimeout(timer)}})();
+ scope.promise=read;try{return await read}finally{if(scope.promise===read)scope.promise=null}
 }
-async function ensureMailbox(d){
-  d=S(d)||dateNow();const u=me();if(!u||role()==='AD')throw new Error('Chưa xác định được tài khoản nhận phân công.');
-  if(live.user!==u||live.date!==d){teardown();live.user=u;live.date=d;const cached=localRead(u,d);if(cached){live.items=cached;live.local=true}}
-  // Offline browsing only: never start a Firebase request or wait for its timeout.
-  if(root.navigator?.onLine===false){
-    if(live.loaded||live.local)return live.items;
-    throw new Error('Chưa có phân công đã lưu trên máy. Kết nối mạng để tải dữ liệu đầu ca.');
-  }
-  if(live.loaded)return live.items;
-  if(live.promise)return waitMailbox(live.promise,u,d);
-  if(typeof root.sagsV470Ref!=='function'){
-    if(live.local)return live.items;
-    throw new Error('Chưa kết nối Firebase. Không tải roster cả ngày để thay thế.');
-  }
-  const owner=u,day=d;live.promise=new Promise((resolve,reject)=>{live.resolve=resolve;live.reject=reject});const pending=live.promise;
-  try{
-    const ref=root.sagsV470Ref(`roster_mail/${safe(owner)}/items`).orderByChild('opDate').equalTo(day);
-    live.ref=ref;const handler=snap=>{
-      if(live.user!==owner||live.date!==day)return;
-      const next=compact(snap?.val?.()||{},owner,day),changed=JSON.stringify(next)!==JSON.stringify(live.items);
-      const firstSnapshot=!live.loaded;
-      live.items=next;live.loaded=true;live.local=false;if(changed||firstSnapshot)persistLocal();
-      if(live.resolve){live.resolve(next);live.resolve=null;live.reject=null;live.promise=null}
-      if(changed){root.sagsV477InvalidateQueueStatus?.();repaintSoon();try{root.dispatchEvent(new CustomEvent('sags:personal-roster-updated',{detail:{opDate:day,user:owner}}))}catch(_){}}
-    };
-    live.handler=handler;ref.on('value',handler,e=>{
-      if(live.user!==owner||live.date!==day)return;
-      if(live.reject&&!live.local)live.reject(e||new Error('Không đọc được hộp phân công.'));
-      else if(live.resolve)live.resolve(live.items);
-      live.promise=null;live.resolve=null;live.reject=null;
-    });
-  }catch(e){live.promise=null;live.resolve=null;live.reject=null;if(live.local)return live.items;throw e}
-  return waitMailbox(pending,owner,day);
-}
-root.sagsV478ManifestForWorker=async function(opDate){
-  const d=S(opDate)||dateNow(),u=me(),all=await ensureMailbox(d),items={};
+root.sagsV478ManifestForWorker=async function(opDate,force=false){
+  const d=S(opDate)||dateNow(),u=me(),all=await ensureMailbox(d,force),items={};
   for(const [id,item] of Object.entries(all)){
     if(S(item.opDate)!==d||item.active===false||item.duplicateInactive===true)continue;
     items[id]={...item,user:u,targetUser:u};
@@ -79,13 +51,7 @@ root.sagsV478ManifestForWorker=async function(opDate){
 };
 root.sagsV477ManifestForWorker=root.sagsV478ManifestForWorker;
 root.sagsV478MailboxStats=()=>({user:live.user,date:live.date,loaded:live.loaded,local:live.local,items:Object.keys(live.items).length,query:'opDate == selected day'});
-root.sagsV478GetAssignmentFast=function(aid,opDate){
-  const d=S(opDate)||dateNow(),u=me(),id=S(aid);
-  if(root.navigator?.onLine===false||!id||!u||live.user!==u||live.date!==d||!live.loaded||live.local)return null;
-  const item=live.items[id];
-  if(!item||item.active===false||item.duplicateInactive===true||norm(item.targetUser||item.user)!==u||S(item.opDate)!==d)return null;
-  return {...item,user:u,targetUser:u};
-};
+root.sagsV478GetAssignmentFast=()=>null;
 function ensureHomeButton(modal){
   if(!modal)return;
   const head=modal.querySelector('.fwcHead');if(!head)return;
@@ -165,7 +131,7 @@ function installFlightListObserver(){
 function drawShell(d){
   const modal=ensureModal();modal.hidden=false;modal.style.removeProperty('display');modal.classList.add('show');root.sagsOverlayLayout?.refresh();
   const host=document.getElementById('fwcBody');if(!host)return false;installFlightListObserver();
-  host.innerHTML='<div class="fwcTools"><input id="fwcDate" type="date"><input id="sagsFlightSearch" type="search" placeholder="Tìm chuyến" aria-label="Tìm số hiệu chuyến bay" autocomplete="off"><button class="fwcBtn" id="v477Refresh" type="button" aria-label="Làm mới danh sách" title="Làm mới">↻</button></div><div class="fwcStatus" id="fwcStatus" role="status">Đang tải công việc…</div><div id="fwcList" class="v1199Queue"></div>';
+  host.innerHTML='<div class="fwcTools"><input id="fwcDate" type="date"><input id="sagsFlightSearch" type="search" placeholder="Tìm chuyến" aria-label="Tìm số hiệu chuyến bay" autocomplete="off"><button class="fwcBtn" id="v477Refresh" type="button" aria-label="Tải phân chuyến" title="Tải phân chuyến">↻</button></div><div class="fwcStatus" id="fwcStatus" role="status">Đang tải công việc…</div><div id="fwcList" class="v1199Queue"></div>';
   const inp=document.getElementById('fwcDate');inp.value=d;inp.onchange=()=>root.flightWorkspaceOpenList?.(inp.value);
   document.getElementById('v477Refresh').onclick=()=>root.flightWorkspaceRefresh?.();
   try{sessionStorage.setItem('sagsV36FwcDate',d)}catch(_){}
@@ -244,7 +210,7 @@ function canonicalizeRoleView(d){
   const tools=host.querySelector('.fwcTools');
   if(tools){
     if(tools.dataset.v478Canonical!=='1'){
-      tools.innerHTML='<input id="fwcDate" type="date"><input id="sagsFlightSearch" type="search" placeholder="Tìm chuyến" aria-label="Tìm số hiệu chuyến bay" autocomplete="off"><button class="fwcBtn" id="v477Refresh" type="button" aria-label="Làm mới danh sách" title="Làm mới">↻</button>';
+      tools.innerHTML='<input id="fwcDate" type="date"><input id="sagsFlightSearch" type="search" placeholder="Tìm chuyến" aria-label="Tìm số hiệu chuyến bay" autocomplete="off"><button class="fwcBtn" id="v477Refresh" type="button" aria-label="Tải phân chuyến" title="Tải phân chuyến">↻</button>';
       tools.dataset.v478Canonical='1';
     }
     const inp=tools.querySelector('#fwcDate');if(inp){inp.value=existingDate;inp.onchange=()=>root.flightWorkspaceOpenList?.(inp.value)}
@@ -282,20 +248,20 @@ function canonicalizeRoleView(d){
 }
 function scheduleCanonicalRoleView(d){[0,120,450,900,1900].forEach(ms=>setTimeout(()=>{if(visible())canonicalizeRoleView(d)},ms))}
 const baseOpen=root.flightWorkspaceOpenList,baseRefresh=root.flightWorkspaceRefresh;
-async function openLite(requestedDate){
+async function openLite(requestedDate,force=false){
   const d=S(requestedDate)||dateNow();
   if(role()==='AD'||isCargoRole()){
     const result=await baseOpen?.call(root,d);scheduleCanonicalRoleView(d);return result;
   }
   if(!drawShell(d))return false;
   try{
-    const man=await root.sagsV478ManifestForWorker(d);
+    const man=await root.sagsV478ManifestForWorker(d,force);
     const status=document.getElementById('fwcStatus');
-    if(status)status.textContent=man.fromDeviceCache?'Ngoại tuyến · đang dùng danh sách đã lưu trên máy.':'Công việc được phân theo Daily Roster';
+    if(status)status.textContent=man.fromDeviceCache?'Danh sách đã lưu trên máy · bấm ↻ để tải phân chuyến mới.':'Đã tải phân chuyến · có thể xem lại offline.';
     let renderer=root.__SAGS_DAILY_ROSTER_FINAL_V1199?.renderPersonal;
     for(let i=0;typeof renderer!=='function'&&i<20;i++){await new Promise(r=>setTimeout(r,50));renderer=root.__SAGS_DAILY_ROSTER_FINAL_V1199?.renderPersonal}
     if(typeof renderer!=='function')throw new Error('MY FLIGHT renderer mới chưa sẵn sàng; không dùng giao diện legacy.');
-    await renderer(d);return true;
+    await renderer(d,false,!man.fromDeviceCache);return true;
   }catch(e){console.warn('My Flight read failed',e);const el=document.getElementById('fwcStatus');if(el)el.textContent='Không tải được dữ liệu. Kiểm tra kết nối và bấm Làm mới để thử lại.';return false}
 }
 openLite.__v477MailboxLite=true;
@@ -303,11 +269,10 @@ async function refreshLite(){
   if(role()==='AD'||isCargoRole()){
     const d=date(),result=await baseRefresh?.call(root);scheduleCanonicalRoleView(d);return result;
   }
-  if(live.loaded&&live.ref){root.sagsV477InvalidateQueueStatus?.();return openLite(date());}
-  root.sagsV477InvalidateQueueStatus?.();if(live.ref){try{const snap=await live.ref.once('value');if(live.handler)live.handler(snap)}catch(_){}}return openLite(date());
+  return openLite(date(),true);
 }
 refreshLite.__v477MailboxLite=true;
-function renderCanonicalIfVisible(){if(!visible())return;if(role()==='AD'||isCargoRole()){canonicalizeRoleView(date());return}const renderer=root.__SAGS_DAILY_ROSTER_FINAL_V1199?.renderPersonal;if(typeof renderer==='function')Promise.resolve(renderer(date())).catch(e=>console.warn('Canonical MY FLIGHT render',e?.message||e))}
+function renderCanonicalIfVisible(){if(visible()&&(role()==='AD'||isCargoRole()))canonicalizeRoleView(date())}
 function install(){installFlightListObserver();if(root.flightWorkspaceOpenList!==openLite)root.flightWorkspaceOpenList=openLite;if(root.flightWorkspaceRefresh!==refreshLite)root.flightWorkspaceRefresh=refreshLite;const b=document.getElementById('roleBtnRosterFlights');if(b){b.textContent='MY FLIGHT';b.onclick=()=>openLite(dateNow())}}
 function assertCanonical(){if(live.user&&(me()!==live.user||role()==='AD'||isCargoRole()))teardown();install();renderCanonicalIfVisible()}
 let canonicalCheckTimer=0;
