@@ -1,7 +1,7 @@
 {
   "schema": 2,
-  "version": "V1.18",
-  "build": "V1.18-20261204-RADIO-DEVICE-TRACE-01",
+  "version": "V1.19",
+  "build": "V1.19-20261205-3U-TOPRIGHT-UNIFIED-UI-01",
   "strategy": "V2.4.8 · strict worker roster mailbox completeness and publish verification",
   "mutableMetadata": [
     "./forms/forms.registry.json",
@@ -904,6 +904,10 @@
     "./version.json": {
       "sha256": "5270c318287fecfb3d16272ecdf5c01f36d6415edf14fea75b5830fe2946152c",
       "bytes": 903
+    },
+    "./app/styles/ops-ui-consistency.v119.css": {
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "bytes": 0
     }
   },
   "mutableAssets": [
