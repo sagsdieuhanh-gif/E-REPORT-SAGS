@@ -95,9 +95,18 @@
   // A failed local read returns {}. Never let it erase a valid recovery copy.
   function validateEnvelopeForMirror(envelope,previous){
     if(!envelope||typeof envelope.state!=='object'||!envelope.state||Array.isArray(envelope.state))throw new Error('Bản lưu cục bộ không hợp lệ; giữ nguyên bản sao IndexedDB.');
-    const revision=x=>Number(x?.v22LocalRevision||x?.v22LocalSavedAtMs||0);
+    const revision=x=>{
+      const value=x?.v22LocalRevision??x?.v22LocalSavedAtMs;
+      if(value===undefined||value===null||value===0)return 0;
+      if(!Number.isSafeInteger(value)||value<0)throw new Error('Revision bản lưu không hợp lệ; giữ nguyên bản sao IndexedDB.');
+      return value;
+    };
     const incoming=revision(envelope),existing=revision(previous);
-    if(existing>0&&incoming>0&&incoming<existing)throw new Error('Bản lưu cục bộ cũ hơn IndexedDB; giữ nguyên bản sao mới hơn.');
+    // Legacy unversioned envelopes remain readable and may be mirrored until
+    // a verified versioned copy exists. Never downgrade that copy.
+    if(existing>0&&incoming===0)throw new Error('Bản lưu cục bộ thiếu revision; giữ nguyên bản sao IndexedDB.');
+    if(existing>0&&incoming<existing)throw new Error('Bản lưu cục bộ cũ hơn IndexedDB; giữ nguyên bản sao mới hơn.');
+    if(previous&&existing===0&&incoming===0&&Object.keys(previous.state||{}).length>0&&!Object.keys(envelope.state).length)throw new Error('Bản lưu không revision bị rỗng; giữ nguyên bản sao IndexedDB.');
   }
   async function putEnvelope(sessionId,envelope,scope=accountScope()){
     sessionId=S(sessionId);if(!sessionId)throw new Error('Thiếu sessionId.');
