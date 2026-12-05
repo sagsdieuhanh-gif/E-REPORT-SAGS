@@ -1,0 +1,17 @@
+'use strict';
+const fs=require('fs'),assert=require('assert/strict');
+const src=fs.readFileSync('app/core/phases/core-tools.js','utf8'),html=fs.readFileSync('index.html','utf8');
+const a=src.indexOf('function ensureButton(){const page=document.getElementById("page4")'),b=src.indexOf('function injectUserGuide()',a);
+assert(a>0&&b>a);
+let bar=null,allowed=true,session={id:'A'},mounted=0;
+const page={parentNode:{},previousElementSibling:null,classList:{contains:()=>false},style:{display:'block'},before(el){bar=el;this.previousElementSibling=el;mounted++}};
+const document={getElementById:id=>id==='page4'?page:id==='bbbtViewTabs'?bar:null,createElement:()=>({setAttribute(){},lastElementChild:{},hidden:false})};
+const make=Function('document','canUse','currentFlightSessionMeta','open',src.slice(a,b)+';return ensureButton');
+const ensure=make(document,()=>allowed,()=>session,()=>{});
+assert(ensure());assert.equal(bar.hidden,false);assert.equal(mounted,1);
+ensure();assert.equal(mounted,1,'no duplicated tabs');
+page.previousElementSibling=null;ensure();assert.equal(mounted,2,'tabs follow BBBT when reordered');
+allowed=false;ensure();assert.equal(bar.hidden,true);allowed=true;session=null;ensure();assert.equal(bar.hidden,true);
+session={id:'B'};page.style.display='none';ensure();assert.equal(bar.hidden,true);page.style.display='block';ensure();assert.equal(bar.hidden,false);
+assert(src.includes('data-bq-save>BIỂU MẪU'));assert(src.includes('if(!sameBbbtContext())'));assert(src.includes('persist()===false'));assert(html.includes('#bbbtViewTabs[hidden]'));assert.equal(src,fs.readFileSync('app/generated/core-tools.js','utf8'));
+console.log('BBBT tabs mount, relocate, preserve permission and use existing save path PASS');
