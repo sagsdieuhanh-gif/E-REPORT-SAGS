@@ -1,7 +1,7 @@
 {
   "schema": 2,
-  "version": "V1.26",
-  "build": "V1.26-20261205-BBBT-TWO-TABS-01",
+  "version": "V1.27",
+  "build": "V1.27-20261205-FLIGHT-FORM-BBBT-TABS-01",
   "strategy": "V2.4.8 · strict worker roster mailbox completeness and publish verification",
   "mutableMetadata": [
     "./forms/forms.registry.json",
@@ -142,12 +142,12 @@
       "bytes": 59876
     },
     "./app/generated/core-shared.js": {
-      "sha256": "17174b2a703708c9d842d62aff4cfcc57de4f8f22a4d202ad36bb9343acd5e60",
-      "bytes": 132730
+      "sha256": "c71f231432401d3c544f7ad64f5abe22b167d288330fb4d5f847437dfe730f85",
+      "bytes": 132938
     },
     "./app/generated/core-tools.js": {
-      "sha256": "90247dcdade821e3b440097961e1ddc11d44bc848aa31b6361212fa5e7b9e6a2",
-      "bytes": 123630
+      "sha256": "cb522b8b535d933b6dba9cda6b9d12195391b70c96a4b73cf42540e18ed3c343",
+      "bytes": 123676
     },
     "./app/generated/runtime-1.js": {
       "sha256": "519af0fce4da338c23c8000ba49c3260d9491d433b4be5c2b03a3fecb48e59d2",
@@ -850,8 +850,8 @@
       "bytes": 284127
     },
     "./index.html": {
-      "sha256": "07786875849b1614cbcdabe5a7acb8c576fec9ca08f966c62b84a5de761cfaa2",
-      "bytes": 154513
+      "sha256": "c9c799c1856d081cb503a2e64c20a07b990a2aca6cfd80bec756c0ec7e34b059",
+      "bytes": 155834
     },
     "./manifest.webmanifest": {
       "sha256": "37bed2c9d467c863170a40049ca253d38862ef43a67b4d3d6a939d93302ba721",
@@ -902,16 +902,16 @@
       "bytes": 8901
     },
     "./service-worker.js": {
-      "sha256": "546105275f54d3773dba86759615a2ca46fcf0c038b462d9f626bf69a9e46072",
-      "bytes": 22876
+      "sha256": "58fd1292cedf15e40eed76dfbf91709608638a5a74daac2f9d19ba67a99a85b2",
+      "bytes": 22900
     },
     "./storage-recovery.html": {
       "sha256": "08817204a946fbdfa404e8c083dd0c2016e935fb8fe56ff8ef99f405978d3df6",
       "bytes": 26106
     },
     "./version.json": {
-      "sha256": "49c2aad57f6227acda63e63de6bcdfad113e0e77b96f091b5b798615b0d805f8",
-      "bytes": 779
+      "sha256": "29b4ab63ad244219cd938d5179767298136a749055701300cf608d152f51cb8b",
+      "bytes": 830
     }
   },
   "mutableAssets": [
