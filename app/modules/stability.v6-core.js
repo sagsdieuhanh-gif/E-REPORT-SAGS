@@ -124,18 +124,34 @@
     statusRefreshTimer=setTimeout(()=>{statusRefreshTimer=0;status();},350);
   }
   function networkStatus(){
-    const badge=$('sagsV61DraftStatus');if(!badge||document.hidden)return;
-    const profile=root.__sagsGetSession?.()?.profile||root.currentUserProfile||{};
-    badge.hidden=!profile.username;if(badge.hidden)return;
+    const badge=$('sagsV61DraftStatus');if(!badge||document.hidden||badge.hidden)return;
     const cloud=root.sagsDraftV2Status?.()||{},mail=root.sagsV478MailboxStats?.()||{};
     const mode=storageError||root.sagsV622StorageBlocked?'error':navigator.onLine===false?'offline':cloud.writing?'sync':assetJob||shiftBusy||mail.busy||cloud.reading||root.sagsFirebaseReadCoalescer?.active?.()?'online':'local';
     const labels={error:'LỖI LƯU',offline:'MẤT MẠNG',sync:'ĐỒNG BỘ',online:'ONLINE',local:'LOCAL'};
-    if(badge.dataset.level!==mode)badge.dataset.level=mode;
-    if(badge.textContent!==labels[mode])badge.textContent=labels[mode];
-    badge.title='Bấm xem trạng thái dữ liệu. LOCAL: không có lượt tải/đồng bộ đang được theo dõi; không có nghĩa Firebase đã ngắt kết nối.';
+    if(badge.dataset.network!==mode)badge.dataset.network=mode;
+    if(badge.dataset.networkLabel!==labels[mode])badge.dataset.networkLabel=labels[mode];
   }
   root.sagsRefreshNetworkBadge=networkStatus;
-  function status(){networkStatus()}
+  function status(){
+    const badge=$('sagsV61DraftStatus');if(!badge||document.hidden)return;
+    const set=(key,value)=>{if(badge[key]!==value)badge[key]=value};
+    const level=value=>{if(badge.dataset.level!==value)badge.dataset.level=value};
+    let logged=false;try{logged=!!currentUserProfile?.username;}catch(_){}
+    set('hidden',!logged);if(!logged)return;
+    if(storageError||root.sagsV622StorageBlocked){set('textContent','⚠ Không lưu được nháp');level('error');networkStatus();return;}
+    const manual=!!currentManual(),quick=!!currentQuick();
+    const focus=document.activeElement;
+    const quickTimeTyping=!!focus?.matches?.('input,textarea')&&!!focus.closest?.('#quickTimeModal,#fs09QuickModal');
+    // The recovery record is verified on each input; scanning all localStorage
+    // during focused typing adds contention without improving durability.
+    // Once the editor closes, pending() runs again and prunes committed drafts.
+    const p=manual||quick||quickTimeTyping?[]:pending();
+    const cloud=root.sagsDraftV2Status?.()||{},cloudReady=cloud.cloudCapable===true,cloudVerified=cloud.cloudWrites>0&&cloud.lastCloudSyncAtMs>0&&!cloud.lastCloudError;
+    set('textContent',p.length||manual||quick||quickTimeTyping?'📝 Nháp đang lưu trên thiết bị':'✓ Nháp lưu trên thiết bị');
+    networkStatus();
+    level(p.length||manual||quick||quickTimeTyping?'pending':'local');
+    set('title',cloudVerified?'Bản nháp được lưu trên thiết bị. Firebase đã xác nhận một lần đồng bộ trước đó ('+new Date(cloud.lastCloudSyncAtMs).toLocaleTimeString('vi-VN')+'); dữ liệu mới có thể vẫn đang chờ.':cloudReady?'Nháp đang được bảo vệ trên thiết bị; Firebase đồng bộ sau khi ngừng nhập, khi kết nối lại hoặc khi bấm trạng thái nháp. Chưa xác nhận đã lưu trên máy chủ.':'Bản nháp đang được lưu trên thiết bị này. Chưa xác nhận lưu lên Firebase.');
+  }
   let assetJob=null,assetReady=null;
   function prepareAssets(group){
     group=Array.isArray(group)?[...new Set(group.map(v=>String(v||'').toLowerCase()))]:String(group||'').toLowerCase();const controller=navigator.serviceWorker?.controller,build=document.querySelector('meta[name="sags-release-build"]')?.content;
@@ -175,7 +191,7 @@
     const g=String(typeof activeFormGroup==='undefined'?'':activeFormGroup),cloud=root.sagsDraftV2Status?.()||{},mail=root.sagsV478MailboxStats?.()||{};
     const ready=assetReady?.ok&&assetReady.groups?.includes(g),p=pending();
     const date=v=>v?new Date(v).toLocaleString('vi-VN'):'Chưa ghi nhận';
-    const detail=['TRẠNG THÁI DỮ LIỆU', 'Chế độ: '+($('sagsV61DraftStatus')?.textContent||'—'),'Internet (trình duyệt): '+(navigator.onLine===false?'Mất mạng':'Có mạng; chưa xác nhận máy chủ'),'Phân công đã tải: '+(mail.loaded||mail.local?mail.items:'Chưa tải')+(mail.date?' · '+mail.date:''),'Tài nguyên lần kiểm tra gần nhất: '+(assetReady?.ok?assetReady.ready+'/'+assetReady.total+(ready?' · đúng nhóm hiện tại':' · nhóm '+assetReady.group):'Chưa xác nhận'),'Nháp chưa chốt trên máy: '+p.length,'Lỗi lưu cục bộ: '+(storageError||cloud.lastLocalBackupError?'Có':'Chưa phát hiện'),'Lần ghi nháp Firebase thành công: '+date(cloud.lastCloudSyncAtMs),'Lần đọc nháp Firebase: '+date(cloud.lastPullAtMs),cloud.lastCloudError?'Lỗi đồng bộ: '+cloud.lastCloudError:'','LOCAL chỉ phản ánh các tác vụ được theo dõi, không phải ngắt mạng hoàn toàn.'].filter(Boolean).join('\n');
+    const detail=['TRẠNG THÁI DỮ LIỆU', 'Chế độ: '+($('sagsV61DraftStatus')?.dataset.networkLabel||'—'),'Internet (trình duyệt): '+(navigator.onLine===false?'Mất mạng':'Có mạng; chưa xác nhận máy chủ'),'Phân công đã tải: '+(mail.loaded||mail.local?mail.items:'Chưa tải')+(mail.date?' · '+mail.date:''),'Tài nguyên lần kiểm tra gần nhất: '+(assetReady?.ok?assetReady.ready+'/'+assetReady.total+(ready?' · đúng nhóm hiện tại':' · nhóm '+assetReady.group):'Chưa xác nhận'),'Nháp chưa chốt trên máy: '+p.length,'Lỗi lưu cục bộ: '+(storageError||cloud.lastLocalBackupError?'Có':'Chưa phát hiện'),'Lần ghi nháp Firebase thành công: '+date(cloud.lastCloudSyncAtMs),'Lần đọc nháp Firebase: '+date(cloud.lastPullAtMs),cloud.lastCloudError?'Lỗi đồng bộ: '+cloud.lastCloudError:'','LOCAL chỉ phản ánh các tác vụ được theo dõi, không phải ngắt mạng hoàn toàn.'].filter(Boolean).join('\n');
     if(!confirm(detail+'\n\nOK = ĐỒNG BỘ NGAY · Hủy = đóng'))return;
     if(navigator.onLine===false)return alert('Đang mất mạng. Giữ nguyên dữ liệu trên máy.');
     root.sagsDraftV2SyncNow?.();if(g)void prepareAssets(g);networkStatus();
@@ -183,13 +199,13 @@
   function ensureUi(){
     if($('sagsV61DraftStatus'))return;
     const st=document.createElement('style');st.id='sagsV61Style';st.textContent=`
-      #sagsV61DraftStatus{position:fixed;right:max(6px,env(safe-area-inset-right));top:calc(70px + env(safe-area-inset-top));bottom:auto;z-index:14910;max-width:112px;min-height:32px;border:1px solid #9bc8e3;background:#dbeafe;color:#164e77;border-radius:7px;padding:3px 7px;font:800 11px/1.1 Arial;box-shadow:none;white-space:nowrap;text-align:center}body.v157-home #sagsV61DraftStatus{top:calc(70px + env(safe-area-inset-top))}#sagsV61DraftStatus[data-level="online"]{background:#dcfce7;color:#166534}#sagsV61DraftStatus[data-level="sync"]{background:#fff7e6;color:#92400e}#sagsV61DraftStatus[data-level="offline"]{background:#fee2e2;color:#991b1b}
-      #sagsV61DraftStatus[data-level="pending"]{border-color:#f6c865;background:#fff7e6;color:#92400e}
+      #sagsV61DraftStatus{position:fixed;right:max(6px,env(safe-area-inset-right));top:calc(70px + env(safe-area-inset-top));bottom:auto;z-index:14910;max-width:112px;min-height:32px;border:1px solid #9bc8e3;background:#dbeafe;color:#164e77;border-radius:7px;padding:3px 7px;font:800 11px/1.1 Arial;box-shadow:none;white-space:nowrap;text-align:center}body.v157-home #sagsV61DraftStatus{top:calc(70px + env(safe-area-inset-top))}#sagsV61DraftStatus[data-network="online"]{background:#dcfce7;color:#166534}#sagsV61DraftStatus[data-network="sync"]{background:#fff7e6;color:#92400e}#sagsV61DraftStatus[data-network="offline"]{background:#fee2e2;color:#991b1b}
+      #sagsV61DraftStatus[data-level="pending"]{border-style:dashed} #sagsV61DraftStatus[data-network-label]{font-size:0} #sagsV61DraftStatus[data-network-label]::before{content:attr(data-network-label);font:800 11px/1.1 Arial}
       #sagsV61DraftStatus[data-level="error"]{border-color:#ef4444;background:#fef2f2;color:#991b1b}
       #sagsV61DraftStatus[hidden]{display:none!important}
       #sagsV61Restore{display:none;border:1px solid #93c5fd;background:#eff6ff;color:#1e40af;border-radius:8px;padding:8px;margin:8px 0;font:700 12px Arial}
       #sagsV61Restore button{margin-left:7px;min-height:32px;border:1px solid #3b82f6;background:#fff;border-radius:7px;color:#1d4ed8;font:800 12px Arial}
-      @media(max-width:430px){#sagsV61DraftStatus{font-size:10px;padding:6px 9px}}
+      @media(max-width:430px){#sagsV61DraftStatus{padding:3px 5px}}
     `;document.head.appendChild(st);
     const badge=document.createElement('button');badge.type='button';badge.id='sagsV61DraftStatus';badge.hidden=true;
     badge.addEventListener('click',showPending);document.body.appendChild(badge);
@@ -362,7 +378,8 @@
     // mobile keyboard is open; saving/closing, blur and visibility hooks still
     // persist changed core state and verify it before updates.
     statusTimer=setInterval(()=>{
-      if(!document.hidden){networkStatus();if(!currentManual()&&!currentQuick())persistChangedCore();}
+      if(!document.hidden)networkStatus();
+      if(!document.hidden&&!currentManual()&&!currentQuick())persistChangedCore();
     },2000);
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
