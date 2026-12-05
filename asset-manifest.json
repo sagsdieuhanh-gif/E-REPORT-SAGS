@@ -906,8 +906,8 @@
       "bytes": 26106
     },
     "./version.json": {
-      "sha256": "ecc2700f40b57d5f243640f3ca49ca49b31a5c2b8426e371e2278b4b758e2466",
-      "bytes": 1088
+      "sha256": "4a9a2957d3a971b2a127df43e1396b73a5ae04124598ddfb3353f5164cf8c715",
+      "bytes": 1012
     }
   },
   "mutableAssets": [
