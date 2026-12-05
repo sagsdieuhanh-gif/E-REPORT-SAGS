@@ -1,13 +1,13 @@
 {
-  "version": "V1.24",
-  "displayVersion": "V1.24",
-  "label": "V1.24 - HIỂN THỊ NÚT ADMIN 42.3 VECTOR TEST TRỰC TIẾP",
-  "build": "V1.24-20261205-ADMIN-423-VISIBLE-PC-MOBILE-01",
+  "version": "V1.25",
+  "displayVersion": "V1.25",
+  "label": "V1.25 - NHẬP NHANH, BBBT VÀ ROSTER OFFLINE",
+  "build": "V1.25-20261205-CXR-QUICK-OFFLINE-BBBT-01",
   "releasedAt": "2026-12-05",
-  "type": "admin423-visible-home-entry",
+  "type": "cxr-inspired-quick-offline-bbbt",
   "base": "Giữ nguyên toàn bộ dữ liệu và chức năng đã ổn định từ E-REPORT-SAGS V2.2; chỉ đặt lại dãy số phiên bản hiển thị",
   "updatePolicy": "required",
-  "notes": "Khắc phục lỗi V1.23: nút test bị đặt trong QuickGrid đang bị CSS ẩn trên PC và iOS/Android. Chuyển nút sang phần tử độc lập của Home, xuất hiện dưới dải logo hãng và trước HÔM NAY trên PC; trên mobile xuất hiện đầu trang chủ. Chỉ AD đang hoạt động, mở trực tiếp SVG test 42.3. Không sửa nghiệp vụ, dữ liệu chuyến bay, mẫu 42.3 gốc/PDF.",
-  "message": "V1.24: sửa dứt điểm vị trí nút 42.3 VECTOR TEST bị ẩn trên PC và điện thoại.",
-  "previousBuild": "V1.23-20261205-ADMIN-423-ONE-TAP-HOME-01"
+  "notes": "Bổ sung phím / KG, máy tính số nguyên, bỏ qua cả cặp PCS/KG với N/A; lưu và thêm ảnh BBBT, bảo vệ ngữ cảnh; MY FLIGHT đọc cache khi offline. Tách CSS ra khỏi JS để giữ ngân sách khởi động. Chưa bao gồm gạch chéo hoặc tải trọn bộ biểu mẫu offline.",
+  "message": "V1.25: nhập nhanh / KG, máy tính, thêm ảnh BBBT và danh sách chuyến offline.",
+  "previousBuild": "V1.24-20261205-ADMIN-423-VISIBLE-PC-MOBILE-01"
 }

@@ -103,6 +103,16 @@
     return match ? {pcs:match[1],kg:match[2],original:old,valid:true,dirty:false}
       : {pcs:'',kg:'',original:old,valid:false,dirty:false};
   }
+  // Integer-only arithmetic for baggage, pax and equipment counts. Never evaluate code.
+  function quickCalculate(left,op,right){
+    if(!/^\d+$/.test(String(left).trim())||!/^\d+$/.test(String(right).trim()))return null;
+    const a=Number(left),b=Number(right);
+    if(!Number.isSafeInteger(a)||!Number.isSafeInteger(b))return null;
+    const n=op==='+'?a+b:op==='-'?a-b:op==='×'?a*b:op==='÷'&&b!==0?a/b:NaN;
+    return Number.isSafeInteger(n)&&n>=0?String(n):null;
+  }
+  function quickSlashAllowed(st,next){return !!(st?.kind==='bag'&&st.part==='pcs'&&next?.key===st.key&&next.part==='kg')}
+  function quickNAAdvance(st,next){return quickSlashAllowed(st,next)?2:1}
   function ensureUi(){
     if(ui)return ui;
     const style=document.createElement('style');
@@ -110,6 +120,7 @@
     style.textContent=`
       #sagsQuickEntry{position:fixed;inset:0;z-index:2147482600;display:none;align-items:flex-end;justify-content:center;background:rgba(8,31,46,.64);padding:12px;box-sizing:border-box;font:500 15px/1.5 system-ui,Arial,sans-serif;color:#eef8ff}
       #sagsQuickEntry.open{display:flex}
+      #sagsQuickEntry [hidden]{display:none!important}
       #sagsQuickEntry .sq-card{width:min(100%,520px);max-height:calc(100dvh - 24px);overflow:auto;box-sizing:border-box;background:#0b1e2c;color:#f4fbff;border-radius:20px;padding:20px;box-shadow:0 15px 40px #001f3050}
       #sagsQuickEntry .sq-overline{font-size:12px;font-weight:750;color:#bfd3e2;letter-spacing:.03em}
       #sagsQuickEntry .sq-title{font-size:23px;line-height:1.25;font-weight:850;margin:7px 0;color:#f4fbff}
@@ -129,12 +140,29 @@
     document.head.appendChild(style);
     const shell=document.createElement('div');shell.id='sagsQuickEntry';shell.setAttribute('role','dialog');
     shell.setAttribute('aria-modal','true');shell.setAttribute('aria-label','Nhập nhanh FSAGS');
-    shell.innerHTML='<div class="sq-card"><div class="sq-overline" id="sqHeading"></div><div class="sq-title" id="sqTitle" aria-live="polite"></div><div class="sq-count" id="sqCount"></div><input id="sqValue" class="sq-input" type="text" inputmode="numeric" enterkeyhint="next" autocomplete="off" spellcheck="false" aria-labelledby="sqTitle"><div class="sq-hint" id="sqHint"></div><button id="sqRestoreDraft" type="button" hidden style="width:100%;min-height:36px;margin:6px 0;border:1px solid #60a5fa;background:#eff6ff;color:#1d4ed8">↩ Khôi phục số nhập dở trên máy</button><button id="sqDiscardDraft" type="button" hidden style="width:100%;min-height:32px;margin:4px 0;border:1px solid #d1d5db;background:#fff;color:#475569">Bỏ số nhập dở</button><div class="sq-error" id="sqError" role="alert"></div><button id="sqNA" class="sq-na" type="button">N/A &middot; &#212; TR&#7888;NG</button><div class="sq-actions"><button id="sqPrev" type="button">‹ Trước</button><button id="sqNext" class="sq-next" type="button">Tiếp ›</button></div><button id="sqClose" class="sq-close" type="button">Đóng nhập nhanh</button></div>';
+    shell.innerHTML='<div class="sq-card"><div class="sq-overline" id="sqHeading"></div><div class="sq-title" id="sqTitle" aria-live="polite"></div><div class="sq-count" id="sqCount"></div><input id="sqValue" class="sq-input" type="text" inputmode="numeric" enterkeyhint="next" autocomplete="off" spellcheck="false" aria-labelledby="sqTitle"><div class="sq-hint" id="sqHint"></div><button id="sqRestoreDraft" type="button" hidden style="width:100%;min-height:36px;margin:6px 0;border:1px solid #60a5fa;background:#eff6ff;color:#1d4ed8">↩ Khôi phục số nhập dở trên máy</button><button id="sqDiscardDraft" type="button" hidden style="width:100%;min-height:32px;margin:4px 0;border:1px solid #d1d5db;background:#fff;color:#475569">Bỏ số nhập dở</button><div class="sq-error" id="sqError" role="alert"></div><button id="sqNA" class="sq-na" type="button">N/A &middot; &#212; TR&#7888;NG</button><div class="sq-actions" id="sqExtras"><button id="sqSlash" type="button" hidden>/ kg</button><button id="sqCalc" type="button">Máy tính</button></div><div id="sqCalcPanel" hidden><div class="sq-actions"><input id="sqCalcLeft" class="sq-input" inputmode="numeric" aria-label="Số thứ nhất"><input id="sqCalcRight" class="sq-input" inputmode="numeric" aria-label="Số thứ hai"></div><div class="sq-actions"><button type="button" data-sq-op="+">+</button><button type="button" data-sq-op="-">−</button><button type="button" data-sq-op="×">×</button><button type="button" data-sq-op="÷">÷</button></div></div><div class="sq-actions"><button id="sqPrev" type="button">‹ Trước</button><button id="sqNext" class="sq-next" type="button">Tiếp ›</button></div><button id="sqClose" class="sq-close" type="button">Đóng nhập nhanh</button></div>';
     document.body.appendChild(shell);
     const q=id=>shell.querySelector('#'+id);
-    ui={shell,heading:q('sqHeading'),title:q('sqTitle'),count:q('sqCount'),value:q('sqValue'),hint:q('sqHint'),error:q('sqError'),restore:q('sqRestoreDraft'),discard:q('sqDiscardDraft'),na:q('sqNA'),prev:q('sqPrev'),next:q('sqNext'),close:q('sqClose')};
+    ui={shell,heading:q('sqHeading'),title:q('sqTitle'),count:q('sqCount'),value:q('sqValue'),hint:q('sqHint'),error:q('sqError'),restore:q('sqRestoreDraft'),discard:q('sqDiscardDraft'),na:q('sqNA'),prev:q('sqPrev'),next:q('sqNext'),close:q('sqClose'),slash:q('sqSlash'),calc:q('sqCalc'),calcPanel:q('sqCalcPanel'),calcLeft:q('sqCalcLeft'),calcRight:q('sqCalcRight')};
     ui.prev.addEventListener('click',()=>move(-1));ui.next.addEventListener('click',()=>move(1));
-    ui.na.addEventListener('click',()=>{if(!session)return;ui.value.value='N/A';ui.value.dispatchEvent(new Event('input',{bubbles:true}));move(1)});
+    ui.na.addEventListener('click',()=>{
+      if(!session)return;const st=session.steps[session.index];
+      ui.value.value='N/A';ui.value.dispatchEvent(new Event('input',{bubbles:true}));
+      move(quickNAAdvance(st,session.steps[session.index+1]));
+    });
+    ui.slash.addEventListener('click',()=>{if(session&&quickSlashAllowed(session.steps[session.index],session.steps[session.index+1]))move(1)});
+    ui.calc.addEventListener('click',()=>{
+      if(!session||session.steps[session.index].kind==='text')return;
+      ui.calcPanel.hidden=!ui.calcPanel.hidden;
+      if(!ui.calcPanel.hidden){ui.calcLeft.value=/^\d+$/.test(ui.value.value)?ui.value.value:'';ui.calcRight.value='';ui.calcRight.focus()}
+    });
+    ui.calcPanel.addEventListener('click',e=>{
+      const op=e.target.closest('[data-sq-op]')?.dataset.sqOp;
+      if(!op||!session||session.steps[session.index].kind==='text'||session.draftScope!==root.sagsV61Draft?.contextKey?.())return;
+      const result=quickCalculate(ui.calcLeft.value,op,ui.calcRight.value);
+      if(result===null){ui.error.textContent='Kết quả phải là số nguyên không âm; kiểm tra phép tính.';return}
+      ui.value.value=result;ui.value.dispatchEvent(new Event('input',{bubbles:true}));ui.calcPanel.hidden=true;ui.value.focus();
+    });
     ui.close.addEventListener('click',close);
     ui.value.addEventListener('input',()=>{if(!session||session.draftScope!==root.sagsV61Draft?.contextKey?.())return;ui.error.textContent='';const st=session.steps[session.index];if(st.kind==='bag'){const draft=bagDraft(st.key);draft[st.part]=ui.value.value;draft.dirty=true;}try{root.sagsV61Draft?.record(st.key,ui.value.value,st.kind==='bag'?st.part:'quick');}catch(_){}});
     ui.discard.addEventListener('click',()=>{
@@ -155,6 +183,7 @@
     ui.value.addEventListener('keydown',e=>{
       if(e.isComposing)return;
       if(e.key==='Enter'){e.preventDefault();move(1)}
+      if(e.key==='/'&&session&&quickSlashAllowed(session.steps[session.index],session.steps[session.index+1])){e.preventDefault();move(1)}
       // Text fields must retain native caret movement with arrow keys.
       if(e.key==='ArrowRight'&&session?.steps[session.index]?.kind!=='text'){e.preventDefault();move(1)}
       if(e.key==='ArrowLeft'&&session?.steps[session.index]?.kind!=='text'){e.preventDefault();move(-1)}
@@ -193,6 +222,8 @@
       }
       ui.restore.hidden=true;ui.discard.hidden=!raw;
     }catch(_){ui.restore.hidden=true;ui.discard.hidden=true;}
+    ui.slash.hidden=!quickSlashAllowed(st,session.steps[session.index+1]);
+    ui.calc.hidden=st.kind==='text';ui.calcPanel.hidden=true;
     ui.prev.disabled=session.index===0;
     ui.next.textContent=session.index===session.steps.length-1?'Lưu & Đóng':'Tiếp ›';
     try{activeKey=st.key}catch(e){console.warn('Quick-entry highlight',e)}
