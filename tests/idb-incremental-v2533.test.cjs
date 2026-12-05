@@ -22,7 +22,7 @@ const c={indexedDB,document:{readyState:'loading',getElementById:()=>null,addEve
  await assert.rejects(api.putEnvelope('F2',{state:{}}),/revision/i);
  assert.equal((await api.getEnvelope('F2')).state.sigArr,'SIGNATURE');
  envs.F3={state:{}};damaged=await api.mirrorCurrentLocalStorage(['F3']);assert.equal(damaged.errors.length,1);assert.equal((await api.getEnvelope('F3')).state.note,'THREE');
- await api.putEnvelope('LEGACY_NEW',{state:{}});assert.deepEqual((await api.getEnvelope('LEGACY_NEW')).state,{});
+ await api.putEnvelope('LEGACY_NEW',{state:{}});assert.equal(JSON.stringify((await api.getEnvelope('LEGACY_NEW')).state),'{}');
  await api.putEnvelope('STAMP',{v22LocalSavedAtMs:25,state:{note:'timestamp fallback'}});await assert.rejects(api.putEnvelope('STAMP',{state:{}}),/revision/i);
  envs.F2={v22LocalRevision:21,state:{note:''}};const newer=await api.mirrorCurrentLocalStorage(['F2']);assert.equal(newer.errors.length,0);assert.equal((await api.getEnvelope('F2')).state.note,'','explicit newer clearing remains allowed');
  console.log('V2.5.33 IndexedDB: changed-flight-only mirror, queued save follow-up, retained other flights and account-switch isolation passed');
