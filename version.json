@@ -1,13 +1,13 @@
 {
-  "version": "V1.21",
-  "displayVersion": "V1.21",
-  "label": "V1.21 - ĐỒNG BỘ GIAO DIỆN PC/MOBILE VÀ CSS",
-  "build": "V1.21-20261205-AVIATION-UI-UNIFIED-RESPONSIVE-01",
+  "version": "V1.22",
+  "displayVersion": "V1.22",
+  "label": "V1.22 - ADMIN TEST BIỂU MẪU FSAGS 42.3 SVG KHÔNG ẢNH",
+  "build": "V1.22-20261205-ADMIN-FSAGS423-VECTOR-LAB-01",
   "releasedAt": "2026-12-05",
-  "type": "aviation-ui-responsive-consistency",
+  "type": "admin-fsags423-vector-lab",
   "base": "Giữ nguyên toàn bộ dữ liệu và chức năng đã ổn định từ E-REPORT-SAGS V2.2; chỉ đặt lại dãy số phiên bản hiển thị",
   "updatePolicy": "required",
-  "notes": "Chuẩn hóa quy chuẩn font, màu/độ tương phản, focus và khung điều hướng ngoài/bên trong các trang vận hành. Sửa xung đột CSS ở chế độ sáng và giới hạn khung My Flight, Roster, Settings, Admin, bộ đàm trên mobile theo safe-area/dynamic viewport, tránh tràn ngang. Không đụng ảnh, PDF, biểu mẫu giấy, vùng nhập/chữ ký. Chưa thay thế kiểm thử bằng thiết bị thực.",
-  "message": "V1.21: giao diện vận hành đồng nhất PC/mobile, sửa CSS sáng/tối và khung mobile.",
-  "previousBuild": "V1.20-20261205-3U-ROSTER-DH-FORM-ONLY-01"
+  "notes": "AD Control Center có phòng thử FSAGS 42.3 vẽ SVG thuần từ 206 tọa độ trường của registry 2 trang, không tải ảnh nền; lazy-load riêng cho Admin, chỉ lưu dữ liệu thử trong RAM, không ghi Firebase/localStorage, không sửa form PDF/biểu mẫu thực. Đây là thử nghiệm kỹ thuật chưa xác nhận đường nét in trùng 100% bản gốc.",
+  "message": "V1.22: ADMIN có khu test FSAGS 42.3 không ảnh nền, độc lập dữ liệu thật.",
+  "previousBuild": "V1.21-20261205-AVIATION-UI-UNIFIED-RESPONSIVE-01"
 }
