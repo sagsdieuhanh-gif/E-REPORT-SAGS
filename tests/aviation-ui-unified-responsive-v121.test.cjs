@@ -11,6 +11,6 @@ for(const t of ['max-width:calc(100dvw - 12px)','max-height:calc(100dvh - env(sa
 assert.ok(!/(?:^|[\\s,])(?:\\.sheet|\\.scroll-sheet|\\.paper|\\.page|#svg1|#sigCanvas|canvas|\\.hit)\\b/.test(rule),'must not change the geometry of airline forms, PDF, signatures or drawn fields');
 assert.equal((read('index.html').match(/<link[^>]*rel="stylesheet"/g)||[]).length,6,'no additional CSS requests');
 assert.ok(read('service-worker.js').includes("const DISPLAY_VERSION='"+JSON.parse(read('version.json')).version+"'"));
-assert.equal(JSON.parse(read('version.json')).version,'V1.21');
+assert.ok(Number(JSON.parse(read('version.json')).version.match(/^V1\.(\d+)$/)?.[1]||0)>=21,'UI V1.21 must survive subsequent releases');
 const form=read('app/boot/11-v476-core.js');assert.ok(form.includes('v120ThreeUActiveContext'),'retain Roster-only 3U launcher');
 console.log('V1.21 aviation shell+form chrome design contract: light/dark, mobile safe-area, 6 CSS requests, unchanged paper geometry PASS');
