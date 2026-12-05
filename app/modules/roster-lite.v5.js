@@ -131,9 +131,10 @@ function installFlightListObserver(){
 function drawShell(d){
   const modal=ensureModal();modal.hidden=false;modal.style.removeProperty('display');modal.classList.add('show');root.sagsOverlayLayout?.refresh();
   const host=document.getElementById('fwcBody');if(!host)return false;installFlightListObserver();
-  host.innerHTML='<div class="fwcTools"><input id="fwcDate" type="date"><input id="sagsFlightSearch" type="search" placeholder="Tìm chuyến" aria-label="Tìm số hiệu chuyến bay" autocomplete="off"><button class="fwcBtn" id="v477Refresh" type="button" aria-label="Tải phân chuyến" title="Tải phân chuyến">↻</button></div><div class="fwcStatus" id="fwcStatus" role="status">Đang tải công việc…</div><div id="fwcList" class="v1199Queue"></div>';
+  host.innerHTML='<div class="fwcTools"><input id="fwcDate" type="date"><input id="sagsFlightSearch" type="search" placeholder="Tìm chuyến" aria-label="Tìm số hiệu chuyến bay" autocomplete="off"><button class="fwcBtn" id="v477Refresh" type="button" aria-label="Tải phân chuyến" title="Tải phân chuyến">↻</button></div><button type="button" class="fwcBtn" id="v130Pack">TẢI OFFLINE ĐẦU CA</button><div class="fwcStatus" id="fwcStatus" role="status">Đang tải công việc…</div><div id="fwcList" class="v1199Queue"></div>';
   const inp=document.getElementById('fwcDate');inp.value=d;inp.onchange=()=>root.flightWorkspaceOpenList?.(inp.value);
   document.getElementById('v477Refresh').onclick=()=>root.flightWorkspaceRefresh?.();
+  document.getElementById('v130Pack').onclick=()=>root.sagsPrepareShiftOffline?.(d);
   try{sessionStorage.setItem('sagsV36FwcDate',d)}catch(_){}
   return true;
 }
@@ -255,6 +256,7 @@ async function openLite(requestedDate,force=false){
   }
   if(!drawShell(d))return false;
   try{
+    if(force)await root.sagsAirlineFormPolicy?.ready(true);
     const man=await root.sagsV478ManifestForWorker(d,force);
     const status=document.getElementById('fwcStatus');
     if(status)status.textContent=man.fromDeviceCache?'Danh sách đã lưu trên máy · bấm ↻ để tải phân chuyến mới.':'Đã tải phân chuyến · có thể xem lại offline.';

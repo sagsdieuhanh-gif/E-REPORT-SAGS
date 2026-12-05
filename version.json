@@ -1,13 +1,13 @@
 {
-  "version": "V1.29",
-  "displayVersion": "V1.29",
-  "label": "V1.29 - TÀI NGUYÊN OFFLINE / NHÁP NHẸ",
-  "build": "V1.29-20261205-OFFLINE-ASSET-PACK-DRAFT-BATCH-01",
+  "version": "V1.30",
+  "displayVersion": "V1.30",
+  "label": "V1.30 - TẢI OFFLINE ĐẦU CA / PDF",
+  "build": "V1.30-20261205-SHIFT-OFFLINE-REGISTRY-PDF-01",
   "releasedAt": "2026-12-05",
-  "type": "offline-asset-pack-draft-batch",
+  "type": "shift-offline-registry-pdf",
   "base": "Giữ nguyên toàn bộ dữ liệu và chức năng đã ổn định từ E-REPORT-SAGS V2.2; chỉ đặt lại dãy số phiên bản hiển thị",
   "updatePolicy": "required",
-  "notes": "Tải trước ảnh nền đúng nhóm chuyến đã nhận, kiểm tra SHA256 qua service worker. Lưu nháp cục bộ ngay; gộp đồng bộ sau khi ngừng nhập, kết nối lại hoặc yêu cầu. Không vô hiệu hóa xác minh nhận chuyến và đồng bộ dữ liệu chính thức. Chưa đảm bảo PDF offline toàn bộ.",
-  "message": "V1.29: tải sẵn ảnh nền nhóm biểu mẫu, giảm đồng bộ khi nhập.",
-  "previousBuild": "V1.28-20261205-MANUAL-ROSTER-BBBT-PERSON-01"
+  "notes": "Tải trước tài nguyên nhóm biểu mẫu được phân, khử trùng, xác minh SHA256; ưu tiên registry đã tải cho nhân viên, giữ admin cập nhật. Cho phép PDF BBBT offline dạng bản nháp ghi rõ chưa có số CXR; cấp số chính thức vẫn online. Không thay đổi quyền nhận chuyến hoặc đồng bộ nháp.",
+  "message": "V1.30: tải offline đầu ca, dùng registry cục bộ, BBBT PDF bản nháp khi mất mạng.",
+  "previousBuild": "V1.29-20261205-OFFLINE-ASSET-PACK-DRAFT-BATCH-01"
 }

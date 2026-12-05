@@ -144,17 +144,34 @@
   }
   let assetJob=null,assetReady=null;
   function prepareAssets(group){
-    group=String(group||'').toLowerCase();const controller=navigator.serviceWorker?.controller,build=document.querySelector('meta[name="sags-release-build"]')?.content;
+    group=Array.isArray(group)?[...new Set(group.map(v=>String(v||'').toLowerCase()))]:String(group||'').toLowerCase();const controller=navigator.serviceWorker?.controller,build=document.querySelector('meta[name="sags-release-build"]')?.content;
     if(!controller||!build||!group||typeof MessageChannel!=='function')return Promise.resolve({ok:false});
     const key=build+'|'+group;
     if(assetJob?.key===key)return assetJob.promise;
     const promise=new Promise(resolve=>{const channel=new MessageChannel();let timer;const finish=r=>{clearTimeout(timer);channel.port1.close();if(r?.ok&&r.build===build)assetReady={key,...r};resolve(r?.build===build?r:{ok:false})};
-      channel.port1.onmessage=e=>finish(e.data);timer=setTimeout(()=>finish({ok:false}),60000);
+      channel.port1.onmessage=e=>finish(e.data);timer=setTimeout(()=>finish({ok:false}),Array.isArray(group)?180000:60000);
       try{controller.postMessage({type:'SAGS_PREPARE_FLIGHT_ASSETS',group},[channel.port2])}catch(_){finish({ok:false})}
     });
     assetJob={key,promise};void promise.finally(()=>{if(assetJob?.promise===promise)assetJob=null});return promise;
   }
   root.sagsPrepareFlightAssets=prepareAssets;
+  let shiftBusy=false;
+  root.sagsPrepareShiftOffline=async d=>{
+    if(shiftBusy)return;if(navigator.onLine===false)return alert('Cần mạng để tải phân chuyến và tài nguyên đầu ca.');
+    shiftBusy=true;const owner=root.__sagsGetSession?.()?.profile?.username;
+    try{
+      const man=await root.sagsV478ManifestForWorker(d,true);
+      if(!owner||root.__sagsGetSession?.()?.profile?.username!==owner)throw Error('Đã đổi tài khoản.');
+      if(man.fromDeviceCache)throw Error('Chưa xác nhận roster mới trên máy chủ.');
+      const groups=[...new Set(Object.values(man.items).map(x=>root.sagsAirlineFormPolicy?.canon(x.formGroup)||String(x.formGroup||'').toLowerCase()).filter(x=>x&&!['final','unit_task'].includes(x)))];
+      if(!groups.length)throw Error('Không có nhóm biểu mẫu được phân.');
+      const status=document.getElementById('fwcStatus');if(status)status.textContent='Đang tải tài nguyên offline đầu ca…';
+      const result=await prepareAssets(groups);
+      if(root.__sagsGetSession?.()?.profile?.username!==owner)return;
+      const msg=result?.ok?'Đã kiểm tra '+result.ready+'/'+result.total+' tài nguyên của '+groups.length+' nhóm. Nhận chuyến mới vẫn cần mạng.':'Chưa xác nhận đủ tài nguyên. Bấm tải lại khi có mạng.';
+      const modal=document.getElementById('fwcModal');if(modal&&!modal.hidden&&modal.classList.contains('show')&&document.getElementById('fwcDate')?.value===d){await root.sagsV478OpenMyFlightLite?.(d);const el=document.getElementById('fwcStatus');if(el)el.textContent=msg;alert(msg)}
+    }catch(e){alert(String(e?.message||e))}finally{shiftBusy=false}
+  };
   function showPending(){
     const p=pending(),g=String(typeof activeFormGroup==='undefined'?'':activeFormGroup),ready=assetReady?.group===g;
     const lines=p.map(x=>'• '+x.field+(x.part!=='manual'?' · '+x.part:'')).join('\n');

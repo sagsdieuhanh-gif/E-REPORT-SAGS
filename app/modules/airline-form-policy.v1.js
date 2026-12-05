@@ -34,7 +34,7 @@
   return normalized(value);
  }
  async function ready(force=false){
-  await loadCatalog();if(force||!loaded||Date.now()-lastServerRead>30000){if(!readPromise)readPromise=fetch(CONFIG,{cache:'no-cache'}).then(async r=>{if(!r.ok)throw Error('Không tải được file cấu hình biểu mẫu: '+r.status);const value=validateConfiguration(await r.json());apply(value);lastServerRead=Date.now();return policy;}).finally(()=>{readPromise=null;});try{await readPromise;}catch(e){if(force||!loaded)throw e;console.warn('Form configuration cache',e.message);}}return policy;
+  await loadCatalog();if(force||!loaded||admin()&&Date.now()-lastServerRead>30000){if(!readPromise)readPromise=fetch(CONFIG,{cache:'no-cache'}).then(async r=>{if(!r.ok)throw Error('Không tải được file cấu hình biểu mẫu: '+r.status);const value=validateConfiguration(await r.json());apply(value);lastServerRead=Date.now();return policy;}).finally(()=>{readPromise=null;});try{await readPromise;}catch(e){if(force||!loaded)throw e;console.warn('Form configuration cache',e.message);}}return policy;
  }
  async function loadCatalog(){if(catalog.length)return;const r=await fetch('./data/airline-form-catalog.json');if(!r.ok)throw Error('Không tải được danh mục hãng.');catalog=await r.json();}
  function bind(){
