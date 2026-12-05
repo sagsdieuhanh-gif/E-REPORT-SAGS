@@ -1,13 +1,13 @@
 {
-  "version": "V1.25",
-  "displayVersion": "V1.25",
-  "label": "V1.25 - NHẬP NHANH, BBBT VÀ ROSTER OFFLINE",
-  "build": "V1.25-20261205-CXR-QUICK-OFFLINE-BBBT-01",
+  "version": "V1.26",
+  "displayVersion": "V1.26",
+  "label": "V1.26 - BBBT HAI TAB",
+  "build": "V1.26-20261205-BBBT-TWO-TABS-01",
   "releasedAt": "2026-12-05",
-  "type": "cxr-inspired-quick-offline-bbbt",
+  "type": "bbbt-two-tabs",
   "base": "Giữ nguyên toàn bộ dữ liệu và chức năng đã ổn định từ E-REPORT-SAGS V2.2; chỉ đặt lại dãy số phiên bản hiển thị",
   "updatePolicy": "required",
-  "notes": "Bổ sung phím / KG, máy tính số nguyên, bỏ qua cả cặp PCS/KG với N/A; lưu và thêm ảnh BBBT, bảo vệ ngữ cảnh; MY FLIGHT đọc cache khi offline. Tách CSS ra khỏi JS để giữ ngân sách khởi động. Chưa bao gồm gạch chéo hoặc tải trọn bộ biểu mẫu offline.",
-  "message": "V1.25: nhập nhanh / KG, máy tính, thêm ảnh BBBT và danh sách chuyến offline.",
-  "previousBuild": "V1.24-20261205-ADMIN-423-VISIBLE-PC-MOBILE-01"
+  "notes": "Đưa nút nhập nhanh vào ngay trước trang BBBT, thay cho thanh công cụ cũ. Tab biểu mẫu trong nhập nhanh lưu dữ liệu trước khi quay lại. Không thay đổi mẫu PDF, ảnh, chữ ký, quyền hay dữ liệu chuyến.",
+  "message": "V1.26: BBBT có hai tab BIỂU MẪU / NHẬP NHANH.",
+  "previousBuild": "V1.25-20261205-CXR-QUICK-OFFLINE-BBBT-01"
 }
