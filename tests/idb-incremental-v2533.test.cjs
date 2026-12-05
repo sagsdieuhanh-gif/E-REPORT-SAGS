@@ -9,5 +9,11 @@ const c={indexedDB,document:{readyState:'loading',getElementById:()=>null,addEve
  reads=[];c.writeFlightSessionList(list.map(x=>({...x,updatedAt:x.id==='F1'?3:x.updatedAt})));race=()=>{envs.F1.state.note='DURING MIRROR';c.writeFlightSessionList(list.map(x=>({...x,updatedAt:x.id==='F1'?4:x.updatedAt})))};await api.mirrorNow('first-pass');await api.mirrorNow('queued-pass');assert.deepEqual(reads,['F1','F1'],'save arriving during mirror receives a second pass');assert.equal((await api.getEnvelope('F1')).state.note,'DURING MIRROR');
  reads=[];const changing=api.mirrorCurrentLocalStorage(null,'TEST_A');username='TEST_B';const result=await changing;assert.equal(result.skipped,true);assert.deepEqual(reads,[],'account change prevents reading another account into old scope');assert.equal(await api.getEnvelope('F1'),null,'new account has no leaked envelope');
  username='TEST_A';assert.equal((await api.getEnvelope('F2')).state.note,'NEW');
+ // Corrupt or missing localStorage must never destroy the independent backup.
+ envs.F2={};let damaged=await api.mirrorCurrentLocalStorage(['F2']);assert.equal(damaged.errors.length,1);assert.equal((await api.getEnvelope('F2')).state.note,'NEW');
+ envs.F2={state:null};damaged=await api.mirrorCurrentLocalStorage(['F2']);assert.equal(damaged.errors.length,1);assert.equal((await api.getEnvelope('F2')).state.note,'NEW');
+ envs.F2={v22LocalRevision:20,state:{note:'SIGNED',sigArr:'SIGNATURE',remarks:'N/A'}};await api.mirrorCurrentLocalStorage(['F2']);
+ envs.F2={v22LocalRevision:19,state:{note:'STALE'}};damaged=await api.mirrorCurrentLocalStorage(['F2']);assert.equal(damaged.errors.length,1);assert.equal((await api.getEnvelope('F2')).state.sigArr,'SIGNATURE');
+ envs.F2={v22LocalRevision:21,state:{note:''}};const newer=await api.mirrorCurrentLocalStorage(['F2']);assert.equal(newer.errors.length,0);assert.equal((await api.getEnvelope('F2')).state.note,'','explicit newer clearing remains allowed');
  console.log('V2.5.33 IndexedDB: changed-flight-only mirror, queued save follow-up, retained other flights and account-switch isolation passed');
 })().catch(e=>{console.error(e);process.exitCode=1});
