@@ -1,7 +1,7 @@
 {
   "schema": 2,
-  "version": "V1.31",
-  "build": "V1.31-20261205-MANUAL-LOAD-FLIGHT-OPS-TOGGLE-01",
+  "version": "V1.32",
+  "build": "V1.32-20261205-COMPACT-DOCK-NETWORK-STATUS-01",
   "strategy": "V2.4.8 · strict worker roster mailbox completeness and publish verification",
   "mutableMetadata": [
     "./forms/forms.registry.json",
@@ -218,8 +218,8 @@
       "bytes": 52027
     },
     "./app/modules/cloud-draft-sync.v2.js": {
-      "sha256": "6af2bcd9e2cbd9ee2062ca80bc38422f63a52d885c8c9dc4f6ef6b22cb2b293a",
-      "bytes": 19528
+      "sha256": "fcc8038f9abc9b5588fb11190362bbbaf53926042c9c8bf7032012bc85eae5f4",
+      "bytes": 19567
     },
     "./app/modules/cross-browser-entry.v1.js": {
       "sha256": "b5c2f7d1911196d7242265aa0335f716dfad70b01cec9a1857f5b3c9540214cb",
@@ -238,8 +238,8 @@
       "bytes": 1778
     },
     "./app/modules/firebase-read-coalescer.v1.js": {
-      "sha256": "2be879e74429432ad5a6130923cc67bb9bb66b5dd4a66533c09c1842a6d035dd",
-      "bytes": 1149
+      "sha256": "85212035769c852e03b0871e5276dc0bb0be51589f6ac7c71f5ed74195531610",
+      "bytes": 1173
     },
     "./app/modules/flight-retention-policy.v1.js": {
       "sha256": "b54d87ce41d1aa9302d75cf8bfbb7c191f9170e1903f73b60a07e44d91375825",
@@ -298,8 +298,8 @@
       "bytes": 1572
     },
     "./app/modules/mobile-form-dock.v2.js": {
-      "sha256": "668b20ca1707272cd5099288febf2330fa587ddeb5fd41a67e1b65cc82ef7933",
-      "bytes": 6135
+      "sha256": "e353394a17d1de912e1717e0c9cbc0d9b837c1c533df8a7e80423f8a006a18a9",
+      "bytes": 6126
     },
     "./app/modules/network-diagnostics.js": {
       "sha256": "0380b14a3f024d0d95e4ff90787a64c7cb0c8eeb9f2fe19a423e88efb5df5de4",
@@ -326,8 +326,8 @@
       "bytes": 9084
     },
     "./app/modules/roster-lite.v5.js": {
-      "sha256": "00e62eb2198c4d88a3c9d33b0b6b12be24aac9cb68a6919d975847b28fc7dbad",
-      "bytes": 24514
+      "sha256": "d8dee6ff45031fd60b3e075b8b35cacb3fa61f62dcff32b3d8d76c597ede6b60",
+      "bytes": 24534
     },
     "./app/modules/roster-open-guard.v1.js": {
       "sha256": "bb5ce5b6a381db868ee52ffd01a1411a4af86871a4d31ba18493e6ce34ef409d",
@@ -342,8 +342,8 @@
       "bytes": 4329
     },
     "./app/modules/stability.v6-core.js": {
-      "sha256": "77d75898d7d44dda20b4b5f54da8f247317d18abffd187f3e4b1eeb5116196fb",
-      "bytes": 26023
+      "sha256": "b732d6a9be52021325ac8b6e12735fb9a69e45c7580af078fb44f136c28cd45d",
+      "bytes": 26065
     },
     "./app/modules/stability.v6.js": {
       "sha256": "198ec95d3f783be1cbbeec9f2ec06f1a1331e876ba90bbd436615c2670ea9133",
@@ -526,8 +526,8 @@
       "bytes": 19733
     },
     "./app/styles/new-ui-v1.css": {
-      "sha256": "6d70c544e3e1782e71e85ddfbd3c2f8fc213a275dd5ef70227412cddc092e432",
-      "bytes": 376878
+      "sha256": "51147dc3748ab820b5bdabe6b071e403bc9d3e4c947b4b39b13ae26847617cd2",
+      "bytes": 376892
     },
     "./app/styles/radio-custody.v1.css": {
       "sha256": "f66deb6e8efba9773ad586f6a34d10f212def800af0f41d45b2701b057253827",
@@ -850,8 +850,8 @@
       "bytes": 284127
     },
     "./index.html": {
-      "sha256": "d4654452231614d69cae25967567a9d5a7e4c7d797a415f0b2b04eeff96e0a2b",
-      "bytes": 156546
+      "sha256": "db7f26ee09fe6e06ed17435a80836e42a51666e9f5c6401b524a5e3722a98829",
+      "bytes": 156442
     },
     "./manifest.webmanifest": {
       "sha256": "37bed2c9d467c863170a40049ca253d38862ef43a67b4d3d6a939d93302ba721",
@@ -902,16 +902,16 @@
       "bytes": 8901
     },
     "./service-worker.js": {
-      "sha256": "461fc89f0d9df306c4f84adf69f5f0396674287e3401dd19194245f01094f6dc",
-      "bytes": 25515
+      "sha256": "a911700a1b7e9b30b8cc4f0f4eaa39e7a662ec71b74a97d56db3dfc469a1bdde",
+      "bytes": 25509
     },
     "./storage-recovery.html": {
       "sha256": "08817204a946fbdfa404e8c083dd0c2016e935fb8fe56ff8ef99f405978d3df6",
       "bytes": 26106
     },
     "./version.json": {
-      "sha256": "fc6837fb06ef6f5df6034b30243f1a225e2cf72d5e74c010a971620dcd2623e0",
-      "bytes": 973
+      "sha256": "8c6874bad408606c4be52dc7a78ee4d906f414bc6579abf14980b2c027a2f79a",
+      "bytes": 876
     }
   },
   "mutableAssets": [

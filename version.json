@@ -1,13 +1,13 @@
 {
-  "version": "V1.31",
-  "displayVersion": "V1.31",
-  "label": "V1.31 - TẢI CHUYẾN THỦ CÔNG / ẨN NGHIỆP VỤ CHUYẾN",
-  "build": "V1.31-20261205-MANUAL-LOAD-FLIGHT-OPS-TOGGLE-01",
+  "version": "V1.32",
+  "displayVersion": "V1.32",
+  "label": "V1.32 - GỌN BIỂU MẪU / TRẠNG THÁI MẠNG",
+  "build": "V1.32-20261205-COMPACT-DOCK-NETWORK-STATUS-01",
   "releasedAt": "2026-12-05",
-  "type": "manual-load-flight-ops-toggle",
+  "type": "compact-dock-network-status",
   "base": "Giữ nguyên toàn bộ dữ liệu và chức năng đã ổn định từ E-REPORT-SAGS V2.2; chỉ đặt lại dãy số phiên bản hiển thị",
   "updatePolicy": "required",
-  "notes": "MY FLIGHT không tải roster khi mở lần đầu nếu chưa có cache. Tải chuyến và tải offline chủ động; hiện roster trước khi tải ảnh, hiển thị lỗi. Ẩn nhóm Nghiệp vụ chuyến mặc định, bật lại trong Cài đặt/Giao diện. Không sửa quyền hay hồ sơ.",
-  "message": "V1.31: tải chuyến thủ công, tiến độ offline rõ ràng, công tắc Nghiệp vụ chuyến.",
-  "previousBuild": "V1.30-20261205-SHIFT-OFFLINE-REGISTRY-PDF-01"
+  "notes": "Thu gọn hai tab biểu mẫu/BBBT và 4 nút dock trên một hàng. Chỉ báo LOCAL/ONLINE/ĐỒNG BỘ/MẤT MẠNG dựa trên các tác vụ quan sát được, không phải xác minh toàn bộ socket. Giữ nguyên quyền và dữ liệu.",
+  "message": "V1.32: thanh công cụ 4 nút/hàng, tab nhỏ gọn, trạng thái dữ liệu.",
+  "previousBuild": "V1.31-20261205-MANUAL-LOAD-FLIGHT-OPS-TOGGLE-01"
 }

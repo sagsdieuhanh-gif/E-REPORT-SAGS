@@ -1,0 +1,5 @@
+'use strict';const fs=require('fs'),assert=require('assert/strict'),s=fs.readFileSync('app/modules/stability.v6-core.js','utf8');
+const a=s.indexOf('function networkStatus(){'),b=s.indexOf('root.sagsRefreshNetworkBadge=',a),badge={dataset:{}},nav={onLine:true};let cloud={},mail={},reads=0;
+const root={__sagsGetSession:()=>({profile:{username:'A'}}),sagsDraftV2Status:()=>cloud,sagsV478MailboxStats:()=>mail,sagsFirebaseReadCoalescer:{active:()=>reads}};
+const run=Function('root','navigator','document','$','let storageError=false,assetJob=null,shiftBusy=false;'+s.slice(a,b)+';return networkStatus')(root,nav,{hidden:false},()=>badge);
+run();assert.equal(badge.textContent,'LOCAL');reads=1;run();assert.equal(badge.textContent,'ONLINE');reads=0;mail.busy=true;run();assert.equal(badge.textContent,'ONLINE');mail.busy=false;cloud.writing=1;run();assert.equal(badge.textContent,'ĐỒNG BỘ');nav.onLine=false;run();assert.equal(badge.textContent,'MẤT MẠNG');nav.onLine=true;cloud.writing=0;root.sagsV622StorageBlocked=true;run();assert.equal(badge.textContent,'LỖI LƯU');assert.match(s,/không phải ngắt mạng hoàn toàn/);console.log('Tracked network status modes passed');
