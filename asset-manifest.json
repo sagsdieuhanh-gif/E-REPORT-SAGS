@@ -18,8 +18,8 @@
       "bytes": 1253
     },
     "./app/boot/05-legacy.js": {
-      "sha256": "e9e4b5e6bd882ca8a6b5553ae591c6cacfbf1bb0538cf81a81820c1a0c4626bd",
-      "bytes": 309148
+      "sha256": "a9a28b94775d308b1e3733f40418463404e583815d5733a3be21a7643678362f",
+      "bytes": 308484
     },
     "./app/boot/06-legacy.js": {
       "sha256": "69ac6df3e3a7d88d4db3fc771c4d135e43df22513d8df0854209a17bb1b74cc3",
@@ -342,12 +342,12 @@
       "bytes": 4329
     },
     "./app/modules/stability.v6-core.js": {
-      "sha256": "3045206b5b12bdf76f4058b042c87d73b16f40b47cdadd22bca2ee15a76e407f",
-      "bytes": 28444
+      "sha256": "d6588025a3fb3bf72deb36b05a1730c2e640bf6448b048701c9a228800433839",
+      "bytes": 28738
     },
     "./app/modules/stability.v6.js": {
-      "sha256": "198ec95d3f783be1cbbeec9f2ec06f1a1331e876ba90bbd436615c2670ea9133",
-      "bytes": 1790
+      "sha256": "2cb6b5408779fd2825f302f5141219e797614825d38656e6e5f4073b6d9a74d8",
+      "bytes": 1364
     },
     "./app/modules/storage-capacity.v1.js": {
       "sha256": "ff932d10500d6abb3b7b4b02889822a1921067f18a267c069d7fc820270a8d26",
