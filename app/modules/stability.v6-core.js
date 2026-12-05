@@ -153,9 +153,11 @@
     set('title',cloudVerified?'Bản nháp được lưu trên thiết bị. Firebase đã xác nhận một lần đồng bộ trước đó ('+new Date(cloud.lastCloudSyncAtMs).toLocaleTimeString('vi-VN')+'); dữ liệu mới có thể vẫn đang chờ.':cloudReady?'Nháp đang được bảo vệ trên thiết bị; Firebase đồng bộ sau khi ngừng nhập, khi kết nối lại hoặc khi bấm trạng thái nháp. Chưa xác nhận đã lưu trên máy chủ.':'Bản nháp đang được lưu trên thiết bị này. Chưa xác nhận lưu lên Firebase.');
   }
   let assetJob=null,assetReady=null;
-  function prepareAssets(group){
-    group=Array.isArray(group)?[...new Set(group.map(v=>String(v||'').toLowerCase()))]:String(group||'').toLowerCase();const controller=navigator.serviceWorker?.controller,build=document.querySelector('meta[name="sags-release-build"]')?.content;
-    if(!controller||!build||!group||typeof MessageChannel!=='function')return Promise.resolve({ok:false,error:'Service Worker chưa kiểm soát trang. Mở lại E-REPORT sau khi cập nhật.'});
+  async function prepareAssets(group){
+    group=Array.isArray(group)?[...new Set(group.map(v=>String(v||'').toLowerCase()))].sort():String(group||'').toLowerCase();const build=document.querySelector('meta[name="sags-release-build"]')?.content;
+    let controller=navigator.serviceWorker?.controller;
+    if(!controller){try{controller=(await navigator.serviceWorker?.getRegistration?.('./'))?.active}catch(_){}}
+    if(!controller||!build||!group||typeof MessageChannel!=='function')return {ok:false,error:'Bản offline đang chuẩn bị. Có thể tiếp tục sử dụng online; tải lại offline sau khi cập nhật.'};
     const key=build+'|'+group;
     if(assetJob?.key===key)return assetJob.promise;
     const promise=new Promise(resolve=>{const channel=new MessageChannel();let timer;const finish=r=>{clearTimeout(timer);channel.port1.close();if(r?.ok&&r.build===build)assetReady={key,...r};resolve(r?.build===build?r:{ok:false,error:r?.error||'Chưa xác nhận đúng phiên bản tài nguyên.'})};
@@ -184,8 +186,8 @@
       const result=await prepareAssets(groups);
       if(!same())return;
       const msg=result?.ok?'Đã tải '+rows.length+' phân công · '+result.ready+'/'+result.total+' tài nguyên đã kiểm tra. Nhận chuyến mới vẫn cần mạng.':'Đã tải '+rows.length+' phân công · chưa đủ tài nguyên: '+(result?.error||result?.failed?.join(', ')||'hãy tải lại.');
-      status(msg);if(current())alert(msg);
-    }catch(e){const msg=String(e?.message||e);status(msg);if(current())alert(msg)}finally{shiftBusy=false;busy(false)}
+      status(msg+(result?.ok&&!navigator.serviceWorker?.controller?' · Mở lại ứng dụng khi thuận tiện để kích hoạt chế độ offline.':''));
+    }catch(e){const msg=String(e?.message||e);status(msg)}finally{shiftBusy=false;busy(false)}
   };
   function showPending(){
     const g=String(typeof activeFormGroup==='undefined'?'':activeFormGroup),cloud=root.sagsDraftV2Status?.()||{},mail=root.sagsV478MailboxStats?.()||{};

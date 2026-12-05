@@ -21,7 +21,14 @@
   const safe=v=>S(v).toUpperCase().replace(/\s+/g,'').replace(/[^A-Z0-9._-]/g,'_').slice(0,64)||'NO_ACCOUNT';
   const clone=v=>JSON.parse(JSON.stringify(v));
   let mirrorTimer=0,mirrorRunning=false,lastMirrorAt=0,lastFullMirrorAt=0,lastMirrorResult=null,hookInstalled=false;
-  const pendingMirrors=new Map();
+  const pendingMirrors=new Map(),lastFullAttemptByScope=new Map();
+  function scheduleFullMirrorIfDue(reason,delay=800){
+    if(!loggedIn())return;
+    const scope=accountScope(),last=lastFullAttemptByScope.get(scope);
+    if(last!==undefined&&Date.now()-last<300000)return;
+    if(pendingMirrors.get(scope)?.full)return;
+    scheduleMirror(reason,delay);
+  }
 
   function accountScope(){
     try{
@@ -188,6 +195,7 @@
     if(mirrorRunning||!loggedIn())return {skipped:true,reason};
     const scope=accountScope(),job=pendingMirrors.get(scope);
     pendingMirrors.delete(scope);mirrorRunning=true;
+    if(job?.full!==false)lastFullAttemptByScope.set(scope,Date.now());
     try{
       const out=await mirrorCurrentLocalStorage(job?.full===false?[...job.ids]:null,scope);
       if(out.skipped)return out;
@@ -260,11 +268,15 @@
     document.body.appendChild(b);
   }
   function start(){
-    const attempt=()=>{installShadowWriteHook();ensureUi();if(loggedIn())scheduleMirror('startup',800);};
+    const attempt=()=>{installShadowWriteHook();ensureUi();scheduleFullMirrorIfDue('startup',800);};
     attempt();setTimeout(attempt,1200);setTimeout(attempt,3500);
-    root.addEventListener?.('pageshow',()=>{attempt();scheduleMirror('pageshow',900)},{passive:true});
-    document.addEventListener?.('visibilitychange',()=>{if(document.visibilityState==='hidden')scheduleMirror('visibility-hidden',0)});
-    setInterval(()=>{installShadowWriteHook();if(loggedIn()&&Date.now()-lastFullMirrorAt>300000)scheduleMirror('periodic',0)},30000);
+    root.addEventListener?.('pageshow',()=>{attempt()},{passive:true});
+    document.addEventListener?.('visibilitychange',()=>{if(document.visibilityState==='hidden'&&loggedIn()){
+      let active='';try{active=S(root.currentFlightSessionMeta?.()?.id)}catch(_){}
+      // Keep pending IDs; only add the current flight rather than reread every attachment.
+      scheduleMirror('visibility-hidden',0,active?[active]:[]);
+    }});
+    setInterval(()=>{installShadowWriteHook();scheduleFullMirrorIfDue('periodic',800)},30000);
   }
 
   root.sagsIndexedDbFlightStoreV1={

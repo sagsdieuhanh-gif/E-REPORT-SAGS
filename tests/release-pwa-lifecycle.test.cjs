@@ -1,14 +1,15 @@
 const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('assert/strict'),crypto=require('crypto').webcrypto;
-const root=path.resolve(__dirname,'..'),scope='https://test.local/',stores=new Map(),listeners={};let offline=false,corrupt='',claimCalls=0,skipCalls=0;
-const cache=name=>{if(!stores.has(name))stores.set(name,new Map());const m=stores.get(name);return {match:async k=>m.get(String(k))?.clone(),put:async(k,v)=>m.set(String(k),v.clone()),delete:async k=>m.delete(String(k))}};
+const root=path.resolve(__dirname,'..'),scope='https://test.local/',stores=new Map(),listeners={};let offline=false,corrupt='',claimCalls=0,skipCalls=0,windowCount=2,cacheReads=0;
+const cache=name=>{if(!stores.has(name))stores.set(name,new Map());const m=stores.get(name);return {match:async k=>{cacheReads++;return m.get(String(k))?.clone()},put:async(k,v)=>m.set(String(k),v.clone()),delete:async k=>m.delete(String(k))}};
 const data={localStorage:'LOCAL DRAFT',indexedDB:'IDB DRAFT',queue:'PENDING'};const before=JSON.stringify(data);
-const self={registration:{scope},location:{origin:'https://test.local',href:scope},addEventListener:(n,fn)=>listeners[n]=fn,clients:{claim:async()=>claimCalls++,matchAll:async()=>[{id:'old'},{id:'new'}],get:async()=>({postMessage(){}})},skipWaiting:async()=>skipCalls++};
+const self={registration:{scope},location:{origin:'https://test.local',href:scope},addEventListener:(n,fn)=>listeners[n]=fn,clients:{claim:async()=>claimCalls++,matchAll:async()=>Array.from({length:windowCount},(_,i)=>({id:String(i)})),get:async()=>({postMessage(){}})},skipWaiting:async()=>skipCalls++};
 const c={self,console,URL,Response,crypto,caches:{open:async n=>cache(n),keys:async()=>[...stores.keys()],delete:async n=>stores.delete(n)},localStorage:new Proxy({}, {get(){throw Error('SW touched local drafts')}}),indexedDB:new Proxy({}, {get(){throw Error('SW touched draft DB')}}),fetch:async req=>{if(offline)throw Error('offline');const u=new URL(typeof req==='string'?req:req.url),p='.'+u.pathname;const b=fs.readFileSync(path.join(root,p));return new Response(p===corrupt?Buffer.from('BAD BYTES'):b)}};
 vm.createContext(c);const source=fs.readFileSync(path.join(root,'service-worker.js'),'utf8');vm.runInContext(source+'\nthis.currentName=CACHE_NAME;this.metaName=META_CACHE_NAME;',c);
 async function event(name,data={}){let wait;listeners[name]({...data,waitUntil:p=>wait=p});if(wait)await wait;return wait}
 async function fetchPage(url,mode='navigate'){let response;const pending=[];listeners.fetch({request:{method:'GET',url,mode},clientId:'new',respondWith:p=>response=p,waitUntil:p=>pending.push(p)});const out=await response;await Promise.all(pending);return out}
 (async()=>{
  await event('install');assert(stores.has(c.currentName));assert.equal(skipCalls,0);await event('activate');assert.equal(claimCalls,0);
+ windowCount=1;cacheReads=0;const clean=await c.safeCleanupOldReleaseCaches();assert.equal(clean.skipped,false);assert.equal(clean.deleted.length,0);assert(cacheReads<=2,'no prior release must avoid reading all bootstrap files');windowCount=2;
  const current=await fetchPage(scope);assert.match(await current.text(),/sags-release-build/);
  const oldName='sags-app-shell-prior-release';await cache(oldName).put(scope+'index.html',new Response('OLD TAB PINNED'));
  const oldListeners={},oldContext={...c,self:{...self,addEventListener:(n,fn)=>oldListeners[n]=fn}};vm.createContext(oldContext);vm.runInContext(source.replace(/const CACHE_NAME='[^']+'/,"const CACHE_NAME='"+oldName+"'"),oldContext);
