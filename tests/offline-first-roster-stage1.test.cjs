@@ -9,7 +9,7 @@ async function run(source,assert){
  function env(online,cache,serverData){
    const storage=new Map(cache===undefined?[]:[[key,JSON.stringify({user:u,date:d,items:cache})]]);
    let calls=0,timers=0,person=u;
-   const root={navigator:{onLine:online},__sagsGetSession:()=>({role:'DH',profile:{username:person}}),sagsV470Ref:()=>{calls++;return {orderByChild(){return this},equalTo(){return this},on(_,cb){cb({val:()=>serverData||{}})},off(){}}}};
+   const root={navigator:{onLine:online},__sagsGetSession:()=>({role:'DH',profile:{username:person}}),sagsV470Ref:()=>{calls++;return {orderByChild(){return this},equalTo(){return this},once(){return Promise.resolve({val:()=>serverData||{}})}}}};
    init(root,{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},()=>{timers++;return 1},()=>{},{getElementById:()=>null});
    return {root,storage,calls:()=>calls,timers:()=>timers,person:v=>{person=v}};
  }
@@ -21,7 +21,7 @@ async function run(source,assert){
  const n=env(false);rejected=false;try{await n.root.sagsV478ManifestForWorker(d)}catch(_){rejected=true}assert(rejected&&n.calls()===0&&n.timers()===0,'offline without preload fails immediately');
  const o=env(true,undefined,{});m=await o.root.sagsV478ManifestForWorker(d);assert(!m.fromDeviceCache&&o.storage.has(key),'first empty server roster is cached');
  o.root.navigator.onLine=false;m=await o.root.sagsV478ManifestForWorker(d);assert(m.fromDeviceCache&&o.calls()===1,'warm in-memory roster marked offline');
- const r=env(false,data,{A:{...data.A,bay:'42'}});await r.root.sagsV478ManifestForWorker(d);r.root.navigator.onLine=true;m=await r.root.sagsV478ManifestForWorker(d);assert(!m.fromDeviceCache&&m.items.A.bay==='42'&&r.calls()===1,'reconnect reads changed assignment');
- return 8;
+ const r=env(false,data,{A:{...data.A,bay:'42'}});await r.root.sagsV478ManifestForWorker(d);r.root.navigator.onLine=true;m=await r.root.sagsV478ManifestForWorker(d);assert(m.fromDeviceCache&&r.calls()===0,'reconnect does not fetch');m=await r.root.sagsV478ManifestForWorker(d,true);assert(!m.fromDeviceCache&&m.items.A.bay==='42'&&r.calls()===1,'manual refresh fetches changed assignment');m=await r.root.sagsV478ManifestForWorker(d);assert(m.fromDeviceCache&&r.calls()===1,'reopen reuses snapshot');
+ return 10;
 }
 run(fs.readFileSync('app/modules/roster-lite.v5.js','utf8'),assert).then(n=>console.log('Offline roster: '+n+' assertions passed')).catch(e=>{console.error(e);process.exitCode=1});

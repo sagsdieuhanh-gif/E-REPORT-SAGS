@@ -1,0 +1,13 @@
+'use strict';
+const fs=require('fs'),assert=require('assert/strict');
+const read=p=>fs.readFileSync(p,'utf8'),c=read('app/core/phases/core-tools.js'),s=read('app/core/phases/core-shared.js'),h=read('index.html'),r=read('app/modules/roster-lite.v5.js');
+assert(h.includes('#bbbtQuickEntryModal .bq-more.show{display:block}'));
+const a=c.indexOf('if(btn.hasAttribute("data-bq-more")){'),b=c.indexOf('const key=btn.dataset.bqToggle',a);assert(a>0&&b>a);
+let shown=false;const btn={hasAttribute:()=>true,setAttribute(){},textContent:''},modal={querySelector:()=>({classList:{toggle:(_,v)=>shown=v}})};
+const f=Function('btn','modal','assert','let morePeople=false;function toggle(){'+c.slice(a,b)+'}toggle();assert.equal(morePeople,true);toggle();assert.equal(morePeople,false);');
+f(btn,modal,assert);assert.equal(shown,false);assert.doesNotMatch(c.slice(a,b),/render\(/);
+assert.match(s,/Promise\.all\(\[sessionState\(aid\),latestRosterFormSnapshot/);
+assert.match(s,/Promise\.all\(peers\.map\(async peer=>\[peer,await sessionState/);
+assert.match(r,/ref\.once\('value'\)/);assert.doesNotMatch(r,/ref\.on\('value'/);
+assert.match(r,/sagsV478GetAssignmentFast=\(\)=>null/);
+console.log('BBBT Person 2/3 toggle, manual roster and parallel reads PASS');

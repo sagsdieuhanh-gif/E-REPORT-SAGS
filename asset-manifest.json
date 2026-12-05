@@ -1,7 +1,7 @@
 {
   "schema": 2,
-  "version": "V1.27",
-  "build": "V1.27-20261205-FLIGHT-FORM-BBBT-TABS-01",
+  "version": "V1.28",
+  "build": "V1.28-20261205-MANUAL-ROSTER-BBBT-PERSON-01",
   "strategy": "V2.4.8 · strict worker roster mailbox completeness and publish verification",
   "mutableMetadata": [
     "./forms/forms.registry.json",
@@ -142,12 +142,12 @@
       "bytes": 59876
     },
     "./app/generated/core-shared.js": {
-      "sha256": "c71f231432401d3c544f7ad64f5abe22b167d288330fb4d5f847437dfe730f85",
-      "bytes": 132938
+      "sha256": "a1867fd45a115fa5fa24513b82f169c612bc232eacd5a081ef27a8161397d3ad",
+      "bytes": 133086
     },
     "./app/generated/core-tools.js": {
-      "sha256": "cb522b8b535d933b6dba9cda6b9d12195391b70c96a4b73cf42540e18ed3c343",
-      "bytes": 123676
+      "sha256": "d9e209c00842acb418e2566bb2c1ca21dd06b2761217f3fffd06837c20b0fb39",
+      "bytes": 123878
     },
     "./app/generated/runtime-1.js": {
       "sha256": "519af0fce4da338c23c8000ba49c3260d9491d433b4be5c2b03a3fecb48e59d2",
@@ -226,8 +226,8 @@
       "bytes": 23630
     },
     "./app/modules/daily-roster.v502.js": {
-      "sha256": "63580506d10fc4ecc722de663443bf81bf231e3ad22d5f04896b5b82a96e4d61",
-      "bytes": 89577
+      "sha256": "6e1e404747be599411877e34e99f38585437048da0391d95047f2b113d71dc87",
+      "bytes": 89789
     },
     "./app/modules/draft-sync-popup.v1.js": {
       "sha256": "3ccaf6a06b55f0c244385c6ce0e73ba9c457fa562c64924d126ecbfffa6d42b3",
@@ -326,8 +326,8 @@
       "bytes": 9084
     },
     "./app/modules/roster-lite.v5.js": {
-      "sha256": "29f70cc6027402bd77588dd100b8310976380132d8a427a522871f7a117c2be8",
-      "bytes": 26611
+      "sha256": "08725d5f4e9fdb708bc8e0c32ce6748a47690ad822cc7fde0d4e3827b9a6d183",
+      "bytes": 24122
     },
     "./app/modules/roster-open-guard.v1.js": {
       "sha256": "bb5ce5b6a381db868ee52ffd01a1411a4af86871a4d31ba18493e6ce34ef409d",
@@ -850,8 +850,8 @@
       "bytes": 284127
     },
     "./index.html": {
-      "sha256": "c9c799c1856d081cb503a2e64c20a07b990a2aca6cfd80bec756c0ec7e34b059",
-      "bytes": 155834
+      "sha256": "810760341d69b75cb77d9e04efe382a49655af938bfee74d0db3ea2b7710acf7",
+      "bytes": 156222
     },
     "./manifest.webmanifest": {
       "sha256": "37bed2c9d467c863170a40049ca253d38862ef43a67b4d3d6a939d93302ba721",
@@ -902,16 +902,16 @@
       "bytes": 8901
     },
     "./service-worker.js": {
-      "sha256": "58fd1292cedf15e40eed76dfbf91709608638a5a74daac2f9d19ba67a99a85b2",
-      "bytes": 22900
+      "sha256": "c052075c62e94274f18a34ac096e73a88044bcd3b3e3da472f6f1061a279dc04",
+      "bytes": 22912
     },
     "./storage-recovery.html": {
       "sha256": "08817204a946fbdfa404e8c083dd0c2016e935fb8fe56ff8ef99f405978d3df6",
       "bytes": 26106
     },
     "./version.json": {
-      "sha256": "29b4ab63ad244219cd938d5179767298136a749055701300cf608d152f51cb8b",
-      "bytes": 830
+      "sha256": "1e06c60f41f76304cff25bc84e7e2075f66f69792ccfe0937382378faf3ba7e6",
+      "bytes": 975
     }
   },
   "mutableAssets": [
