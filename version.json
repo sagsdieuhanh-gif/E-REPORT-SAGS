@@ -1,13 +1,13 @@
 {
-  "version": "V1.37",
-  "displayVersion": "V1.37",
-  "label": "V1.37 - TỐI ƯU N/A VÀ LƯU CHUYẾN",
-  "build": "V1.37-20261205-NA-SAVE-PERFORMANCE-01",
+  "version": "V1.38",
+  "displayVersion": "V1.38",
+  "label": "V1.38 - KHÔI PHỤC THÔNG BÁO CẬP NHẬT",
+  "build": "V1.38-20261205-UPDATE-NOTICE-01",
   "releasedAt": "2026-12-05",
-  "type": "na-save-performance",
+  "type": "update-notice",
   "base": "Giữ nguyên toàn bộ dữ liệu và chức năng đã ổn định từ E-REPORT-SAGS V2.2; chỉ đặt lại dãy số phiên bản hiển thị",
   "updatePolicy": "required",
-  "notes": "N/A không thay đổi thì không lưu/vẽ lại, vẫn thử lại sau lỗi lưu. Giảm đọc và sao chép hồ sơ khi lưu, so sánh dữ liệu chuyến theo trường thay vì serialize toàn bộ, giữ xác minh dữ liệu và bảo vệ V1.34-V1.36.",
-  "message": "V1.37: giảm tải N/A, lưu và chuyển chuyến.",
-  "previousBuild": "V1.36-20261205-PERF-OFFLINE-HOTFIX-01"
+  "notes": "Thông báo bản mới trước khi kiểm tra chuyến đang làm hoặc hàng đợi; kiểm tra version.json mỗi 15 giây khi trang hiển thị; giữ xác minh bản phát hành và lưu dữ liệu trước khi cập nhật.",
+  "message": "V1.38: thông báo cập nhật bắt buộc không bị chặn bởi chuyến đang làm.",
+  "previousBuild": "V1.37-20261205-NA-SAVE-PERFORMANCE-01"
 }
