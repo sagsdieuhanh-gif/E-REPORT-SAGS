@@ -1,13 +1,13 @@
 {
-  "version": "V1.40",
-  "displayVersion": "V1.40",
-  "label": "V1.40 - BẢO VỆ BẢN SAO INDEXEDDB",
-  "build": "V1.40-20261206-IDB-REVISION-GUARD-01",
+  "version": "V1.41",
+  "displayVersion": "V1.41",
+  "label": "V1.41 - BẢO VỆ HỒ SƠ VÀ GIẢM TẢI NHÁP",
+  "build": "V1.41-20261206-DAMAGED-ENVELOPE-GUARD-01",
   "releasedAt": "2026-12-06",
-  "type": "idb-revision-guard",
+  "type": "damaged-envelope-guard",
   "base": "Giữ nguyên toàn bộ dữ liệu và chức năng đã ổn định từ E-REPORT-SAGS V2.2; chỉ đặt lại dãy số phiên bản hiển thị",
   "updatePolicy": "required",
-  "notes": "Chặn bản lưu thiếu revision, revision không hợp lệ hoặc cũ hơn ghi đè bản sao có revision; giữ bản sao legacy có dữ liệu nếu local rỗng. Không thay đổi dữ liệu gốc, không tự phục hồi hoặc xóa hồ sơ.",
-  "message": "V1.40: bảo vệ bản sao IndexedDB khỏi bản lưu lỗi.",
-  "previousBuild": "V1.39-20261205-PHOTO-QUICK-NA-HOTFIX-01"
+  "notes": "Chặn lưu hồ sơ khi nguồn bị lỗi hoặc thiếu state; không dùng checkpoint ảnh rút gọn làm hồ sơ đầy đủ. Giảm serialize khi tự lưu và đọc bản nháp theo phạm vi chuyến. Không tự phục hồi hoặc đổi cấu trúc ảnh, quyền hay nghiệp vụ.",
+  "message": "V1.41: bảo vệ hồ sơ lỗi và giảm tải tự lưu.",
+  "previousBuild": "V1.40-20261206-IDB-REVISION-GUARD-01"
 }

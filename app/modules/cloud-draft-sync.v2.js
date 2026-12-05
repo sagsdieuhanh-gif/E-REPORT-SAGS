@@ -96,7 +96,8 @@
     try{
       const db=await openDb();
       const rows=await new Promise((resolve,reject)=>{
-        const q=db.transaction(STORE,'readonly').objectStore(STORE).getAll();
+        const store=db.transaction(STORE,'readonly').objectStore(STORE);
+        const q=store.index('scope').getAll(i.account+'|'+i.flightSessionId+'|');
         q.onsuccess=()=>resolve(q.result||[]);q.onerror=()=>reject(q.error);
       });
       for(const row of rows){

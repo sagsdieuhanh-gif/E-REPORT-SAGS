@@ -294,14 +294,14 @@
       if(!activeFlightSessionId){status();return;}
       const currentScope=scope();
       if(currentScope===coreSnapshotScope&&matchesCoreSnapshot(state,coreSnapshot)){status();return;}
-      const serialized=JSON.stringify(state);
-      if(currentScope===coreSnapshotScope&&coreSnapshot===CORE_UNSUPPORTED&&serialized===lastCore){status();return;}
-      // Only persist when this tab's in-memory state changes, not when another tab edits storage.
-      persist();
+      const expected=captureCoreSnapshot(state),serialized=expected===CORE_UNSUPPORTED?JSON.stringify(state):null;
+      if(currentScope===coreSnapshotScope&&coreSnapshot===CORE_UNSUPPORTED&&serialized!==null&&serialized===lastCore){status();return;}
+      // Verify against a pre-save snapshot, preserving exact JSON fallback for unsupported state.
+      if(persist()===false)throw new Error('Lưu nháp chuyến thất bại');
       const saved=readFlightSessionEnvelope(activeFlightSessionId);
-      if(JSON.stringify(saved.state)!==serialized)throw new Error('Lưu nháp chuyến không khớp');
+      if(expected===CORE_UNSUPPORTED?JSON.stringify(saved.state)!==serialized:!matchesCoreSnapshot(saved.state,expected))throw new Error('Lưu nháp chuyến không khớp');
       coreSnapshot=captureCoreSnapshot(state);coreSnapshotScope=currentScope;
-      lastCore=coreSnapshot===CORE_UNSUPPORTED?serialized:'';storageError=failedDrafts.size>0;
+      lastCore=coreSnapshot===CORE_UNSUPPORTED?JSON.stringify(state):'';storageError=failedDrafts.size>0;
     }catch(e){storageError=true;console.warn('V6.1 local persist failed',e);}
     status();
   }
