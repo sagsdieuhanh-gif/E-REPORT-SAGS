@@ -1,7 +1,7 @@
 {
   "schema": 2,
-  "version": "V1.19",
-  "build": "V1.19-20261205-3U-TOPRIGHT-UNIFIED-UI-01",
+  "version": "V1.20",
+  "build": "V1.20-20261205-3U-ROSTER-DH-FORM-ONLY-01",
   "strategy": "V2.4.8 · strict worker roster mailbox completeness and publish verification",
   "mutableMetadata": [
     "./forms/forms.registry.json",
@@ -42,8 +42,8 @@
       "bytes": 20996
     },
     "./app/boot/11-v476-core.js": {
-      "sha256": "aee041da8b2f2233d76f57b139c36f5d7d2fdd07ab166716106dd235dfa854e1",
-      "bytes": 21841
+      "sha256": "17ec8962557be626dce1827b0663fa913f3595698926a3edb94548eece9b5ed5",
+      "bytes": 26282
     },
     "./app/boot/12-v484SystemDepartmentRoles.js": {
       "sha256": "52294e14bd79556a6e7af93f4d5a20f5a530db2a83bdd17d6794e8eb551a6578",
@@ -842,7 +842,7 @@
       "bytes": 284127
     },
     "./index.html": {
-      "sha256": "db57cc2babffe78b30c6046251228ccf672e0aab50abf751431e3e2eef9f0cfc",
+      "sha256": "67bcef642503823dab69b9bf341696487db013017096a7165d9d990d92611e3f",
       "bytes": 145731
     },
     "./manifest.webmanifest": {
@@ -894,7 +894,7 @@
       "bytes": 8901
     },
     "./service-worker.js": {
-      "sha256": "2cb16b71f5191ad202161b928d705b00deca08e49652671db5f8a3cacca9d1ad",
+      "sha256": "1ed45df2e8a018a972c7d1bbc01f312331c13a60329ba3d896830d611c3476a8",
       "bytes": 22827
     },
     "./storage-recovery.html": {
@@ -902,8 +902,8 @@
       "bytes": 26106
     },
     "./version.json": {
-      "sha256": "aac4bb17f9d0236c339579c9c1cb663501030e9c6479d61a2614856ce9539216",
-      "bytes": 1044
+      "sha256": "131bdb58abb820ab11bdc17bea65760e3e6952296a721e094ef8a25ae559bea1",
+      "bytes": 988
     }
   },
   "mutableAssets": [
