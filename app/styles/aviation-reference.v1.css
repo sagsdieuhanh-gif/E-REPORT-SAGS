@@ -2104,3 +2104,312 @@ html.new-ui-v1.new-ui-v1.new-ui-v1.new-ui-v1 body #aclSimpleModal#aclSimpleModal
   color:#17324d!important;
   -webkit-text-fill-color:#17324d!important;
 }
+
+
+/* E-REPORT SAGS V1.19 — shared SCREEN CHROME only.
+ * Styling is limited to operational screen chrome. Official printed forms,
+ * signatures, data-bound field geometry and PDF exports are untouched.
+ * PC and mobile have distinct layouts but share tokens and control language.
+ */
+@media screen {
+  html.new-ui-v1 {
+    --er-font:"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif;
+    --er-bg:#06131f;
+    --er-panel:#0b1e2c;
+    --er-panel-raised:#102839;
+    --er-input:#102c3f;
+    --er-text:#f2f7fa;
+    --er-muted:#b3cad7;
+    --er-border:rgba(116,186,207,.31);
+    --er-accent:#35cddd;
+    --er-accent-text:#052330;
+    --er-focus:#80e5ed;
+    --er-radius:14px;
+    --er-shadow:0 14px 38px rgba(0,0,0,.28);
+  }
+
+  /* The existing Appearance setting remains authoritative. */
+  html.new-ui-v1[data-ui-theme="light"] {
+    --er-bg:#f1f6fa;
+    --er-panel:#f8fbfe;
+    --er-panel-raised:#ebf3f8;
+    --er-input:#fff;
+    --er-text:#173247;
+    --er-muted:#466174;
+    --er-border:rgba(49,99,126,.28);
+    --er-accent:#0a7896;
+    --er-accent-text:#fff;
+    --er-focus:#0a7896;
+    --er-shadow:0 12px 30px rgba(21,62,83,.12);
+  }
+
+  /* A single visual contract across the outer shell and inner workspaces. */
+  html.new-ui-v1.new-ui-v1 body :is(
+    #v6494AviationHome,.sagsSettingsCenter,
+    .sagsRadioPanel,#fwcModal,#dailyRosterModal,
+    #v181AdminCenter,#v174DataHub,.sagsAdminModal
+  ) {
+    font-family:var(--er-font)!important;
+  }
+  html.new-ui-v1.new-ui-v1 body :is(
+    .sagsSettingsPanel,.sagsAdminPanel,.drPanel,
+    .fwcPanel,.fleetManagerPanel,.v181AdminPanel,
+    .v174DataHubPanel,.finalFormsPanel
+  ) {
+    background:var(--er-panel)!important;
+    color:var(--er-text)!important;
+    border:1px solid var(--er-border)!important;
+    border-radius:var(--er-radius)!important;
+    box-shadow:var(--er-shadow);
+    box-sizing:border-box;
+  }
+  html.new-ui-v1.new-ui-v1 body :is(
+    .sagsSettingsPanel,.sagsAdminPanel,.drPanel,
+    .fwcPanel,.fleetManagerPanel,.v181AdminPanel,
+    .v174DataHubPanel,.finalFormsPanel
+  ) :is(h2,h3,h4) {
+    font-family:var(--er-font)!important;
+    color:var(--er-text)!important;
+    line-height:1.28;
+  }
+  html.new-ui-v1.new-ui-v1 body :is(
+    .sagsSettingsPanel,.sagsAdminPanel,.drPanel,
+    .fwcPanel,.fleetManagerPanel,.v181AdminPanel,
+    .v174DataHubPanel,.finalFormsPanel
+  ) :is(button,input,textarea,select) {
+    font-family:var(--er-font)!important;
+  }
+
+  /* Consistent headers and navigation — preserve operational button wiring. */
+  html.new-ui-v1.new-ui-v1 body :is(
+    #v6494AviationHome .v6494Top,
+    #fwcModal .fwcHead,
+    #dailyRosterModal .drHead,
+    #sagsSettingsCenter .sagsSettingsPanel>header,
+    #v181AdminCenter .v181AdminHead
+  ) {
+    border-bottom:1px solid var(--er-border)!important;
+  }
+  html.new-ui-v1.new-ui-v1 body :is(
+    #sagsSettingsCenter .sagsSettingsNav button,
+    #v6494AviationHome .v6494Nav button,
+    #fwcModal .fwcHead button,
+    #dailyRosterModal .drHead button
+  ) {
+    border-radius:10px!important;
+    min-height:44px;
+  }
+  html.new-ui-v1.new-ui-v1 body :is(
+    #fwcModal .fwcHead,#sagsSettingsCenter .sagsSettingsPanel>header,
+    #v181AdminCenter .v181AdminHead,#dailyRosterModal .drHead
+  ) :is(h2,h3) {
+    font-size:clamp(19px,2vw,24px)!important;
+    line-height:1.22!important;
+    letter-spacing:-.015em;
+  }
+
+  /* Standard reading size and focus for UI-only controls.
+     Do not change form input positions, value areas or print geometry. */
+  html.new-ui-v1.new-ui-v1 body :is(
+    #sagsSettingsCenter,#fwcModal,#dailyRosterModal,
+    #v181AdminCenter,#v174DataHub,.sagsAdminPanel
+  ) :is(input:not([type="checkbox"]),textarea,select) {
+    min-height:44px;
+    max-width:100%;
+    border-radius:10px!important;
+    border-color:var(--er-border)!important;
+    box-sizing:border-box;
+  }
+  html.new-ui-v1.new-ui-v1 body :is(
+    #sagsSettingsCenter,#fwcModal,#dailyRosterModal,
+    #v181AdminCenter,#v174DataHub,.sagsAdminPanel
+  ) :is(button,[role="button"]):not(:disabled) {
+    touch-action:manipulation;
+  }
+  html.new-ui-v1.new-ui-v1 body :is(
+    #sagsSettingsCenter,#fwcModal,#dailyRosterModal,
+    #v181AdminCenter,#v174DataHub,.sagsAdminPanel,#v6494AviationHome
+  ) :is(button,input,textarea,select,[role="button"]):focus-visible {
+    outline:2px solid var(--er-focus)!important;
+    outline-offset:2px!important;
+  }
+  html.new-ui-v1.new-ui-v1 body :is(
+    #sagsSettingsCenter,#fwcModal,#dailyRosterModal,
+    #v181AdminCenter,#v174DataHub,.sagsAdminPanel
+  ) :is(button,[role="button"]):disabled {
+    opacity:.6;
+    cursor:not-allowed;
+  }
+
+  /* Card chrome is shared between My Flight, roster and administration.
+     Content and live action elements are intentionally untouched. */
+  html.new-ui-v1.new-ui-v1 body :is(
+    #fwcModal .fwcFlight,
+    #fwcModal .v1199Card,
+    #dailyRosterModal .drFlightCard,
+    #v181AdminCenter .v181AdminCard,
+    #v174DataHub .v174DataCard
+  ){
+    border-radius:var(--er-radius)!important;
+    border-color:var(--er-border)!important;
+    box-shadow:0 4px 15px rgba(0,0,0,.1)!important;
+  }
+  html.new-ui-v1.new-ui-v1 body :is(
+    #fwcModal .fwcFlight,
+    #dailyRosterModal .drFlightCard,
+    #v181AdminCenter .v181AdminCard,
+    #v174DataHub .v174DataCard
+  ) :is(button,a):focus-visible {
+    outline:2px solid var(--er-focus)!important;
+    outline-offset:2px!important;
+  }
+
+  /* Settings uses the same panel, tabs and spacing as the aviation shell. */
+  html.new-ui-v1.new-ui-v1 body #sagsSettingsCenter .sagsSettingsPanel {
+    max-width:min(1160px,calc(100vw - 24px))!important;
+  }
+  html.new-ui-v1.new-ui-v1 body #sagsSettingsCenter .sagsSettingsNav {
+    border-right:1px solid var(--er-border);
+  }
+  html.new-ui-v1.new-ui-v1 body #sagsSettingsCenter .sagsSettingsNav button[data-tab].active {
+    border-color:var(--er-border)!important;
+  }
+
+  /* Unified sheet frames. Full-screen mobile editors retain their established sizing. */
+  html.new-ui-v1.new-ui-v1 body :is(
+    #quickTimeModal .quickTimePanel,
+    #fs09QuickModal .fs09qPanel,
+    #sagsQuickEntry .sq-card
+  ) {
+    border:1px solid var(--er-border)!important;
+    box-shadow:var(--er-shadow)!important;
+    font-family:var(--er-font)!important;
+  }
+  html.new-ui-v1.new-ui-v1 body #sagsQuickEntry :is(button,input) {
+    font-family:var(--er-font)!important;
+  }
+
+  /* 3U SMS launcher: always in the upper-right viewport, never draggable.
+     Above the flight toolbar/mobile dock (z<=24880), below security dialogs. */
+  html.new-ui-v1 body #v476ThreeUQuick {
+    position:fixed!important;
+    top:calc(78px + env(safe-area-inset-top))!important;
+    right:calc(16px + env(safe-area-inset-right))!important;
+    bottom:auto!important;
+    left:auto!important;
+    z-index:29990!important;
+    min-height:48px;
+    border-radius:12px!important;
+    background:linear-gradient(145deg,#087b9b,#0c4b72)!important;
+    border:1px solid rgba(128,229,237,.7)!important;
+    color:#fff!important;
+    font-family:var(--er-font)!important;
+    font-size:13px!important;
+    box-shadow:0 10px 26px rgba(0,0,0,.34)!important;
+    cursor:pointer!important;
+    touch-action:manipulation!important;
+  }
+  html.new-ui-v1 body #v476ThreeUQuick.ready {display:inline-flex!important}
+  html.new-ui-v1 body #v476ThreeUQuick:not(.ready) {display:none!important}
+  /* Report launcher should not cover the close/Next controls of a modal editor. */
+  html.new-ui-v1 body.sags-quicktime-open #v476ThreeUQuick.ready,
+  html.new-ui-v1 body:has(#sagsQuickEntry.open) #v476ThreeUQuick.ready {
+    display:none!important;
+  }
+
+  /* 3U actions open in the same upper-right area; tap the backdrop to close. */
+  html.new-ui-v1 body #v479ThreeUActionModal {
+    z-index:60080!important;
+    position:fixed!important;
+    inset:0!important;
+    align-items:flex-start!important;
+    justify-content:flex-end!important;
+    padding:calc(135px + env(safe-area-inset-top))
+            calc(16px + env(safe-area-inset-right))
+            calc(16px + env(safe-area-inset-bottom))
+            calc(16px + env(safe-area-inset-left))!important;
+    background:rgba(3,12,19,.42)!important;
+    box-sizing:border-box!important;
+    overflow:auto!important;
+  }
+  html.new-ui-v1 body #v479ThreeUActionModal .v479ThreeUActionPanel {
+    width:min(100%,350px)!important;
+    max-height:calc(100dvh - 160px)!important;
+    overflow:auto!important;
+    margin:0!important;
+    background:var(--er-panel)!important;
+    color:var(--er-text)!important;
+    border:1px solid var(--er-border)!important;
+    border-radius:var(--er-radius)!important;
+    box-shadow:var(--er-shadow)!important;
+    padding:18px!important;
+  }
+  html.new-ui-v1 body #v479ThreeUActionModal .v479ThreeUActionTitle {
+    font:800 17px/1.25 var(--er-font)!important;
+    color:var(--er-text)!important;
+  }
+  html.new-ui-v1 body #v479ThreeUActionModal .v479ThreeUActionSub {
+    color:var(--er-muted)!important;
+    font:600 13px/1.4 var(--er-font)!important;
+  }
+  html.new-ui-v1 body #v479ThreeUActionModal .v479ThreeUActionBtn {
+    font:700 13px/1.35 var(--er-font)!important;
+    min-height:48px!important;
+    border-radius:10px!important;
+    white-space:normal;
+  }
+  html.new-ui-v1 body #v476ThreeUModal {
+    z-index:60100!important;
+  }
+  html.new-ui-v1 body #v476ThreeUModal>.sagsAdminPanel {
+    max-width:min(560px,calc(100vw - 24px))!important;
+  }
+
+  @media(max-width:767px) {
+    html.new-ui-v1.new-ui-v1 body :is(.sagsAdminPanel,.drPanel,.fwcPanel,.sagsSettingsPanel) {
+      max-width:calc(100vw - 12px)!important;
+      border-radius:12px!important;
+    }
+    html.new-ui-v1.new-ui-v1 body #sagsSettingsCenter .sagsSettingsPanel {
+      max-width:100%!important;
+    }
+    html.new-ui-v1.new-ui-v1 body #sagsSettingsCenter .sagsSettingsNav {
+      border-right:0;
+      border-bottom:1px solid var(--er-border);
+    }
+    html.new-ui-v1 body #v476ThreeUQuick {
+      top:calc(70px + env(safe-area-inset-top))!important;
+      right:calc(10px + env(safe-area-inset-right))!important;
+      min-width:112px!important;
+      min-height:46px!important;
+      font-size:12px!important;
+    }
+    html.new-ui-v1 body #v479ThreeUActionModal {
+      padding-top:calc(124px + env(safe-area-inset-top))!important;
+      padding-left:10px!important;
+      padding-right:calc(10px + env(safe-area-inset-right))!important;
+    }
+    html.new-ui-v1 body #v479ThreeUActionModal .v479ThreeUActionPanel {
+      max-height:calc(100dvh - 145px)!important;
+    }
+    html.new-ui-v1.new-ui-v1 body :is(#quickTimeModal .quickTimePanel,#fs09QuickModal .fs09qPanel) {
+      border-radius:0!important;
+    }
+  }
+  @media(max-height:560px) {
+    html.new-ui-v1 body #v479ThreeUActionModal {
+      padding-top:calc(65px + env(safe-area-inset-top))!important;
+    }
+    html.new-ui-v1 body #v479ThreeUActionModal .v479ThreeUActionPanel {
+      max-height:calc(100dvh - 75px)!important;
+    }
+  }
+  @media(prefers-reduced-motion:reduce) {
+    html.new-ui-v1 body #v476ThreeUQuick,
+    html.new-ui-v1 body #v479ThreeUActionModal .v479ThreeUActionPanel {
+      animation:none!important;
+      transition:none!important;
+    }
+  }
+}
+
