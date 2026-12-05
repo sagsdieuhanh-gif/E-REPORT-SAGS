@@ -1,7 +1,7 @@
 {
   "schema": 2,
-  "version": "V1.21",
-  "build": "V1.21-20261205-AVIATION-UI-UNIFIED-RESPONSIVE-01",
+  "version": "V1.22",
+  "build": "V1.22-20261205-ADMIN-SVG423-VECTOR-LAB-01",
   "strategy": "V2.4.8 · strict worker roster mailbox completeness and publish verification",
   "mutableMetadata": [
     "./forms/forms.registry.json",
@@ -188,6 +188,10 @@
     "./app/modules/admin-reset.v503hf2.js": {
       "sha256": "820a96f835cc27e5aa7f98eb1c2093739fdde6b4975b381accc42df4a62acc38",
       "bytes": 14814
+    },
+    "./app/modules/admin-svg423-lab.v1.js": {
+      "sha256": "7f06fd57bbc12f57fa31b1d50e1ec0c073e82d577f2bd3cea931efe6f4b394b6",
+      "bytes": 23380
     },
     "./app/modules/ai.js": {
       "sha256": "d498729b1ec6b1553c11e8ec3e4ad521158b8ac9610d55cc503c2ab7cadd3a78",
@@ -842,8 +846,8 @@
       "bytes": 284127
     },
     "./index.html": {
-      "sha256": "9c95351ba689c11a7f44d54a0802ad93d4d5e6f97aa165f7830a3186b45dba4a",
-      "bytes": 146379
+      "sha256": "505e5f0ca2acd6b79b0a983ed150f6b3add1b8476b0bf5dd5a56186a437feadd",
+      "bytes": 148530
     },
     "./manifest.webmanifest": {
       "sha256": "37bed2c9d467c863170a40049ca253d38862ef43a67b4d3d6a939d93302ba721",
@@ -894,8 +898,8 @@
       "bytes": 8901
     },
     "./service-worker.js": {
-      "sha256": "67c7503dca841d05d6cc0c4612f66ca2d1583d6e34107b69e97a17249efdbc0c",
-      "bytes": 22851
+      "sha256": "c989f5550ccbe629c314a9286b8cfb6a5558ada52746e2d1c159512baee3bd52",
+      "bytes": 22830
     },
     "./storage-recovery.html": {
       "sha256": "08817204a946fbdfa404e8c083dd0c2016e935fb8fe56ff8ef99f405978d3df6",
