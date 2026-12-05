@@ -501,7 +501,7 @@ async function personalGroups(date,fid='',online=false){
  // preserving the roster source and historic data for FSAGS 54/94 derivation.
  all=manifestItems.filter(x=>norm(x.user||x.targetUser)===owner&&(!fid||S(x.flightId)===S(fid))),
  dd=dedupeItems(date,all),displayItems=dd.items.filter(x=>!(U(x.roleKey)==='CBTT'&&canonicalForm(x)==='FINAL')),
- local=man.fromDeviceCache&&!online&&!fid,states=await Promise.all(displayItems.map(x=>local?(queueStatusCache.get(owner+'|'+S(x.assignmentId))?.promise?.catch(()=>x)||x):readState(x.assignmentId)));
+ local=man.fromDeviceCache&&!online&&!fid,states=await Promise.all(local?displayItems.map(x=>queueStatusCache.get(owner+'|'+S(x.assignmentId))?.promise?.catch(()=>x)||x):displayItems.map(x=>readState(x.assignmentId)));
  if(me()!==owner)throw new Error('Đã đổi tài khoản; mở lại My Flight.');
  const groups=groupTasks(displayItems.map((item,i)=>({item,st:states[i]})).filter(x=>itemCompleted(x.item,x.st)||root.sagsAirlineFormPolicy?.allowed(x.item,x.item.formGroup)!==false));
  for(const g of groups){const fid0=S(g?.primary?.flightId);g.flightAssignments=manifestItems.filter(x=>{if(U(x.roleKey)==='CBTT'&&canonicalForm(x)==='FINAL')return false;if(fid0&&S(x.flightId)===fid0)return true;return g.key.includes('|')&&flightKey(x)===g.key&&(!S(x.acReg)||!S(g.primary.acReg)||U(x.acReg)===U(g.primary.acReg))})}
