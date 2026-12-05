@@ -42,8 +42,8 @@
       "bytes": 20996
     },
     "./app/boot/11-v476-core.js": {
-      "sha256": "17ec8962557be626dce1827b0663fa913f3595698926a3edb94548eece9b5ed5",
-      "bytes": 26282
+      "sha256": "789bf11ac4d5034b84862187c9cfe1be545815fff8ee5f3c51d3eb8cde14fcf8",
+      "bytes": 24427
     },
     "./app/boot/12-v484SystemDepartmentRoles.js": {
       "sha256": "52294e14bd79556a6e7af93f4d5a20f5a530db2a83bdd17d6794e8eb551a6578",
