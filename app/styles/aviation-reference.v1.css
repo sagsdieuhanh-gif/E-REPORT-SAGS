@@ -2311,6 +2311,11 @@ html.new-ui-v1.new-ui-v1.new-ui-v1.new-ui-v1 body #aclSimpleModal#aclSimpleModal
   }
   html.new-ui-v1 body #v476ThreeUQuick.ready {display:inline-flex!important}
   html.new-ui-v1 body #v476ThreeUQuick:not(.ready) {display:none!important}
+  /* Report launcher should not cover the close/Next controls of a modal editor. */
+  html.new-ui-v1 body.sags-quicktime-open #v476ThreeUQuick.ready,
+  html.new-ui-v1 body:has(#sagsQuickEntry.open) #v476ThreeUQuick.ready {
+    display:none!important;
+  }
 
   /* 3U actions open in the same upper-right area; tap the backdrop to close. */
   html.new-ui-v1 body #v479ThreeUActionModal {
