@@ -38,6 +38,11 @@ function waitMailbox(pending,owner,d){
 async function ensureMailbox(d){
   d=S(d)||dateNow();const u=me();if(!u||role()==='AD')throw new Error('Chưa xác định được tài khoản nhận phân công.');
   if(live.user!==u||live.date!==d){teardown();live.user=u;live.date=d;const cached=localRead(u,d);if(cached){live.items=cached;live.local=true}}
+  // Offline browsing only: never start a Firebase request or wait for its timeout.
+  if(root.navigator?.onLine===false){
+    if(live.loaded||live.local)return live.items;
+    throw new Error('Chưa có phân công đã lưu trên máy. Kết nối mạng để tải dữ liệu đầu ca.');
+  }
   if(live.loaded)return live.items;
   if(live.promise)return waitMailbox(live.promise,u,d);
   if(typeof root.sagsV470Ref!=='function'){
@@ -50,7 +55,8 @@ async function ensureMailbox(d){
     live.ref=ref;const handler=snap=>{
       if(live.user!==owner||live.date!==day)return;
       const next=compact(snap?.val?.()||{},owner,day),changed=JSON.stringify(next)!==JSON.stringify(live.items);
-      live.items=next;live.loaded=true;live.local=false;if(changed)persistLocal();
+      const firstSnapshot=!live.loaded;
+      live.items=next;live.loaded=true;live.local=false;if(changed||firstSnapshot)persistLocal();
       if(live.resolve){live.resolve(next);live.resolve=null;live.reject=null;live.promise=null}
       if(changed){root.sagsV477InvalidateQueueStatus?.();repaintSoon();try{root.dispatchEvent(new CustomEvent('sags:personal-roster-updated',{detail:{opDate:day,user:owner}}))}catch(_){}}
     };
@@ -69,13 +75,13 @@ root.sagsV478ManifestForWorker=async function(opDate){
     if(S(item.opDate)!==d||item.active===false||item.duplicateInactive===true)continue;
     items[id]={...item,user:u,targetUser:u};
   }
-  return {opDate:d,items,mailboxLite:true,fromDeviceCache:live.local};
+  return {opDate:d,items,mailboxLite:true,fromDeviceCache:live.local||root.navigator?.onLine===false};
 };
 root.sagsV477ManifestForWorker=root.sagsV478ManifestForWorker;
 root.sagsV478MailboxStats=()=>({user:live.user,date:live.date,loaded:live.loaded,local:live.local,items:Object.keys(live.items).length,query:'opDate == selected day'});
 root.sagsV478GetAssignmentFast=function(aid,opDate){
   const d=S(opDate)||dateNow(),u=me(),id=S(aid);
-  if(!id||!u||live.user!==u||live.date!==d||!live.loaded||live.local)return null;
+  if(root.navigator?.onLine===false||!id||!u||live.user!==u||live.date!==d||!live.loaded||live.local)return null;
   const item=live.items[id];
   if(!item||item.active===false||item.duplicateInactive===true||norm(item.targetUser||item.user)!==u||S(item.opDate)!==d)return null;
   return {...item,user:u,targetUser:u};
@@ -311,6 +317,6 @@ function scheduleCanonicalCheck(delay=80){
 }
 root.sagsV478OpenMyFlightLite=openLite;root.sagsV478RefreshMyFlightLite=refreshLite;root.sagsV478InstallCanonicalMyFlight=assertCanonical;
 const baseApplyRoleUI=root.applyRoleUI;if(typeof baseApplyRoleUI==='function'&&!baseApplyRoleUI.__v6424MyFlightAuthority){const wrapped=function(){const out=baseApplyRoleUI.apply(this,arguments);scheduleCanonicalCheck(90);return out};wrapped.__v6424MyFlightAuthority=true;wrapped.__v6424Base=baseApplyRoleUI;root.applyRoleUI=wrapped;try{applyRoleUI=wrapped}catch(_){}}
-install();scheduleCanonicalCheck(150);setTimeout(()=>scheduleCanonicalCheck(80),1200);root.addEventListener?.('pageshow',()=>scheduleCanonicalCheck(70),{passive:true});root.addEventListener?.('focus',()=>scheduleCanonicalCheck(70),{passive:true});document.addEventListener?.('visibilitychange',()=>{if(!document.hidden)scheduleCanonicalCheck(80)},{passive:true});
+install();scheduleCanonicalCheck(150);setTimeout(()=>scheduleCanonicalCheck(80),1200);root.addEventListener?.('pageshow',()=>scheduleCanonicalCheck(70),{passive:true});root.addEventListener?.('focus',()=>scheduleCanonicalCheck(70),{passive:true});root.addEventListener?.('online',()=>scheduleCanonicalCheck(70),{passive:true});document.addEventListener?.('visibilitychange',()=>{if(!document.hidden)scheduleCanonicalCheck(80)},{passive:true});
 root.sagsV477MailboxStats=root.sagsV478MailboxStats;
 })(typeof window!=='undefined'?window:globalThis);

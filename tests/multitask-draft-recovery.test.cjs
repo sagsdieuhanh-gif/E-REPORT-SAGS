@@ -43,9 +43,9 @@ function pvhk(drafts=new Map()){
 // Actual quick-entry display and bag parser restore digits/empty and both bag parts.
 {
  const s=read('app/modules/quick-entry.v1.js'),drafts=new Map([['pax|quick',{value:'12'}],['bags|pcs',{value:'120'}],['bags|kg',{value:'23'}]]);
- const ui={};for(const k of ['heading','value','title','count','error','hint','restore','discard','prev','next'])ui[k]={value:'',focus(){},select(){}};
+ const ui={};for(const k of ['heading','value','title','count','error','hint','restore','discard','prev','next','slash','calc','calcPanel'])ui[k]={value:'',focus(){},select(){}};
  const c={console,state:{pax:'10',bags:'100/2000'},ui,session:{heading:'Pax',steps:[{key:'pax',kind:'pax',label:'PAX'}],index:0,bags:new Map()},root:{sagsV61Draft:{read:(k,p)=>drafts.get(k+'|'+p)}},ensureUi:()=>ui,document:{activeElement:ui.value},matchMedia:()=>({matches:true})};vm.createContext(c);
- for(const name of ['numberText','parseBag','bagDraft','display'])vm.runInContext(fn(s,name),c);
+ for(const name of ['numberText','parseBag','bagDraft','quickSlashAllowed','display'])vm.runInContext(fn(s,name),c);
  c.display();assert.equal(ui.value.value,'12');assert.equal(ui.restore.hidden,true);
  drafts.set('pax|quick',{value:''});c.display();assert.equal(ui.value.value,'','an intentional clear also resumes');
  const b=c.bagDraft('bags');assert.equal(b.pcs,'120');assert.equal(b.kg,'23');assert.equal(b.dirty,true);
