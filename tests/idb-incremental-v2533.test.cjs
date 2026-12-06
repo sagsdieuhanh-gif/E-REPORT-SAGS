@@ -34,5 +34,22 @@ const c={indexedDB,document:{readyState:'loading',getElementById:()=>null,addEve
  await assert.rejects(writing,/cũ hơn/);
  assert.equal((await api.getEnvelope('F2')).state.sigArr,'SIGNATURE');
  envs.F2={v22LocalRevision:21,state:{note:''}};const newer=await api.mirrorCurrentLocalStorage(['F2']);assert.equal(newer.errors.length,0);assert.equal((await api.getEnvelope('F2')).state.note,'','explicit newer clearing remains allowed');
+ // Recovery cannot overwrite a primary, restore an active/deleted session, or cross accounts.
+ const local=new Map();c.localStorage={getItem:k=>local.get(k)??null,setItem:(k,v)=>local.set(k,v)};
+ c.sagsStorageOwnerKey=()=> 'USER_'+username;c.sagsOwnedKey=k=>k+'::'+username;
+ c.flightSessionStorageKey=id=>'flight:'+username+':'+id;c.activeFlightSessionId='F1';
+ c.confirm=()=>true;c.sagsV622VerifiedWrite=(k,v)=>{local.set(k,JSON.stringify(v));envs[k.split(':').pop()]=JSON.parse(JSON.stringify(v))};
+ c.MessageChannel=class{constructor(){this.port1={close(){}};this.port2={send:v=>this.port1.onmessage({data:v}),close(){}}}};
+ let count=1;c.navigator={serviceWorker:{controller:{postMessage:(d,p)=>p[0].send({ok:true,count})}}};
+ list.push({id:'REC',updatedAt:1,initialGroup:'fsags',rosterAssignmentId:'A'});
+ await api.putEnvelope('REC',{v22LocalRevision:100,mainForm:'fsags',rosterAssignmentId:'A',state:{sig:'SIGN',attachments:[{data:'PHOTO'}]}});
+ await assert.rejects(api.restoreMissingEnvelope('F1'),/đang mở/);
+ await assert.rejects(api.restoreMissingEnvelope('DELETED'),/danh sách/);
+ local.set(c.flightSessionStorageKey('REC'),'DAMAGED');await assert.rejects(api.restoreMissingEnvelope('REC'),/không ghi đè/);assert.equal(local.get(c.flightSessionStorageKey('REC')),'DAMAGED');
+ local.delete(c.flightSessionStorageKey('REC'));count=2;await assert.rejects(api.restoreMissingEnvelope('REC'),/cửa sổ/);assert.equal(local.size,0);
+ count=1;assert.equal(await api.restoreMissingEnvelope('REC'),true);assert.equal(JSON.parse(local.get(c.flightSessionStorageKey('REC'))).state.sig,'SIGN');
+ assert.equal(JSON.parse(local.get(c.flightSessionStorageKey('REC'))).state.attachments[0].data,'PHOTO');
+ assert.equal((await api.getEnvelope('REC')).state.sig,'SIGN');
+ await assert.rejects(api.restoreMissingEnvelope('REC'),/không ghi đè/);
  console.log('V2.5.33 IndexedDB: changed-flight-only mirror, queued save follow-up, retained other flights and account-switch isolation passed');
 })().catch(e=>{console.error(e);process.exitCode=1});

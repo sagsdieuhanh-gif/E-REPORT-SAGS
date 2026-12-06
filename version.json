@@ -1,13 +1,13 @@
 {
-  "version": "V1.42",
-  "displayVersion": "V1.42",
-  "label": "V1.42 - SỬA XÁC MINH NHÁP KHI MỞ CHUYẾN",
-  "build": "V1.42-20261206-DRAFT-VERIFY-HOTFIX-01",
+  "version": "V1.43",
+  "displayVersion": "V1.43",
+  "label": "V1.43 - KHÔI PHỤC HỒ SƠ BỊ THIẾU",
+  "build": "V1.43-20261206-MISSING-FLIGHT-RECOVERY-01",
   "releasedAt": "2026-12-06",
-  "type": "draft-verify-hotfix",
+  "type": "missing-flight-recovery",
   "base": "Giữ nguyên toàn bộ dữ liệu và chức năng đã ổn định từ E-REPORT-SAGS V2.2; chỉ đặt lại dãy số phiên bản hiển thị",
   "updatePolicy": "required",
-  "notes": "Xác minh lại bản nháp và hồ sơ đã lưu trước khi gỡ lỗi cũ; chuẩn hóa chữ nhất quán; tránh báo lỗi giả khi JSON bỏ trường undefined. Giữ chặn khi ghi lỗi thật, bản nháp hỏng hoặc chưa xác minh.",
-  "message": "V1.42: sửa lỗi chặn mở chuyến do xác minh bản nháp.",
-  "previousBuild": "V1.41-20261206-DAMAGED-ENVELOPE-GUARD-01"
+  "notes": "Thêm nút khôi phục hồ sơ bị thiếu trong Cài đặt / Dữ liệu & đồng bộ. Chỉ phục hồi chuyến chưa mở còn trong danh sách từ bản sao IndexedDB hợp lệ, cùng tài khoản, mã phân công và biểu mẫu; xác nhận một cửa sổ và đọc lại. Không ghi đè hồ sơ gốc, không xóa bản sao.",
+  "message": "V1.43: khôi phục có xác nhận từ IndexedDB.",
+  "previousBuild": "V1.42-20261206-DRAFT-VERIFY-HOTFIX-01"
 }
