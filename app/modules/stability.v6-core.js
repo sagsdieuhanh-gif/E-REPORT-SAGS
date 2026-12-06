@@ -188,10 +188,15 @@
   const offlineKey=d=>sagsOwnedKey('sagsOfflinePreparedV146:'+d);
   const offlineForm=v=>{const g=String(v||'').toLowerCase();return g==='fsags423'?'fsags':g};
   const offlineSupported=new Set(['fsags','fsags421','fsags551']);
+  function offlineMailbox(d){
+    try{const u=offlineOwner(),safe=v=>String(v).replace(/[.#$\[\]\/]/g,'_'),x=JSON.parse(localStorage.getItem('sags:mail-day:v478:'+safe(u)+':'+safe(d))||'null');
+      return x?.user===u&&x.date===d&&typeof x.generation==='string'&&x.generation&&Number.isFinite(x.atMs)&&x.items?x:null
+    }catch(_){return null}
+  }
   function offlinePack(d){
     try{
       const p=JSON.parse(localStorage.getItem(offlineKey(d))||'null'),now=Date.now();
-      if(!p||!offlineUid()||p.uid!==offlineUid()||p.owner!==offlineOwner()||p.date!==d||p.build!==offlineBuild()||!Number.isFinite(p.at)||!Number.isFinite(p.until)||now<p.at||now>=p.until||!p.items)return null;
+      if(!p||!p.mailGeneration||p.mailGeneration!==offlineMailbox(d)?.generation||!offlineUid()||p.uid!==offlineUid()||p.owner!==offlineOwner()||p.date!==d||p.build!==offlineBuild()||!Number.isFinite(p.at)||!Number.isFinite(p.until)||now<p.at||now>=p.until||!p.items)return null;
       return p;
     }catch(_){return null}
   }
@@ -218,8 +223,8 @@
     return ['CLAIMED','IN_PROGRESS','ACTIVE','WORKING'].includes(status)&&claimant===owner&&claimed>0&&claimed>reassigned&&!st.flightCloseoutV6445&&!st.skippedNoEform&&!st.autoSkippedByNextUser;
   }
   async function prepareOfflineClaims(date,rows,assets){
-    const owner=offlineOwner(),uid=offlineUid(),build=offlineBuild();
-    const same=()=>owner&&uid&&build&&owner===offlineOwner()&&uid===offlineUid()&&build===offlineBuild()&&navigator.onLine!==false;
+    const owner=offlineOwner(),uid=offlineUid(),build=offlineBuild(),mail=offlineMailbox(date);
+    const same=()=>owner&&uid&&build&&mail&&mail.generation===offlineMailbox(date)?.generation&&owner===offlineOwner()&&uid===offlineUid()&&build===offlineBuild()&&navigator.onLine!==false;
     if(!same()||!assets?.ok||assets.build!==build||!navigator.serviceWorker?.controller)throw Error('Chưa xác minh đủ phiên bản offline trên máy.');
     const radio=await root.SAGSRosterOpenGuard.requireRadio();
     if(!same()||radio.uid!==uid)throw Error('Tài khoản đã thay đổi.');
@@ -240,12 +245,12 @@
         const group=offlineForm(row.formGroup);
         if(!assets.groups?.some(g=>offlineForm(g)===group))continue;
         const st=(await bounded(root.sagsV470Ref('roster_sessions/'+String(row.assignmentId).replace(/[.#$\[\]\/]/g,'_')).once('value'))).val();
-        if(!claimedForOffline(st,owner)||!same())continue;
+        if(!claimedForOffline(st,owner)||Number(st.claimedAtMs)<=Number(row.reassignedAtMs||0)||!same())continue;
         items[row.assignmentId]={id:meta.id,fid:String(row.flightId),group,reassigned:Number(row.reassignedAtMs||0),claimedAtMs:Number(st.claimedAtMs)};
       }catch(e){console.warn('Offline claim check',e?.message||e)}
     }
     if(!same()||!await connected()||!same()||Date.now()>=until)throw Error('Chưa xác minh kết nối hoặc ca đã thay đổi.');
-    const pack={owner,uid,build,date,at:Date.now(),until,items},encoded=JSON.stringify(pack),key=offlineKey(date);
+    const pack={owner,uid,build,date,mailGeneration:mail.generation,at:Date.now(),until,items},encoded=JSON.stringify(pack),key=offlineKey(date);
     localStorage.setItem(key,encoded);
     if(localStorage.getItem(key)!==encoded)throw Error('Chưa lưu được danh sách sẵn sàng offline.');
     return Object.keys(items).length;
@@ -277,22 +282,23 @@
     const owner=user(),same=()=>!!owner&&user()===owner;
     const current=()=>same()&&document.getElementById('fwcModal')?.classList.contains('show')&&document.getElementById('fwcDate')?.value===d;
     const status=text=>{if(current()){const e=$('fwcStatus');if(e)e.textContent=text}};
-    const busy=on=>{if(current()){const btn=$('v130Pack');if(btn){btn.disabled=on;btn.textContent=on?'ĐANG TẢI OFFLINE…':'TẢI OFFLINE ĐẦU CA'}}};
+    const busy=on=>{if(current()){const btn=$('v477Refresh');if(btn){btn.disabled=on;btn.textContent=on?'ĐANG TẢI CHUYẾN…':'TẢI / CẬP NHẬT CHUYẾN'}}};
     shiftBusy=true;busy(true);status('Đang tải danh sách phân chuyến…');
     try{
       const man=await root.sagsV478ManifestForWorker(d,true);
       if(!same())return;if(man.fromDeviceCache)throw Error('Chưa lấy được roster mới; đang giữ bản đã lưu.');
       const rows=Object.values(man.items),groups=[...new Set(rows.map(x=>root.sagsAirlineFormPolicy?.canon(x.formGroup)||String(x.formGroup||'').toLowerCase()).filter(x=>x&&!['final','unit_task'].includes(x)))];
-      if(current()){await root.sagsV478OpenMyFlightLite(d);busy(true)}
+      if(current()){await root.__SAGS_DAILY_ROSTER_FINAL_V1199?.renderPersonal?.(d,false,true);busy(true)}
+      if(!same())return;
       if(!groups.length){status(rows.length+' phân công · không có nhóm biểu mẫu cần tải.');return}
-      status(rows.length+' phân công đã tải · đang chuẩn bị tài nguyên offline…');
+      status(rows.length+' phân công đã lưu trên máy · đang chuẩn bị tài nguyên…');
       const result=await prepareAssets(groups);
       if(!same())return;
       let ready=0;
       if(result?.ok){status('Đang xác minh hồ sơ đã nhận và bộ đàm…');ready=await prepareOfflineClaims(d,rows,result)}
-      const msg=result?.ok?ready+'/'+rows.length+' phân công sẵn sàng mở nháp offline · '+result.ready+'/'+result.total+' tài nguyên. Chuyến chưa nhận hoặc chưa đủ hồ sơ cần mạng.':'Đã tải '+rows.length+' phân công · chưa đủ tài nguyên: '+(result?.error||result?.failed?.join(', ')||'hãy tải lại.');
+      const msg=result?.ok?'Đã tải '+rows.length+' phân công · '+ready+'/'+rows.length+' đủ điều kiện mở nháp offline · '+result.ready+'/'+result.total+' tài nguyên. Chuyến chưa nhận vẫn cần mạng.':'Đã tải '+rows.length+' phân công · chưa đủ tài nguyên: '+(result?.error||result?.failed?.join(', ')||'hãy tải lại.');
       status(msg+(result?.ok&&!navigator.serviceWorker?.controller?' · Mở lại ứng dụng khi thuận tiện để kích hoạt chế độ offline.':''));
-    }catch(e){const msg=String(e?.message||e);status(msg)}finally{shiftBusy=false;busy(false)}
+    }catch(e){status('Chưa hoàn tất tải / cập nhật chuyến: '+String(e?.message||e)+'. Dữ liệu nhập trước đó được giữ nguyên.')}finally{shiftBusy=false;busy(false)}
   };
   function showPending(){
     const g=String(typeof activeFormGroup==='undefined'?'':activeFormGroup),cloud=root.sagsDraftV2Status?.()||{},mail=root.sagsV478MailboxStats?.()||{};

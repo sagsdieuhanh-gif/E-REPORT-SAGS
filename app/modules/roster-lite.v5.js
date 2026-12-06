@@ -36,8 +36,9 @@ async function ensureMailbox(d,force=false){
  const ref=root.sagsV470Ref(`roster_mail/${safe(u)}/items`).orderByChild('opDate').equalTo(d);
  const snap=await Promise.race([ref.once('value'),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Tải phân chuyến quá thời gian.')),12000)})]);
  if(scope!==live||me()!==u)throw Error('Đã đổi tài khoản hoặc ngày.');
- const items=compact(snap?.val?.()||{},u,d);scope.items=items;scope.loaded=true;scope.local=false;
- try{const k=cacheKey(u,d),v=JSON.stringify({user:u,date:d,atMs:Date.now(),items});localStorage.setItem(k,v);if(localStorage.getItem(k)!==v)scope.local=true}catch(_){scope.local=true}
+ const items=compact(snap?.val?.()||{},u,d),k=cacheKey(u,d),v=JSON.stringify({user:u,date:d,atMs:Date.now(),generation:Math.random().toString(36).slice(2),items});
+ localStorage.setItem(k,v);if(localStorage.getItem(k)!==v)throw Error('Chưa lưu được phân công.');
+ scope.items=items;scope.loaded=true;scope.local=false;
  root.sagsV477InvalidateQueueStatus?.();return items;
  }catch(e){if(scope===live&&me()===u&&(scope.loaded||scope.local)){scope.local=true;return scope.items}throw e}finally{clearTimeout(timer)}})();
  scope.promise=read;try{return await read}finally{if(scope.promise===read)scope.promise=null}
@@ -132,11 +133,10 @@ function installFlightListObserver(){
 function drawShell(d){
   const modal=ensureModal();modal.hidden=false;modal.style.removeProperty('display');modal.classList.add('show');root.sagsOverlayLayout?.refresh();
   const host=document.getElementById('fwcBody');if(!host)return false;installFlightListObserver();
-  host.innerHTML='<div class="fwcTools"><input id="fwcDate" type="date"><input id="sagsFlightSearch" type="search" placeholder="Tìm chuyến" aria-label="Tìm số hiệu chuyến bay" autocomplete="off"><button class="fwcBtn" id="v477Refresh" type="button" aria-label="Tải phân chuyến" title="Tải phân chuyến">TẢI CHUYẾN</button></div><button type="button" class="fwcBtn" id="v130Pack">TẢI OFFLINE ĐẦU CA</button><div class="fwcStatus" id="fwcStatus" role="status">Đang tải công việc…</div><div id="fwcList" class="v1199Queue"></div>';
+  host.innerHTML='<div class="fwcTools"><input id="fwcDate" type="date"><input id="sagsFlightSearch" type="search" placeholder="Tìm chuyến" aria-label="Tìm số hiệu chuyến bay" autocomplete="off"><button class="fwcBtn" id="v477Refresh" type="button">TẢI / CẬP NHẬT CHUYẾN</button></div><div class="fwcStatus" id="fwcStatus" role="status">Đang tải công việc…</div><div id="fwcList" class="v1199Queue"></div>';
   const inp=document.getElementById('fwcDate');inp.value=d;inp.onchange=()=>root.flightWorkspaceOpenList?.(inp.value);
   document.getElementById('v477Refresh').onclick=()=>root.flightWorkspaceRefresh?.();
-  document.getElementById('v130Pack').onclick=()=>{if(root.sagsPrepareShiftOffline)return root.sagsPrepareShiftOffline(d);alert('Tải lại ứng dụng để dùng offline.')};
-  try{sessionStorage.setItem('sagsV36FwcDate',d)}catch(_){}
+   try{sessionStorage.setItem('sagsV36FwcDate',d)}catch(_){}
   return true;
 }
 let v478RoleTab='pending';
@@ -265,14 +265,14 @@ async function openLite(requestedDate,force=false){
     for(let i=0;typeof renderer!=='function'&&i<20;i++){await new Promise(r=>setTimeout(r,50));renderer=root.__SAGS_DAILY_ROSTER_FINAL_V1199?.renderPersonal}
     if(typeof renderer!=='function')throw new Error('MY FLIGHT renderer mới chưa sẵn sàng; không dùng giao diện legacy.');
     await renderer(d,false,!man.fromDeviceCache);return true;
-  }catch(e){console.warn('My Flight read failed',e);const el=document.getElementById('fwcStatus');if(el)el.textContent=S(e?.message||e)+' · Bấm TẢI CHUYẾN hoặc TẢI OFFLINE ĐẦU CA.';return false}
+  }catch(e){console.warn('My Flight read failed',e);const el=document.getElementById('fwcStatus');if(el)el.textContent=S(e?.message||e)+' · Bấm TẢI / CẬP NHẬT CHUYẾN.';return false}
 }
 openLite.__v477MailboxLite=true;
 async function refreshLite(){
   if(role()==='AD'||isCargoRole()){
     const d=date(),result=await baseRefresh?.call(root);scheduleCanonicalRoleView(d);return result;
   }
-  return openLite(date(),true);
+  return root.sagsPrepareShiftOffline?.(date())??openLite(date(),true);
 }
 refreshLite.__v477MailboxLite=true;
 function renderCanonicalIfVisible(){if(visible()&&(role()==='AD'||isCargoRole()))canonicalizeRoleView(date())}

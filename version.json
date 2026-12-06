@@ -1,13 +1,13 @@
 {
-  "version": "V1.46",
-  "displayVersion": "V1.46",
-  "label": "V1.46 - MỞ NHÁP CHUYẾN ĐÃ NHẬN OFFLINE",
-  "build": "V1.46-20261206-OFFLINE-CLAIMED-DRAFT-01",
+  "version": "V1.47",
+  "displayVersion": "V1.47",
+  "label": "V1.47 - TẢI / CẬP NHẬT CHUYẾN",
+  "build": "V1.47-20261206-MANUAL-DOWNLOAD-01",
   "releasedAt": "2026-12-06",
-  "type": "offline-claimed-draft",
+  "type": "manual-download",
   "base": "Giữ nguyên toàn bộ dữ liệu và chức năng đã ổn định từ E-REPORT-SAGS V2.2; chỉ đặt lại dãy số phiên bản hiển thị",
   "updatePolicy": "required",
-  "notes": "Tải đầu ca xác minh bộ đàm, tài nguyên, phân công đã nhận và hồ sơ cục bộ; hiển thị số phân công đủ điều kiện. Mở nháp FSAGS 42.3/42.1/55.1 đã xác minh trong ca khi mất mạng, không nhận chuyến mới hoặc sửa trạng thái máy chủ offline. Giữ nguyên các kiểm tra lưu và phân quyền.",
-  "message": "V1.46: mở nháp chuyến đã nhận khi offline.",
-  "previousBuild": "V1.45-20261206-ASYNC-PHOTO-SAVE-01"
+  "notes": "Một nút tải/cập nhật phân công và chuẩn bị offline. Chỉ thay danh sách trong RAM sau khi lưu và đọc lại thành công; giữ dữ liệu nhập. Quyền mở nháp offline gắn với bản phân công đã lưu, mất hiệu lực khi tải danh sách mới. Chuyến chưa nhận vẫn cần xác nhận trực tuyến; không tự nhận hàng loạt.",
+  "message": "V1.47: một nút tải/cập nhật chuyến và chuẩn bị offline.",
+  "previousBuild": "V1.46-20261206-OFFLINE-CLAIMED-DRAFT-01"
 }

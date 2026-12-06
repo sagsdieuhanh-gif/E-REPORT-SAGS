@@ -22,6 +22,9 @@ async function run(source,assert){
  const o=env(true,undefined,{});await assert.rejects(o.root.sagsV478ManifestForWorker(d),/TẢI PHÂN CHUYẾN/);assert.equal(o.calls(),0,'first open must not fetch');m=await o.root.sagsV478ManifestForWorker(d,true);assert(!m.fromDeviceCache&&o.storage.has(key),'first empty server roster is cached');
  o.root.navigator.onLine=false;m=await o.root.sagsV478ManifestForWorker(d);assert(m.fromDeviceCache&&o.calls()===1,'warm in-memory roster marked offline');
  const r=env(false,data,{A:{...data.A,bay:'42'}});await r.root.sagsV478ManifestForWorker(d);r.root.navigator.onLine=true;m=await r.root.sagsV478ManifestForWorker(d);assert(m.fromDeviceCache&&r.calls()===0,'reconnect does not fetch');m=await r.root.sagsV478ManifestForWorker(d,true);assert(!m.fromDeviceCache&&m.items.A.bay==='42'&&r.calls()===1,'manual refresh fetches changed assignment');m=await r.root.sagsV478ManifestForWorker(d);assert(m.fromDeviceCache&&r.calls()===1,'reopen reuses snapshot');
- return 10;
+ const fail=env(false,data,{A:{...data.A,bay:'NEW'}});await fail.root.sagsV478ManifestForWorker(d);fail.root.navigator.onLine=true;
+ const before=fail.storage.get(key);const original=fail.storage.set;fail.storage.set=()=>{throw Error('quota')};
+ m=await fail.root.sagsV478ManifestForWorker(d,true);assert(m.fromDeviceCache);assert.equal(m.items.A.bay,undefined);assert.equal(fail.storage.get(key),before);fail.storage.set=original;
+ return 11;
 }
 run(fs.readFileSync('app/modules/roster-lite.v5.js','utf8'),assert).then(n=>console.log('Offline roster: '+n+' assertions passed')).catch(e=>{console.error(e);process.exitCode=1});
