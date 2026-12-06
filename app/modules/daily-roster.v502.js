@@ -586,6 +586,7 @@ async function openTask(aid,fid,completed,cardDate='',exact=false,button=null){
     }
     if(typeof root.v324ReceiveOrOpen!=='function')throw new Error('Bộ nhận chuyến chưa tải xong. Bấm UPDATE rồi mở lại.');
     root.sagsFlightDossierClose?.();const opened=await root.v324ReceiveOrOpen(realFid,S(item.assignmentId),date);
+    if(opened!==false)await root.sagsOfferProvisionalMerge?.(item,date);
     // Opening a task no longer triggers a device pin or a second mailbox read.
    }catch(e){console.error('Mở công việc roster thất bại',e);if(S(e?.code).startsWith('SAGS_RADIO_'))root.SAGSRosterOpenGuard?.showRadioBlocked?.(e);else alert('Không mở được công việc '+date+': '+S(e?.message||e));}
   finally{openingTasks.delete(key);if(button?.isConnected){button.disabled=false;button.classList.remove('v64100Opening');if(originalButtonText)button.textContent=originalButtonText;}}

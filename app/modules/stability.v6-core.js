@@ -112,6 +112,7 @@
   }
   function currentQuick(){try{return root.sagsQuickEntryStatus?.()||null;}catch(_){return null;}}
   function blockReason(){
+    if($('sagsProvisionalEditor'))return 'Hãy lưu và đóng nháp tạm trước khi cập nhật.';
     if(photoBusy)return 'Đang xử lý ảnh. Hoàn tất lưu ảnh trước khi cập nhật.';
     if(root.sagsV622StorageBlocked||(storageError&&!verifyPending()))return 'Trình duyệt chưa lưu được bản nháp hoặc FINAL. Giữ nguyên màn hình để xử lý.';
     if(currentManual())return 'Bạn đang nhập một ô. Hãy bấm LƯU hoặc ĐÓNG ô đó trước khi cập nhật.';
@@ -188,10 +189,15 @@
   const offlineKey=d=>sagsOwnedKey('sagsOfflinePreparedV146:'+d);
   const offlineForm=v=>{const g=String(v||'').toLowerCase();return g==='fsags423'?'fsags':g};
   const offlineSupported=new Set(['fsags','fsags421','fsags551']);
+  function offlineMailbox(d){
+    try{const u=offlineOwner(),safe=v=>String(v).replace(/[.#$\[\]\/]/g,'_'),x=JSON.parse(localStorage.getItem('sags:mail-day:v478:'+safe(u)+':'+safe(d))||'null');
+      return x?.user===u&&x.date===d&&typeof x.generation==='string'&&x.generation&&Number.isFinite(x.atMs)&&x.items?x:null
+    }catch(_){return null}
+  }
   function offlinePack(d){
     try{
       const p=JSON.parse(localStorage.getItem(offlineKey(d))||'null'),now=Date.now();
-      if(!p||!offlineUid()||p.uid!==offlineUid()||p.owner!==offlineOwner()||p.date!==d||p.build!==offlineBuild()||!Number.isFinite(p.at)||!Number.isFinite(p.until)||now<p.at||now>=p.until||!p.items)return null;
+      if(!p||!p.mailGeneration||p.mailGeneration!==offlineMailbox(d)?.generation||!offlineUid()||p.uid!==offlineUid()||p.owner!==offlineOwner()||p.date!==d||p.build!==offlineBuild()||!Number.isFinite(p.at)||!Number.isFinite(p.until)||now<p.at||now>=p.until||!p.items)return null;
       return p;
     }catch(_){return null}
   }
@@ -208,8 +214,10 @@
   }
   function offlineEntry(item,date){
     try{
-      const p=offlinePack(date),e=p?.items?.[item.assignmentId],m=localOfflineMeta(item,date);
-      return e&&m&&e.id===m.id&&e.fid===String(item.flightId)&&e.group===offlineForm(item.formGroup)&&e.reassigned===Number(item.reassignedAtMs||0)?e:null;
+      const p=offlinePack(date),e=p?.items?.[item.assignmentId];
+      if(!e||e.fid!==String(item.flightId)||e.group!==offlineForm(item.formGroup)||e.reassigned!==Number(item.reassignedAtMs||0))return null;
+      if(e.provisional)return provisionalEligible(item,date)&&!hasRosterSession(item)?e:null;
+      const m=localOfflineMeta(item,date);return m&&e.id===m.id?e:null;
     }catch(_){return null}
   }
   function claimedForOffline(st,owner){
@@ -217,9 +225,115 @@
     const claimant=String(st?.claimedBy||'').trim().toUpperCase(),claimed=Number(st?.claimedAtMs||0),reassigned=Number(st?.reassignedAtMs||0);
     return ['CLAIMED','IN_PROGRESS','ACTIVE','WORKING'].includes(status)&&claimant===owner&&claimed>0&&claimed>reassigned&&!st.flightCloseoutV6445&&!st.skippedNoEform&&!st.autoSkippedByNextUser;
   }
+  // A provisional draft is NOT a flight session. It has no rosterAssignmentId
+  // in the session registry, no claim, no cloud recovery or automatic publish.
+  const provisionalPrefix=()=>sagsOwnedKey('sagsProvisionalV147:'+encodeURIComponent(offlineUid())+':');
+  const provisionalIdentity=(item,date)=>JSON.stringify([offlineUid(),offlineOwner(),date,String(item.assignmentId),String(item.flightId),offlineForm(item.formGroup),Number(item.reassignedAtMs||0)]);
+  const provisionalKey=(item,date)=>provisionalPrefix()+encodeURIComponent(provisionalIdentity(item,date));
+  function provisionalEligible(item,date){
+    return !!offlineUid()&&!!offlineOwner()&&!!item.assignmentId&&!!item.flightId&&String(item.targetUser||item.user||'').trim().toUpperCase()===offlineOwner()&&String(item.opDate)===date&&item.active!==false&&item.duplicateInactive!==true&&offlineSupported.has(offlineForm(item.formGroup));
+  }
+  function hasRosterSession(item){
+    const list=readFlightSessionList(true);
+    // A missing or unreadable list is never evidence of an absent session.
+    return !Array.isArray(list)||list.some(m=>String(m.rosterAssignmentId)===String(item.assignmentId));
+  }
+  function unclaimedForOffline(st,owner){
+    if(st===null||st===undefined)return true;
+    if(!st||typeof st!=='object'||Array.isArray(st))return false;
+    const status=String(st.taskStatusV333||st.taskStatus||st.workPartStatus||st.claimStatus||'').toUpperCase();
+    return ['UNCLAIMED','READY'].includes(status)&&!st.claimedBy&&!st.claimedAtMs&&!st.coClaimedBy&&!st.flightCloseoutV6445&&!st.skippedNoEform&&!st.autoSkippedByNextUser&&!st.envelope&&(!st.ownerUser||String(st.ownerUser).toUpperCase()===owner);
+  }
+  function provisionalFields(group){
+    const pages=({fsags:[1,2],fsags421:[6,7],fsags551:[9,10]})[group]||[];
+    return (typeof fields==='undefined'?[]:fields).filter(f=>pages.includes(Number(f.page))&&/^[A-Za-z][A-Za-z0-9_]*$/.test(f.key)&&['text','number','timeNow','dateAuto'].includes(f.type)&&!/(TOTAL|sig|signature|name|fullname)/i.test(f.key)&&(!f.filter||['number','time','date','upper7'].includes(f.filter)));
+  }
+  function readProvisional(item,date){
+    const raw=localStorage.getItem(provisionalKey(item,date));
+    if(raw===null)return {identity:provisionalIdentity(item,date),values:{},label:String(item.flightName||item.flightRaw||item.flightId),group:offlineForm(item.formGroup),date};
+    const r=JSON.parse(raw);
+    if(r?.identity!==provisionalIdentity(item,date)||!r.values||typeof r.values!=='object'||Array.isArray(r.values))throw Error('Nháp tạm không hợp lệ; giữ nguyên bản lưu.');
+    return r;
+  }
+  function saveProvisional(item,date,record,expected){
+    if(record.identity!==provisionalIdentity(item,date)||!offlineEntry(item,date)?.provisional)throw Error('Quyền làm nháp đã thay đổi.');
+    const k=provisionalKey(item,date),raw=localStorage.getItem(k);
+    if(raw!==expected)throw Error('Nháp đã thay đổi ở cửa sổ khác.');
+    const value=JSON.stringify(record);
+    localStorage.setItem(k,value);
+    if(localStorage.getItem(k)!==value)throw Error('Chưa xác minh được nháp tạm.');
+    return value;
+  }
+  function openProvisional(item,date){
+    if(!offlineEntry(item,date)?.provisional)throw Error('Nháp tạm chưa đủ điều kiện.');
+    if($('sagsProvisionalEditor'))throw Error('Đóng nháp tạm đang mở trước.');
+    const list=provisionalFields(offlineForm(item.formGroup));if(!list.length)throw Error('Chưa có danh mục ô nhập.');
+    const record=readProvisional(item,date),k=provisionalKey(item,date);let expected=localStorage.getItem(k),dirty=false;
+    const panel=document.createElement('div');panel.id='sagsProvisionalEditor';
+    panel.style.cssText='position:fixed;inset:0;z-index:2147483645;background:#fff;color:#18354b;padding:16px;overflow:auto;font:14px system-ui;box-sizing:border-box';
+    const heading=document.createElement('h3');heading.textContent='NHÁP TẠM – CHƯA NHẬN · '+record.label;panel.appendChild(heading);
+    const note=document.createElement('p');note.textContent='Chỉ lưu chữ, số, giờ trên máy. Không phải báo cáo đã nhận. Chữ ký, ảnh, dấu tích và BBBT thực hiện sau khi nhận chính thức.';panel.appendChild(note);
+    const status=document.createElement('p');status.setAttribute('role','status');status.textContent='Nháp riêng trên thiết bị';panel.appendChild(status);
+    const save=()=>{try{expected=saveProvisional(item,date,record,expected);dirty=false;status.textContent='Đã lưu và xác minh nháp tạm';return true}catch(e){dirty=true;status.textContent='CHƯA LƯU: '+String(e.message||e);return false}};
+    const close=document.createElement('button');close.textContent='LƯU & ĐÓNG';close.onclick=()=>{if(!dirty||save())panel.remove()};panel.appendChild(close);
+    for(const f of list){
+      const label=document.createElement('label');label.style.cssText='display:block;margin:10px 0';label.textContent='Trang '+f.page+' · '+(f.label||f.key)+' ';
+      const input=document.createElement('input');input.style.cssText='display:block;width:100%;box-sizing:border-box;min-height:40px;font-size:16px';input.type='text';input.maxLength=500;input.inputMode=f.filter==='time'||f.filter==='number'?'numeric':'text';input.value=String(record.values[f.key]??'');
+      input.oninput=()=>{record.values[f.key]=input.value;dirty=true;save()};label.appendChild(input);panel.appendChild(label);
+    }
+    document.body.appendChild(panel);return true;
+  }
+  // Strict subset: do not import dates, checkboxes, signatures, or derived
+  // values. Values outside canonical formats remain in the separate draft.
+  function provisionalMergePlan(record,group,saved){
+    const known=new Map(provisionalFields(group).map(f=>[f.key,f])),changes={},conflicts=[];
+    for(const [k,v] of Object.entries(record.values)){
+      if(typeof v!=='string'||!v.trim())continue;
+      const f=known.get(k),value=(root.SAGSBusinessText?.draft(k,v)??v).trim();
+      if(!f||f.type==='dateAuto'||f.filter==='date'||value.length>500||
+        (f.filter==='number'||f.type==='number')&&!/^(?:\d+|N\/A)$/.test(value)||
+        (f.filter==='time'||f.type==='timeNow')&&!/^(?:(?:[01]\d|2[0-3]):[0-5]\d|N\/A)$/.test(value)||
+        f.filter==='upper7'&&!/^[A-Z0-9]{1,7}$/.test(value)){conflicts.push(k);continue}
+      if(saved[k]!==undefined&&saved[k]!==null&&saved[k]!==''&&String(saved[k])!==value){conflicts.push(k);continue}
+      if(String(saved[k]??'')!==value)changes[k]=value;
+    }
+    return {changes,conflicts};
+  }
+  // Called only after the ordinary online claim/open flow. Require a fresh
+  // owned claim and the exact active durable session, then explicit approval.
+  // Never erase the provisional source, even after a successful merge.
+  root.sagsOfferProvisionalMerge=async(item,date)=>{
+    if(navigator.onLine===false||!provisionalEligible(item,date)||localStorage.getItem(provisionalKey(item,date))===null)return false;
+    const record=readProvisional(item,date),owner=offlineOwner(),uid=offlineUid(),meta=localOfflineMeta(item,date);
+    if(!meta||root.currentFlightSessionMeta?.()?.id!==meta.id)return false;
+    const st=(await root.sagsV470Ref('roster_sessions/'+String(item.assignmentId).replace(/[.#$\[\]\/]/g,'_')).once('value')).val();
+    const same=()=>navigator.onLine!==false&&owner===offlineOwner()&&uid===offlineUid()&&root.currentFlightSessionMeta?.()?.id===meta.id&&localOfflineMeta(item,date)?.id===meta.id;
+    if(!same()||!claimedForOffline(st,owner)||Number(st.claimedAtMs)<=Number(item.reassignedAtMs||0))return false;
+    if(typeof editing!=='undefined'&&editing||typeof signing!=='undefined'&&signing||!root.sagsV61Draft?.verifyPending?.())throw Error('Đóng ô nhập và xác minh nháp trước khi chuyển dữ liệu.');
+    const saved=readFlightSessionEnvelope(meta.id).state;
+    if(!sameSavedState(saved,state))throw Error('Hồ sơ đang có nội dung chưa xác minh.');
+    const {changes,conflicts}=provisionalMergePlan(record,offlineForm(item.formGroup),saved),keys=Object.keys(changes);
+    if(!keys.length){if(conflicts.length)alert('Nháp tạm còn '+conflicts.length+' ô khác dữ liệu chính thức. Không ghi đè; bản nháp được giữ.');return false}
+    if(!confirm('Chuyển '+keys.length+' ô nháp vào các ô trống của hồ sơ đã nhận? '+conflicts.length+' ô không hợp lệ hoặc xung đột sẽ được giữ riêng.'))return false;
+    if(!same()||!sameSavedState(saved,state)||!sameSavedState(saved,readFlightSessionEnvelope(meta.id).state))throw Error('Hồ sơ đã thay đổi.');
+    const previous={...state};
+    Object.assign(state,changes);
+    try{
+      if(typeof updateBagTotals==='function')updateBagTotals();
+      if(persist()===false||!sameSavedState(state,readFlightSessionEnvelope(meta.id).state))throw Error('Chưa xác minh lưu dữ liệu chuyển vào.');
+    }catch(e){
+      // Keep both durable copies; never rollback a possibly committed write.
+      const durable=readFlightSessionEnvelope(meta.id)?.state;
+      if(sameSavedState(durable,previous)){for(const k of Object.keys(state))delete state[k];Object.assign(state,previous)}
+      throw e;
+    }
+    if(typeof draw==='function')draw();
+    alert('Đã chuyển '+keys.length+' ô. Nháp tạm vẫn được giữ trên máy.');
+    return true;
+  };
   async function prepareOfflineClaims(date,rows,assets){
-    const owner=offlineOwner(),uid=offlineUid(),build=offlineBuild();
-    const same=()=>owner&&uid&&build&&owner===offlineOwner()&&uid===offlineUid()&&build===offlineBuild()&&navigator.onLine!==false;
+    const owner=offlineOwner(),uid=offlineUid(),build=offlineBuild(),mail=offlineMailbox(date);
+    const same=()=>owner&&uid&&build&&mail&&mail.generation===offlineMailbox(date)?.generation&&owner===offlineOwner()&&uid===offlineUid()&&build===offlineBuild()&&navigator.onLine!==false;
     if(!same()||!assets?.ok||assets.build!==build||!navigator.serviceWorker?.controller)throw Error('Chưa xác minh đủ phiên bản offline trên máy.');
     const radio=await root.SAGSRosterOpenGuard.requireRadio();
     if(!same()||radio.uid!==uid)throw Error('Tài khoản đã thay đổi.');
@@ -235,28 +349,29 @@
     for(const row of rows){
       if(!same())throw Error('Đã đổi tài khoản hoặc mất mạng.');
       try{
-        const meta=localOfflineMeta(row,date);
-        if(!meta)continue;
-        const group=offlineForm(row.formGroup);
+        if(!provisionalEligible(row,date))continue;
+        const meta=localOfflineMeta(row,date),group=offlineForm(row.formGroup);
         if(!assets.groups?.some(g=>offlineForm(g)===group))continue;
         const st=(await bounded(root.sagsV470Ref('roster_sessions/'+String(row.assignmentId).replace(/[.#$\[\]\/]/g,'_')).once('value'))).val();
-        if(!claimedForOffline(st,owner)||!same())continue;
-        items[row.assignmentId]={id:meta.id,fid:String(row.flightId),group,reassigned:Number(row.reassignedAtMs||0),claimedAtMs:Number(st.claimedAtMs)};
+        if(!same())continue;
+        const entry={fid:String(row.flightId),group,reassigned:Number(row.reassignedAtMs||0)};
+        if(meta&&claimedForOffline(st,owner)&&Number(st.claimedAtMs)>entry.reassigned)items[row.assignmentId]={...entry,id:meta.id,claimedAtMs:Number(st.claimedAtMs)};
+        else if(!hasRosterSession(row)&&unclaimedForOffline(st,owner))items[row.assignmentId]={...entry,provisional:true};
       }catch(e){console.warn('Offline claim check',e?.message||e)}
     }
     if(!same()||!await connected()||!same()||Date.now()>=until)throw Error('Chưa xác minh kết nối hoặc ca đã thay đổi.');
-    const pack={owner,uid,build,date,at:Date.now(),until,items},encoded=JSON.stringify(pack),key=offlineKey(date);
+    const pack={owner,uid,build,date,mailGeneration:mail.generation,at:Date.now(),until,items},encoded=JSON.stringify(pack),key=offlineKey(date);
     localStorage.setItem(key,encoded);
     if(localStorage.getItem(key)!==encoded)throw Error('Chưa lưu được danh sách sẵn sàng offline.');
     return Object.keys(items).length;
   }
-  root.sagsOfflineClaimState=(item,date)=>offlineEntry(item,date)?{...item,claimStatus:'CLAIMED',workPartStatus:'IN_PROGRESS',taskStatusV333:'IN_PROGRESS',claimedBy:offlineOwner()}:null;
+  root.sagsOfflineClaimState=(item,date)=>offlineEntry(item,date)?.id?{...item,claimStatus:'CLAIMED',workPartStatus:'IN_PROGRESS',taskStatusV333:'IN_PROGRESS',claimedBy:offlineOwner()}:null;
   root.sagsOfflineCard=(g,date,esc,label,formLabel)=>{
     const x=g.primary,buttons=g.items.map(item=>{
-      const ready=offlineEntry(item,date),title=ready?'MỞ NHÁP OFFLINE':'CẦN MẠNG';
+      const ready=offlineEntry(item,date),title=ready?.provisional?'NHÁP TẠM – CHƯA NHẬN':ready?'MỞ NHÁP OFFLINE':'CẦN MẠNG';
       return '<button type="button" class="v1199TaskBtn" data-task-aid="'+esc(item.assignmentId)+'" data-task-fid="'+esc(item.flightId)+'" data-task-date="'+esc(date)+'" data-task-completed="0" '+(ready?'':'disabled')+'>'+title+' · '+esc(formLabel(item))+'</button>';
     }).join('');
-    return '<article class="v1199Card"><div class="v1199Title">'+esc(label(x))+'</div><div class="v1199Meta">Ngoại tuyến · chỉ nháp đã nhận và xác minh đầu ca</div><div class="v1199Tasks">'+buttons+'</div></article>';
+    return '<article class="v1199Card"><div class="v1199Title">'+esc(label(x))+'</div><div class="v1199Meta">Ngoại tuyến · nháp tạm hoặc hồ sơ đã nhận</div><div class="v1199Tasks">'+buttons+'</div></article>';
   };
   root.sagsOfflineOpen=async(aid,fid,date)=>{
     if(navigator.onLine!==false)throw Error('Đã có mạng; mở chuyến theo quy trình bình thường.');
@@ -264,6 +379,7 @@
     const e=item&&offlineEntry(item,date);
     if(!e||!navigator.serviceWorker?.controller)throw Error('Chuyến chưa đủ điều kiện làm offline; kết nối mạng và tải đầu ca lại.');
     if(navigator.onLine!==false||!offlineEntry(item,date))throw Error('Trạng thái đã thay đổi; mở lại chuyến.');
+    if(e.provisional)return openProvisional(item,date);
     // Only open the existing local session. The canonical switch still verifies
     // the current draft; do not claim, hydrate, reset or reopen server status.
     if(root.switchFlightSession(e.id)===false||root.currentFlightSessionMeta?.()?.id!==e.id)throw Error('Chưa mở được hồ sơ; giữ nguyên bản nháp.');
@@ -277,22 +393,23 @@
     const owner=user(),same=()=>!!owner&&user()===owner;
     const current=()=>same()&&document.getElementById('fwcModal')?.classList.contains('show')&&document.getElementById('fwcDate')?.value===d;
     const status=text=>{if(current()){const e=$('fwcStatus');if(e)e.textContent=text}};
-    const busy=on=>{if(current()){const btn=$('v130Pack');if(btn){btn.disabled=on;btn.textContent=on?'ĐANG TẢI OFFLINE…':'TẢI OFFLINE ĐẦU CA'}}};
+    const busy=on=>{if(current()){const btn=$('v477Refresh');if(btn){btn.disabled=on;btn.textContent=on?'ĐANG TẢI CHUYẾN…':'TẢI / CẬP NHẬT CHUYẾN'}}};
     shiftBusy=true;busy(true);status('Đang tải danh sách phân chuyến…');
     try{
       const man=await root.sagsV478ManifestForWorker(d,true);
       if(!same())return;if(man.fromDeviceCache)throw Error('Chưa lấy được roster mới; đang giữ bản đã lưu.');
       const rows=Object.values(man.items),groups=[...new Set(rows.map(x=>root.sagsAirlineFormPolicy?.canon(x.formGroup)||String(x.formGroup||'').toLowerCase()).filter(x=>x&&!['final','unit_task'].includes(x)))];
-      if(current()){await root.sagsV478OpenMyFlightLite(d);busy(true)}
+      if(current()){await root.__SAGS_DAILY_ROSTER_FINAL_V1199?.renderPersonal?.(d,false,true);busy(true)}
+      if(!same())return;
       if(!groups.length){status(rows.length+' phân công · không có nhóm biểu mẫu cần tải.');return}
-      status(rows.length+' phân công đã tải · đang chuẩn bị tài nguyên offline…');
+      status(rows.length+' phân công đã lưu trên máy · đang chuẩn bị tài nguyên…');
       const result=await prepareAssets(groups);
       if(!same())return;
       let ready=0;
       if(result?.ok){status('Đang xác minh hồ sơ đã nhận và bộ đàm…');ready=await prepareOfflineClaims(d,rows,result)}
-      const msg=result?.ok?ready+'/'+rows.length+' phân công sẵn sàng mở nháp offline · '+result.ready+'/'+result.total+' tài nguyên. Chuyến chưa nhận hoặc chưa đủ hồ sơ cần mạng.':'Đã tải '+rows.length+' phân công · chưa đủ tài nguyên: '+(result?.error||result?.failed?.join(', ')||'hãy tải lại.');
+      const msg=result?.ok?'Đã tải '+rows.length+' phân công · '+ready+'/'+rows.length+' đủ điều kiện mở nháp offline · '+result.ready+'/'+result.total+' tài nguyên. Nháp tạm chưa nhận chỉ lưu chữ, số, giờ; nhận chính thức cần mạng.':'Đã tải '+rows.length+' phân công · chưa đủ tài nguyên: '+(result?.error||result?.failed?.join(', ')||'hãy tải lại.');
       status(msg+(result?.ok&&!navigator.serviceWorker?.controller?' · Mở lại ứng dụng khi thuận tiện để kích hoạt chế độ offline.':''));
-    }catch(e){const msg=String(e?.message||e);status(msg)}finally{shiftBusy=false;busy(false)}
+    }catch(e){status('Chưa hoàn tất tải / cập nhật chuyến: '+String(e?.message||e)+'. Dữ liệu nhập trước đó được giữ nguyên.')}finally{shiftBusy=false;busy(false)}
   };
   function showPending(){
     const g=String(typeof activeFormGroup==='undefined'?'':activeFormGroup),cloud=root.sagsDraftV2Status?.()||{},mail=root.sagsV478MailboxStats?.()||{};
@@ -435,7 +552,7 @@
     if(typeof openAppUpdatePrompt==='function'){
       const original=openAppUpdatePrompt;
       openAppUpdatePrompt=function(build){
-        if(deferPromptWhileTyping()){
+        if($('sagsProvisionalEditor')||deferPromptWhileTyping()){
           appUpdateTarget=build;
           const badge=$('sagsDeferredUpdate');if(badge)badge.hidden=false;
           return;
