@@ -1,13 +1,13 @@
 {
-  "version": "V1.49",
-  "displayVersion": "V1.49",
-  "label": "V1.49 - TỐI ƯU MY FLIGHT KHI MẠNG YẾU",
-  "build": "V1.49-20261206-MYFLIGHT-LOCAL-DISPLAY-01",
+  "version": "V1.50",
+  "displayVersion": "V1.50",
+  "label": "V1.50 - GIẢM TẢI THỐNG KÊ BỘ NHỚ",
+  "build": "V1.50-20261206-STORAGE-SCAN-LIGHT-01",
   "releasedAt": "2026-12-06",
-  "type": "myflight-local-display",
+  "type": "storage-scan-light",
   "base": "Giữ nguyên toàn bộ dữ liệu và chức năng đã ổn định từ E-REPORT-SAGS V2.2; chỉ đặt lại dãy số phiên bản hiển thị",
   "updatePolicy": "required",
-  "notes": "Hiển thị danh sách đã tải không chờ truy vấn trạng thái chưa hoàn tất hoặc tải chính sách biểu mẫu. Chuyển giao diện khi mất/kết nối lại mạng, không tự tải phân công mới. Không dùng kết quả danh sách cũ sau khi đổi trạng thái mạng. Không nới quyền nhận chuyến, không đổi lưu nháp.",
-  "message": "V1.49: giảm treo danh sách My Flight khi mạng yếu.",
-  "previousBuild": "V1.48-20261206-PROVISIONAL-RECOVERY-01"
+  "notes": "Đọc metadata IndexedDB theo cursor từng hồ sơ thay vì gom toàn bộ ảnh và dữ liệu vào RAM; đếm UTF-8 tối ưu chuỗi Base64, giữ đúng tiếng Việt. Không báo bản sao đã xác minh của tài khoản khác; báo lỗi đọc thay vì coi là danh sách rỗng. Không đổi schema, không xóa hoặc di chuyển ảnh gốc.",
+  "message": "V1.50: giảm tải thống kê và kiểm tra bộ nhớ.",
+  "previousBuild": "V1.49-20261206-MYFLIGHT-LOCAL-DISPLAY-01"
 }

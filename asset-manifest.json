@@ -1,7 +1,7 @@
 {
   "schema": 2,
-  "version": "V1.49",
-  "build": "V1.49-20261206-MYFLIGHT-LOCAL-DISPLAY-01",
+  "version": "V1.50",
+  "build": "V1.50-20261206-STORAGE-SCAN-LIGHT-01",
   "strategy": "V2.4.8 · strict worker roster mailbox completeness and publish verification",
   "mutableMetadata": [
     "./forms/forms.registry.json",
@@ -282,8 +282,8 @@
       "bytes": 42651
     },
     "./app/modules/indexeddb-flight-store.v1.js": {
-      "sha256": "c40d3972ad5578e2ed2a953ff02af832318b802ee13003f8a35bdc61826faa04",
-      "bytes": 24143
+      "sha256": "86eaaf019a5214cb105d6518b7112eb24d48f66e01c247881e598aded76655a1",
+      "bytes": 24488
     },
     "./app/modules/mh-f27.v1.js": {
       "sha256": "3bb20b82b44b583fc9a5b59d663fdc93fe19529d7246be6f25577959db64dbf4",
@@ -850,8 +850,8 @@
       "bytes": 284127
     },
     "./index.html": {
-      "sha256": "ec67647480c46d017ed6be16cce013249e12421f58696aa95eafead2ef7f1ab7",
-      "bytes": 157044
+      "sha256": "50fcd479a5866aaddda31785db414260ead8cef0fbcfa46ef20c0ba89c5403f5",
+      "bytes": 156720
     },
     "./manifest.webmanifest": {
       "sha256": "37bed2c9d467c863170a40049ca253d38862ef43a67b4d3d6a939d93302ba721",
@@ -902,16 +902,16 @@
       "bytes": 8901
     },
     "./service-worker.js": {
-      "sha256": "9bb41001ab724b16c30beab36f411443b37bc65e20b83312096abd987e9874c5",
-      "bytes": 25890
+      "sha256": "b63eab6f388f21288ecfbb8fe06d54c8dc4b6f6302b72d8c79e163b367b48a0b",
+      "bytes": 25878
     },
     "./storage-recovery.html": {
       "sha256": "3541a8ade09864a98669cd9f9067b0c32f044137184a98220b826dbd55977d37",
       "bytes": 26516
     },
     "./version.json": {
-      "sha256": "1306f9bcdf5031b97c569acc95e6d680286cd47b2d2615ac1526cd34b479df36",
-      "bytes": 944
+      "sha256": "edd942fd604ba852d571a490196167eb351eb205c66f4f5a993e85e5c09412bb",
+      "bytes": 933
     }
   },
   "mutableAssets": [

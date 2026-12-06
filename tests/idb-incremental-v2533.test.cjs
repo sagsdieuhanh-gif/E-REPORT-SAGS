@@ -6,6 +6,17 @@ const c={indexedDB,document:{readyState:'loading',getElementById:()=>null,addEve
 (async()=>{
  const api=c.sagsIndexedDbFlightStoreV1;await api.mirrorNow('initial');assert.deepEqual(reads,['F1','F2','F3']);assert(api.installShadowWriteHook());
  const goodList=JSON.stringify(await api.getSessionList());
+ const {IDBIndex}=require('fake-indexeddb'),getAll=IDBIndex.prototype.getAll;
+ IDBIndex.prototype.getAll=function(){throw Error('Do not materialize all image envelopes')};
+ try{
+   const media={state:{sig:'KÝ TÊN 🇻🇳',text:'é漢😀',attachments:[{data:'data:image/jpeg;base64,'+'A'.repeat(200000)}]}};
+   const written=await api.putEnvelope('MEDIA',media);
+   assert.equal(written.bytes,Buffer.byteLength(JSON.stringify(media),'utf8'));
+   const rows=await api.listEnvelopeMeta();assert.equal(rows.find(x=>x.sessionId==='MEDIA').bytes,written.bytes);
+   assert.equal(JSON.stringify(await api.getEnvelope('MEDIA')),JSON.stringify(media));
+   username='TEST_B';assert.equal((await api.listEnvelopeMeta()).length,0);username='TEST_A';
+ }finally{IDBIndex.prototype.getAll=getAll;username='TEST_A'}
+
  for(const bad of [null,{},[null],[{id:''}],[{id:'F1'},{id:'F1'}]]){await assert.rejects(api.putSessionList(bad));assert.equal(JSON.stringify(await api.getSessionList()),goodList);}
  const readList=c.readFlightSessionList;c.readFlightSessionList=strict=>strict?null:[];
  await assert.rejects(api.mirrorCurrentLocalStorage());assert.equal(JSON.stringify(await api.getSessionList()),goodList);
