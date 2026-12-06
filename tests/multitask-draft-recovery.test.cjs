@@ -61,3 +61,28 @@ function pvhk(drafts=new Map()){
  el.value='2015';events.compositionend[0]({target:el});assert.equal(records.get('h5Start|quickTime').value,'2015');
 }
 console.log('Multitask draft recovery behavior passed');
+
+// V1.42: old lowercase drafts, transient read failure and JSON-compatible undefined fields.
+{
+ const t=core(),api=t.c.sagsV61Draft; t.c.editing=null;
+ t.c.SAGSBusinessText={draft:(f,v)=>String(v).toUpperCase(),normalizeState:s=>{if(typeof s.note==='string')s.note=s.note.toUpperCase();}};
+ const k=api.contextKey()+'remarks:manual';t.local.setItem(k,JSON.stringify({field:'remarks',part:'manual',value:'old note'}));
+ assert.equal(api.verifyPending(),true,'legacy lowercase value verifies after business normalization');
+ t.local.setItem(k,'bad JSON');assert.equal(api.verifyPending(),false,'corrupt draft blocks');
+ t.local.setItem(k,JSON.stringify({field:'remarks',part:'manual',value:'old note'}));
+ assert.equal(api.verifyPending(),true,'transient scan error recovers after exact read-back');
+ t.c.state.note='lowercase';t.c.state.optional=undefined;api.persistChangedCore();
+ assert.equal(api.verifyPending(),true,'normalization and omitted undefined must not produce false save error');
+ t.c.state.note='UNSAVED';t.c.persist=()=>{throw Error('quota')};api.persistChangedCore();
+ assert.equal(api.verifyPending(),false,'actual failed save remains blocked');
+ t.c.persist=()=>false;api.persistChangedCore();assert.equal(api.verifyPending(),false,'false persist result must remain blocked');
+ assert.equal(api.read('remarks').value,'OLD NOTE','existing draft preserved');
+}
+{
+ const t=core(),api=t.c.sagsV61Draft;t.c.editing=null;t.c.alert=()=>{};
+ const original=t.local.setItem;t.local.setItem=()=>{throw Error('quota')};
+ assert.equal(api.record('remarks','KEEP'),false);assert.equal(api.verifyPending(),false);
+ t.local.setItem=original;assert.equal(api.record('remarks','KEEP'),true);assert.equal(api.verifyPending(),true);
+ t.c.activeFlightSessionId='B';assert.equal(api.read('remarks'),null,'no cross-flight draft');
+}
+console.log('V1.42 verified draft retry and normalization guards PASS');

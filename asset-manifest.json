@@ -1,7 +1,7 @@
 {
   "schema": 2,
-  "version": "V1.41",
-  "build": "V1.41-20261206-DAMAGED-ENVELOPE-GUARD-01",
+  "version": "V1.42",
+  "build": "V1.42-20261206-DRAFT-VERIFY-HOTFIX-01",
   "strategy": "V2.4.8 · strict worker roster mailbox completeness and publish verification",
   "mutableMetadata": [
     "./forms/forms.registry.json",
@@ -342,8 +342,8 @@
       "bytes": 4329
     },
     "./app/modules/stability.v6-core.js": {
-      "sha256": "21ac815fcddf8b7c6d6861f2ffa0a98d224a1dbea14fed10582eaa69957f5c77",
-      "bytes": 32721
+      "sha256": "a4765e1d71e6641a3f1d4c30512df920ff0c20fa669b24fd70fb61ab2c7c269c",
+      "bytes": 33586
     },
     "./app/modules/stability.v6.js": {
       "sha256": "2cb6b5408779fd2825f302f5141219e797614825d38656e6e5f4073b6d9a74d8",
@@ -850,8 +850,8 @@
       "bytes": 284127
     },
     "./index.html": {
-      "sha256": "fe6f05f2f7662f5fb1e8db8a932e5558cebcbb371a3e05d8a66e8b39563a2182",
-      "bytes": 156768
+      "sha256": "52e92b466963308e2ff3b40c6ba67c392218ae7d4ba0ad2d178475181a80c980",
+      "bytes": 156525
     },
     "./manifest.webmanifest": {
       "sha256": "37bed2c9d467c863170a40049ca253d38862ef43a67b4d3d6a939d93302ba721",
@@ -902,16 +902,16 @@
       "bytes": 8901
     },
     "./service-worker.js": {
-      "sha256": "4224bba64fdf11b320abd625bbed09ae688141f20b81a92dc3386e8bbcc7b2ec",
-      "bytes": 25890
+      "sha256": "83a05cea08ca43cfcc3a4c3f8b64e37a3536c05b126aa6c452fb8e1b2a62b2d2",
+      "bytes": 25881
     },
     "./storage-recovery.html": {
       "sha256": "3541a8ade09864a98669cd9f9067b0c32f044137184a98220b826dbd55977d37",
       "bytes": 26516
     },
     "./version.json": {
-      "sha256": "8d09238d0276822d30337e12655e1dddd99e2329b17addeaf6702ab0424a0e35",
-      "bytes": 884
+      "sha256": "32e8a3c9c4120b4c3f3f26de30375ef57d3c053101bf3f351508c92e65fa3405",
+      "bytes": 835
     }
   },
   "mutableAssets": [

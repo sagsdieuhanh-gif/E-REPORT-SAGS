@@ -10,7 +10,7 @@
   const failedDrafts=new Map();
   let lastVerifiedDraft=null;
   let lastManualCompare=null;
-  let storageError=false, lastCore='', statusTimer=0, reloading=false, warnedStorage=false, statusRefreshTimer=0;
+  let scanFailed=false,storageError=false, lastCore='', statusTimer=0, reloading=false, warnedStorage=false, statusRefreshTimer=0;
   function scope(){
     try{return sagsOwnedPrefix(PREFIX)+String(activeFlightSessionId||'')+':';}
     catch(_){return PREFIX+'NO_ACCOUNT:NO_FLIGHT:';}
@@ -70,11 +70,12 @@
     status();
   }
   function pending(){
-    const prefix=scope(),out=[],stale=[];let committedState;
+    const prefix=scope(),out=[],stale=[];let committedState;scanFailed=false;
     try{for(let i=0;i<localStorage.length;i++){
       const k=localStorage.key(i);if(k?.startsWith(prefix)){
         const x=JSON.parse(localStorage.getItem(k)||'null');
-        if(!x?.field)continue;
+        if(!x?.field||typeof x.part!=='string'||typeof x.value!=='string'||key(x.field,x.part)!==k)throw Error('Bản nháp không hợp lệ');
+        x.part=x.part||'manual';x.value=root.SAGSBusinessText?.draft(x.field,x.value)??x.value;
         // A manual recovery record that is already identical to committed state
         // is stale, not unfinished work. Prune it lazily so it cannot block UI.
         if((x.part||'manual')==='manual'){
@@ -85,15 +86,23 @@
       }
     }
     for(const k of stale)localStorage.removeItem(k);
-    }catch(e){storageError=true;console.warn('V6.1 pending draft read failed',e);}
+    }catch(e){scanFailed=storageError=true;console.warn('V6.1 pending draft read failed',e);}
     return out;
   }
-  function verifyPending(items=pending()){
-    if(storageError)return false;
+  function verifyPending(items){
+    const fresh=pending();
+    if(scanFailed||failedDrafts.size)return false;
     try{
-      for(const x of items){
+      for(const x of [...(items||[]),...fresh]){
         const part=x.part||'manual',r=read(x.field,part);
-        if(!r||r.value!==x.value||r.field!==x.field||r.part!==part)return false;
+        if(!r||r.value!==(root.SAGSBusinessText?.draft(x.field,x.value)??x.value)||r.field!==x.field||r.part!==part)return false;
+      }
+      // A previous transient failure is not permanent. Clear it only after
+      // the current durable envelope and all pending fields verify again.
+      if(storageError){
+        const saved=committedFields();
+        if(!activeFlightSessionId||!saved||!sameSavedState(saved,state))return false;
+        storageError=false;
       }
       return true;
     }catch(e){storageError=true;console.warn('V6.1 pending draft verify failed',e);return false;}
@@ -104,7 +113,7 @@
   function currentQuick(){try{return root.sagsQuickEntryStatus?.()||null;}catch(_){return null;}}
   function blockReason(){
     if(photoBusy)return 'Đang xử lý ảnh. Hoàn tất lưu ảnh trước khi cập nhật.';
-    if(storageError||root.sagsV622StorageBlocked)return 'Trình duyệt chưa lưu được bản nháp hoặc FINAL. Giữ nguyên màn hình để xử lý.';
+    if(root.sagsV622StorageBlocked||(storageError&&!verifyPending()))return 'Trình duyệt chưa lưu được bản nháp hoặc FINAL. Giữ nguyên màn hình để xử lý.';
     if(currentManual())return 'Bạn đang nhập một ô. Hãy bấm LƯU hoặc ĐÓNG ô đó trước khi cập nhật.';
     if(currentQuick())return 'Bạn đang nhập nhanh. Hãy hoàn tất hoặc đóng nhập nhanh trước khi cập nhật.';
     try{
@@ -119,7 +128,7 @@
     // update replaces cached code, not this origin's localStorage. Do not force
     // the operator to reopen/save every draft before updating; only block if
     // the stored recovery copy itself cannot be verified by immediate read-back.
-    if(storageError||!verifyPending(items))return 'Không xác minh được bản nháp khôi phục trên máy. Giữ nguyên màn hình và thử lại.';
+    if(!verifyPending(items))return 'Không xác minh được bản nháp khôi phục trên máy. Giữ nguyên màn hình và thử lại.';
     try{if(typeof readOfflineQueue==='function'&&readOfflineQueue().length)return 'Vẫn còn thao tác chính thức chờ đồng bộ. Hãy đợi đồng bộ thành công.';}catch(_){return 'Chưa kiểm tra được hàng đợi đồng bộ.';}
     if(navigator.onLine===false)return 'Máy đang ngoại tuyến. Hãy thử lại khi có mạng.';
     return '';
@@ -299,12 +308,13 @@
       if(!activeFlightSessionId){status();return;}
       const currentScope=scope();
       if(currentScope===coreSnapshotScope&&matchesCoreSnapshot(state,coreSnapshot)){status();return;}
+      root.SAGSBusinessText?.normalizeState(state,typeof fields==='undefined'?[]:fields);
       const expected=captureCoreSnapshot(state),serialized=expected===CORE_UNSUPPORTED?JSON.stringify(state):null;
       if(currentScope===coreSnapshotScope&&coreSnapshot===CORE_UNSUPPORTED&&serialized!==null&&serialized===lastCore){status();return;}
       // Verify against a pre-save snapshot, preserving exact JSON fallback for unsupported state.
       if(persist()===false)throw new Error('Lưu nháp chuyến thất bại');
       const saved=readFlightSessionEnvelope(activeFlightSessionId);
-      if(expected===CORE_UNSUPPORTED?JSON.stringify(saved.state)!==serialized:!matchesCoreSnapshot(saved.state,expected))throw new Error('Lưu nháp chuyến không khớp');
+      if(expected===CORE_UNSUPPORTED?JSON.stringify(saved.state)!==serialized:!matchesCoreSnapshot(saved.state,expected)&&!(matchesCoreSnapshot(state,expected)&&sameSavedState(saved.state,state)))throw new Error('Lưu nháp chuyến không khớp');
       coreSnapshot=captureCoreSnapshot(state);coreSnapshotScope=currentScope;
       lastCore=coreSnapshot===CORE_UNSUPPORTED?JSON.stringify(state):'';storageError=failedDrafts.size>0;
     }catch(e){storageError=true;console.warn('V6.1 local persist failed',e);}
