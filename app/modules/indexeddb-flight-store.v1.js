@@ -16,7 +16,7 @@
   const STORE_META='meta';
   const $=id=>document.getElementById(id);
   const S=v=>String(v??'').trim();
-  const utf8Bytes=s=>{let n=0;for(const ch of String(s)){const cp=ch.codePointAt(0);n+=cp<=0x7f?1:cp<=0x7ff?2:cp<=0xffff?3:4;}return n;};
+  const utf8Bytes=s=>{s=String(s);let n=s.length;for(const [ch] of s.matchAll(/[^\x00-\x7f]/gu))n+=ch.codePointAt(0)<=0x7ff?1:2;return n;};
   const json=v=>JSON.stringify(v??null);
   const bytes=s=>utf8Bytes(String(s));
   const safe=v=>S(v).toUpperCase().replace(/\s+/g,'').replace(/[^A-Z0-9._-]/g,'_').slice(0,64)||'NO_ACCOUNT';
@@ -141,9 +141,11 @@
     const db=await openDb();
     try{
       const tx=db.transaction([STORE_ENVELOPES],'readonly'),store=tx.objectStore(STORE_ENVELOPES),index=store.index('scope');
-      const rows=await req(index.getAll(scope));
-      await txDone(tx);
-      return (rows||[]).map(x=>({sessionId:x.sessionId,bytes:Number(x.bytes||0),mirroredAtMs:Number(x.mirroredAtMs||0)}));
+      const rows=[],r=index.openCursor(scope);
+      await Promise.all([txDone(tx),new Promise((ok,fail)=>{
+        r.onerror=()=>fail(r.error);
+        r.onsuccess=()=>{try{const c=r.result;if(!c)return ok();const x=c.value;rows.push({sessionId:x.sessionId,bytes:Number(x.bytes||0),mirroredAtMs:Number(x.mirroredAtMs||0)});c.continue()}catch(e){fail(e)}};
+      })]);return rows;
     }finally{db.close();}
   }
 
@@ -289,7 +291,8 @@
     }catch(error){return {supported:false,error:S(error?.message||error)};}
   }
   async function report(){
-    const [idbRows,estimate]=await Promise.all([listEnvelopeMeta().catch(()=>[]),storageEstimate()]);
+    const scope=accountScope(),[idbRows,estimate]=await Promise.all([listEnvelopeMeta(scope),storageEstimate()]);
+    if(scope!==accountScope())throw Error('Tài khoản đã thay đổi.');
     const local=inventoryLocalStorage();
     return {build:'V6.1.26-IDB-SHADOW-01',scope:accountScope(),localStorage:local,indexedDb:{sessions:idbRows,totalBytes:idbRows.reduce((n,x)=>n+x.bytes,0)},storageEstimate:estimate,lastMirrorResult};
   }
@@ -358,7 +361,7 @@
       document.body.appendChild(modal);
       const close=()=>{modal.style.display='none';};$('sagsStorageClose').onclick=close;modal.addEventListener('click',e=>{if(e.target===modal)close();});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal.style.display!=='none')close();});
     }
-    const verified=lastMirrorResult?.listVerified&&!lastMirrorResult?.errors?.length;
+    const verified=lastMirrorResult?.scope===accountScope()&&lastMirrorResult.listVerified&&!lastMirrorResult.errors?.length;
     $('sagsStorageReport').textContent='Dữ liệu lưu trên máy: '+fmtMb(local.totalBytes)+'\nBản lưu chuyến: '+fmtMb(idb.totalBytes)+'\nSố chuyến được lưu: '+(idb.sessions?.length||0)+(est.supported?'\nTổng dung lượng website: '+fmtMb(est.usage)+'\nGiới hạn trình duyệt: '+fmtMb(est.quota):'')+'\n\n'+(verified?'Đã kiểm tra bản lưu chuyến.':'Chưa có kết quả kiểm tra bản lưu chuyến.');
     modal.style.display='flex';$('sagsStorageClose').focus({preventScroll:true});
   }
@@ -367,7 +370,7 @@
     const b=document.createElement('button');b.type='button';b.id='sagsIdbStorageBtn';b.textContent='💾 BỘ NHỚ';
     b.hidden=true;b.className='sagsUtilityButton';
     b.title='Xem dung lượng lưu E-REPORT trên thiết bị này';
-    b.addEventListener('click',()=>void showStorageReport());
+    b.addEventListener('click',()=>showStorageReport().catch(e=>alert(S(e?.message||e))));
     document.body.appendChild(b);
   }
   function start(){
