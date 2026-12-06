@@ -218,8 +218,8 @@
       "bytes": 52027
     },
     "./app/modules/cloud-draft-sync.v2.js": {
-      "sha256": "0b3a09375d05fd33bfbfd417eafbc7fc5af953b46d8aa7b6c3ea887c5233957c",
-      "bytes": 19644
+      "sha256": "8f1b02645befda10bb81c37052dd988da3a3e5058b9aaf60f604a511e05c838e",
+      "bytes": 19890
     },
     "./app/modules/cross-browser-entry.v1.js": {
       "sha256": "b5c2f7d1911196d7242265aa0335f716dfad70b01cec9a1857f5b3c9540214cb",
@@ -282,8 +282,8 @@
       "bytes": 42651
     },
     "./app/modules/indexeddb-flight-store.v1.js": {
-      "sha256": "b83d9ce62173d2f1abd83bd3001ed64f2d9c70d10cd3a16c4dda87bf2999c8ca",
-      "bytes": 16756
+      "sha256": "d659d069fca30e994ce5efd34ff83217bfb871e4a57c0ff40b0a0d35c6481123",
+      "bytes": 16855
     },
     "./app/modules/mh-f27.v1.js": {
       "sha256": "3bb20b82b44b583fc9a5b59d663fdc93fe19529d7246be6f25577959db64dbf4",
