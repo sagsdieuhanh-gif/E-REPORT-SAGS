@@ -1,13 +1,13 @@
 {
-  "version": "V1.43",
-  "displayVersion": "V1.43",
-  "label": "V1.43 - KHÔI PHỤC HỒ SƠ BỊ THIẾU",
-  "build": "V1.43-20261206-MISSING-FLIGHT-RECOVERY-01",
+  "version": "V1.44",
+  "displayVersion": "V1.44",
+  "label": "V1.44 - BẢO VỆ DANH SÁCH CHUYẾN",
+  "build": "V1.44-20261206-FLIGHT-LIST-RECOVERY-01",
   "releasedAt": "2026-12-06",
-  "type": "missing-flight-recovery",
+  "type": "flight-list-recovery",
   "base": "Giữ nguyên toàn bộ dữ liệu và chức năng đã ổn định từ E-REPORT-SAGS V2.2; chỉ đặt lại dãy số phiên bản hiển thị",
   "updatePolicy": "required",
-  "notes": "Thêm nút khôi phục hồ sơ bị thiếu trong Cài đặt / Dữ liệu & đồng bộ. Chỉ phục hồi chuyến chưa mở còn trong danh sách từ bản sao IndexedDB hợp lệ, cùng tài khoản, mã phân công và biểu mẫu; xác nhận một cửa sổ và đọc lại. Không ghi đè hồ sơ gốc, không xóa bản sao.",
-  "message": "V1.43: khôi phục có xác nhận từ IndexedDB.",
-  "previousBuild": "V1.42-20261206-DRAFT-VERIFY-HOTFIX-01"
+  "notes": "Phân biệt danh sách lỗi, thiếu và rỗng hợp lệ khi sao lưu. Chặn ghi đè danh sách lỗi; khôi phục có xác nhận từ IndexedDB khi từng hồ sơ gốc và mã phân công đều xác minh, lưu riêng bản danh sách lỗi. Giữ nguyên chức năng V1.43.",
+  "message": "V1.44: bảo vệ và khôi phục danh sách chuyến.",
+  "previousBuild": "V1.43-20261206-MISSING-FLIGHT-RECOVERY-01"
 }
