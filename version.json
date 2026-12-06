@@ -1,13 +1,13 @@
 {
-  "version": "V1.47",
-  "displayVersion": "V1.47",
-  "label": "V1.47 - TẢI / CẬP NHẬT CHUYẾN",
-  "build": "V1.47-20261206-MANUAL-DOWNLOAD-01",
+  "version": "V1.48",
+  "displayVersion": "V1.48",
+  "label": "V1.48 - XEM LẠI VÀ ĐỐI CHIẾU NHÁP TẠM",
+  "build": "V1.48-20261206-PROVISIONAL-RECOVERY-01",
   "releasedAt": "2026-12-06",
-  "type": "manual-download",
+  "type": "provisional-recovery",
   "base": "Giữ nguyên toàn bộ dữ liệu và chức năng đã ổn định từ E-REPORT-SAGS V2.2; chỉ đặt lại dãy số phiên bản hiển thị",
   "updatePolicy": "required",
-  "notes": "Một nút tải/cập nhật phân công và chuẩn bị offline. Chỉ thay danh sách trong RAM sau khi lưu và đọc lại thành công; giữ dữ liệu nhập. Quyền mở nháp offline gắn với bản phân công đã lưu, mất hiệu lực khi tải danh sách mới. Chuyến chưa nhận vẫn cần xác nhận trực tuyến; không tự nhận hàng loạt. Bổ sung nháp tạm riêng cho FSAGS 42.3/42.1/55.1 chưa nhận, nhập chữ/số/giờ, không nhận hoặc đồng bộ trực tiếp. Sau nhận online, đề nghị chuyển các ô hợp lệ còn trống, giữ lại bản nháp và ô xung đột. Cho phép CẬP NHẬT SAU trong 24 giờ cho cùng phiên bản; giữ nút nhắc, không làm mới trang khi còn dữ liệu chưa xác minh.",
-  "message": "V1.47: tải tập trung và nháp tạm chưa nhận.",
-  "previousBuild": "V1.46-20261206-OFFLINE-CLAIMED-DRAFT-01"
+  "notes": "Xem và sao chép nháp tạm cũ theo UID/tài khoản ngay cả khi phân công đã đổi hoặc hết hiệu lực offline. Khi nhập nháp vào hồ sơ chính thức, kiểm tra lại mailbox, quyền biểu mẫu, claim, kết nối và bản lưu trước/sau xác nhận; kiểm tra cặp giờ theo quy tắc hiện hành. Không xóa bản nháp, không ghi đè dữ liệu có sẵn.",
+  "message": "V1.48: bảo vệ và đối chiếu nháp tạm offline.",
+  "previousBuild": "V1.47-20261206-MANUAL-DOWNLOAD-01"
 }
