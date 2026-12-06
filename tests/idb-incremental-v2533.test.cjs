@@ -5,6 +5,11 @@ const envs={F1:{state:{note:'ONE'}},F2:{state:{note:'TWO'}},F3:{state:{note:'THR
 const c={indexedDB,document:{readyState:'loading',getElementById:()=>null,addEventListener(){}},console,addEventListener(){},__sagsGetSession:()=>({profile:{username}}),readFlightSessionList:()=>structuredClone(list),writeFlightSessionList:value=>{list=structuredClone(value)},readFlightSessionEnvelope:id=>{reads.push(id);if(race){const run=race;race=null;run()}return structuredClone(envs[id])},setTimeout:fn=>{timers.set(++seq,fn);return seq},clearTimeout:id=>timers.delete(id)};c.window=c;vm.createContext(c);vm.runInContext(fs.readFileSync('app/modules/indexeddb-flight-store.v1.js','utf8'),c);
 (async()=>{
  const api=c.sagsIndexedDbFlightStoreV1;await api.mirrorNow('initial');assert.deepEqual(reads,['F1','F2','F3']);assert(api.installShadowWriteHook());
+ const goodList=JSON.stringify(await api.getSessionList());
+ for(const bad of [null,{},[null],[{id:''}],[{id:'F1'},{id:'F1'}]]){await assert.rejects(api.putSessionList(bad));assert.equal(JSON.stringify(await api.getSessionList()),goodList);}
+ const readList=c.readFlightSessionList;c.readFlightSessionList=strict=>strict?null:[];
+ await assert.rejects(api.mirrorCurrentLocalStorage());assert.equal(JSON.stringify(await api.getSessionList()),goodList);
+ c.readFlightSessionList=readList;
  reads=[];envs.F2.state.note='NEW';c.writeFlightSessionList(list.map(x=>({...x,updatedAt:x.id==='F2'?2:x.updatedAt})));await api.mirrorNow('one-save');assert.deepEqual(reads,['F2'],'saving F2 does not parse photos from F1/F3');assert.equal((await api.getEnvelope('F2')).state.note,'NEW');assert.equal((await api.getEnvelope('F1')).state.note,'ONE');
  reads=[];c.writeFlightSessionList(list.map(x=>({...x,updatedAt:x.id==='F1'?3:x.updatedAt})));race=()=>{envs.F1.state.note='DURING MIRROR';c.writeFlightSessionList(list.map(x=>({...x,updatedAt:x.id==='F1'?4:x.updatedAt})))};await api.mirrorNow('first-pass');await api.mirrorNow('queued-pass');assert.deepEqual(reads,['F1','F1'],'save arriving during mirror receives a second pass');assert.equal((await api.getEnvelope('F1')).state.note,'DURING MIRROR');
  reads=[];const changing=api.mirrorCurrentLocalStorage(null,'TEST_A');username='TEST_B';const result=await changing;assert.equal(result.skipped,true);assert.deepEqual(reads,[],'account change prevents reading another account into old scope');assert.equal(await api.getEnvelope('F1'),null,'new account has no leaked envelope');
@@ -51,5 +56,18 @@ const c={indexedDB,document:{readyState:'loading',getElementById:()=>null,addEve
  assert.equal(JSON.parse(local.get(c.flightSessionStorageKey('REC'))).state.attachments[0].data,'PHOTO');
  assert.equal((await api.getEnvelope('REC')).state.sig,'SIGN');
  await assert.rejects(api.restoreMissingEnvelope('REC'),/không ghi đè/);
+ // Restore a damaged list only when every primary envelope still exists.
+ const listKey=c.sagsOwnedKey('sagsFlightSessionsV1');
+ await api.putSessionList([{id:'REC',rosterAssignmentId:'A'}]);
+ local.set(listKey,'{broken');
+ c.readFlightSessionList=strict=>{try{return JSON.parse(local.get(listKey))}catch(e){if(strict)throw e;return []}};
+ const write=c.sagsV622VerifiedWrite;c.sagsV622VerifiedWrite=(k,v)=>{if(k===listKey)local.set(k,JSON.stringify(v));else write(k,v)};
+ count=2;await assert.rejects(api.restoreUnreadableList(),/cửa sổ/);assert.equal(local.get(listKey),'{broken');
+ count=1;const primaryKey=c.flightSessionStorageKey('REC'),primary=local.get(primaryKey);local.delete(primaryKey);
+ await assert.rejects(api.restoreUnreadableList());assert.equal(local.get(listKey),'{broken');
+ local.set(primaryKey,primary);assert.equal(await api.restoreUnreadableList(),true);
+ assert.equal(JSON.parse(local.get(listKey))[0].id,'REC');assert.equal(local.get(primaryKey),primary);
+ assert.equal([...local].find(([k])=>k.startsWith(listKey+'::unreadable::'))[1],'{broken');
+ await assert.rejects(api.restoreUnreadableList(),/hợp lệ/);
  console.log('V2.5.33 IndexedDB: changed-flight-only mirror, queued save follow-up, retained other flights and account-switch isolation passed');
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -73,7 +73,8 @@
   }
 
   async function putSessionList(list,scope=accountScope()){
-    const payload=json(Array.isArray(list)?list:[]),record={scope,payload,bytes:bytes(payload),mirroredAtMs:Date.now()};
+    if(!Array.isArray(list)||list.some(r=>typeof r?.id!=='string'||!r.id.trim())||new Set(list.map(r=>r.id)).size!==list.length)throw Error('Danh sách chuyến không hợp lệ; giữ nguyên bản sao.');
+    const payload=json(list),record={scope,payload,bytes:bytes(payload),mirroredAtMs:Date.now()};
     const db=await openDb();
     try{
       const tx=db.transaction([STORE_LISTS],'readwrite');
@@ -149,7 +150,7 @@
   async function mirrorCurrentLocalStorage(sessionIds=null,scope=accountScope()){
     if(!loggedIn())throw new Error('Chưa đăng nhập hoặc chưa tải đủ flight session.');
     if(scope!==accountScope())return {skipped:true,reason:'account-changed',errors:[],listVerified:false};
-    const list=clone(root.readFlightSessionList()||[]),errors=[];
+    const list=clone(root.readFlightSessionList(true)),errors=[];
     const selected=sessionIds===null?null:new Set(sessionIds);
     await putSessionList(list,scope);
     let mirrored=0,totalBytes=0;
@@ -216,7 +217,38 @@
     if(json(root.readFlightSessionEnvelope(id))!==json(backup))throw Error('Chưa xác minh được hồ sơ khôi phục; bản sao IndexedDB được giữ.');
     return true;
   }
+  async function restoreUnreadableList(){
+    const owner=accountScope(),key=root.sagsOwnedKey('sagsFlightSessionsV1');
+    const sameOwner=()=>owner!=='NO_ACCOUNT'&&owner===accountScope()&&root.sagsStorageOwnerKey?.()==='USER_'+owner.slice(0,48);
+    if(!sameOwner())throw Error('Tài khoản chưa xác minh.');
+    const raw=root.localStorage.getItem(key);
+    if(raw===null)throw Error('Không có danh sách gốc để xác minh; cần quản trị kiểm tra.');
+    let damaged=false;try{root.readFlightSessionList(true)}catch(_){damaged=true}
+    if(!damaged)throw Error('Danh sách hiện tại hợp lệ; không ghi đè.');
+    const list=await getSessionList(owner);
+    if(!Array.isArray(list)||!list.length||list.some(r=>typeof r?.id!=='string'||!r.id.trim())||new Set(list.map(r=>r.id)).size!==list.length)throw Error('Không có bản sao danh sách hợp lệ.');
+    if(!sameOwner()||!root.confirm('Khôi phục danh sách '+list.length+' chuyến từ IndexedDB? Giữ nguyên hồ sơ và lưu riêng danh sách lỗi.'))return false;
+    if(!await onlyWindow())throw Error('Đóng các cửa sổ E-REPORT khác trước khi khôi phục.');
+    if(!sameOwner()||root.localStorage.getItem(key)!==raw)throw Error('Tài khoản hoặc danh sách đã thay đổi.');
+    const ids=new Set(list.map(r=>r.id)),prefix=root.flightSessionStorageKey('');
+    for(let i=0;i<root.localStorage.length;i++){
+      const k=root.localStorage.key(i);
+      if(k?.startsWith(prefix)&&!ids.has(k.slice(prefix.length)))throw Error('Có hồ sơ ngoài bản sao danh sách; cần kiểm tra thêm.');
+    }
+    for(const row of list){
+      const env=JSON.parse(root.localStorage.getItem(root.flightSessionStorageKey(row.id))||'null');
+      validateEnvelopeForMirror(env,null);
+      if(S(row.rosterAssignmentId)!==S(env.rosterAssignmentId))throw Error('Mã phân công không khớp.');
+    }
+    const archive=key+'::unreadable::'+Date.now()+'-'+Math.random().toString(36).slice(2);
+    root.localStorage.setItem(archive,raw);
+    if(root.localStorage.getItem(archive)!==raw||root.localStorage.getItem(key)!==raw)throw Error('Chưa xác minh được bản sao danh sách lỗi.');
+    root.sagsV622VerifiedWrite(key,list);
+    if(json(root.readFlightSessionList(true))!==json(list))throw Error('Chưa xác minh được danh sách khôi phục.');
+    return true;
+  }
   async function showRecovery(){
+    try{root.readFlightSessionList(true)}catch(_){return restoreUnreadableList()}
     const owner=accountScope(),rows=await listEnvelopeMeta(owner);
     if(accountScope()!==owner)throw Error('Tài khoản đã thay đổi.');
     const choices=[];
@@ -353,7 +385,7 @@
   root.sagsIndexedDbFlightStoreV1={
     DB_NAME,DB_VERSION,accountScope,openDb,putSessionList,getSessionList,putEnvelope,getEnvelope,
     listEnvelopeMeta,mirrorCurrentLocalStorage,inventoryLocalStorage,storageEstimate,report,mirrorNow,
-    scheduleMirror,installShadowWriteHook,showStorageReport,restoreMissingEnvelope,showRecovery
+    scheduleMirror,installShadowWriteHook,showStorageReport,restoreMissingEnvelope,showRecovery,restoreUnreadableList
   };
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })(typeof window!=='undefined'?window:globalThis);
