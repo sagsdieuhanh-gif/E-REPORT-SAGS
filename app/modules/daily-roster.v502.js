@@ -498,7 +498,7 @@ async function personalGroups(date,fid='',online=false){
  if(me()!==owner)throw Error('Đã đổi tài khoản; mở lại My Flight.');
  if(!local)await root.sagsAirlineFormPolicy?.ready();
  const manifestItems=Object.values(man?.items||{}).filter(x=>x&&x.active!==false),
- // Hide unused CBTT FINAL only in personal view.
+ // CBTT FINAL is not in operational use; hide only in personal view.
  all=manifestItems.filter(x=>norm(x.user||x.targetUser)===owner&&(!fid||S(x.flightId)===S(fid))),
  dd=dedupeItems(date,all),displayItems=dd.items.filter(x=>!(U(x.roleKey)==='CBTT'&&canonicalForm(x)==='FINAL')),
  states=await Promise.all(local?displayItems.map(x=>offline?(root.sagsOfflineClaimState?.(x,date)||x):queueStatusCache.get(owner+'|'+S(x.assignmentId))?.value||x):displayItems.map(x=>readState(x.assignmentId)));
