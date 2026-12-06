@@ -31,6 +31,10 @@ for(const options of [{type:'password'},{type:'text',id:'roleLoginPass',autocomp
 const legacy=fs.readFileSync('app/boot/05-legacy.js','utf8');const functions={};
 function walk(n){if(!n||typeof n!=='object')return;if(n.type==='FunctionDeclaration'&&['persist','draw','shouldUppercaseManualField'].includes(n.id?.name))functions[n.id.name]=legacy.slice(n.start,n.end);for(const v of Object.values(n))if(Array.isArray(v))v.forEach(walk);else if(v&&typeof v==='object')walk(v)}walk(acorn.parse(legacy,{ecmaVersion:'latest'}));
 c.fields=fields;c.state={name:'tên đã lưu',notes:'ghi chú cũ'};c.activeFlightSessionId='CaseSensitiveId';const stop=new Error('boundary reached');c.readFlightSessionEnvelope=()=>{throw stop};c.cancelPendingTouchHit=()=>{};c.getActiveFlightMainForm=()=>{throw stop};
+vm.runInContext(functions.persist,c);
+assert.throws(()=>c.persist(),e=>e===stop);assert.equal(c.state.name,'tên đã lưu','unreadable source must stop before mutation');
+c.readFlightSessionEnvelope=()=>({state:{name:'tên đã lưu'}});
+c.SAGS_V623_PHOTO_KEYS={some(){throw stop}};
 for(const name of ['persist','draw']){vm.runInContext(functions[name],c);c.state.name='tên đã lưu';assert.throws(()=>c[name](),e=>e===stop);assert.equal(c.state.name,'TÊN ĐÃ LƯU');}
 vm.runInContext(functions.shouldUppercaseManualField,c);assert.equal(c.shouldUppercaseManualField({type:'textarea'}),true);assert.equal(c.shouldUppercaseManualField({type:'signature'}),false);
 // New policy is synchronously available before the first legacy render.
