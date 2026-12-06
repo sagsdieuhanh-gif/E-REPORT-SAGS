@@ -1,13 +1,13 @@
 {
-  "version": "V1.44",
-  "displayVersion": "V1.44",
-  "label": "V1.44 - BẢO VỆ DANH SÁCH CHUYẾN",
-  "build": "V1.44-20261206-FLIGHT-LIST-RECOVERY-01",
+  "version": "V1.45",
+  "displayVersion": "V1.45",
+  "label": "V1.45 - TỐI ƯU XỬ LÝ ẢNH VÀ TỰ LƯU",
+  "build": "V1.45-20261206-ASYNC-PHOTO-SAVE-01",
   "releasedAt": "2026-12-06",
-  "type": "flight-list-recovery",
+  "type": "async-photo-save",
   "base": "Giữ nguyên toàn bộ dữ liệu và chức năng đã ổn định từ E-REPORT-SAGS V2.2; chỉ đặt lại dãy số phiên bản hiển thị",
   "updatePolicy": "required",
-  "notes": "Phân biệt danh sách lỗi, thiếu và rỗng hợp lệ khi sao lưu. Chặn ghi đè danh sách lỗi; khôi phục có xác nhận từ IndexedDB khi từng hồ sơ gốc và mã phân công đều xác minh, lưu riêng bản danh sách lỗi. Giữ nguyên chức năng V1.43.",
-  "message": "V1.44: bảo vệ và khôi phục danh sách chuyến.",
-  "previousBuild": "V1.43-20261206-MISSING-FLIGHT-RECOVERY-01"
+  "notes": "Mã hóa JPEG bất đồng bộ, tái sử dụng canvas, chỉ đổi Base64 một lần cho ảnh cuối; giữ thuật toán chất lượng và fallback cũ. Bỏ lượt tự lưu trùng khi bản lưu hiện tại đã được đọc lại và khớp chính xác. Không đổi cấu trúc lưu ảnh, ảnh bộ đàm, FINAL hoặc PDF.",
+  "message": "V1.45: giảm tải xử lý ảnh và tự lưu trùng.",
+  "previousBuild": "V1.44-20261206-FLIGHT-LIST-RECOVERY-01"
 }
