@@ -6,7 +6,7 @@ const data=new Map(),group='fsags',item={assignmentId:'AS1',flightId:'FL1',opDat
 data.set('flight:L1',JSON.stringify(env));
 const mailbox='sags:mail-day:v478:A:'+date;data.set(mailbox,JSON.stringify({user:'A',date,atMs:now,generation:'G1',items:{AS1:item}}));
 const c={console,Date:class extends Date{static now(){return now}},navigator:{get onLine(){return online},serviceWorker:{controller:{}}},document:{querySelector:()=>({content:'BUILD'})},localStorage:{getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v)},sagsOwnedKey:k=>k+'::'+owner,flightSessionStorageKey:id=>'flight:'+id,readFlightSessionList:()=>[meta],readFlightSessionEnvelope:()=>env,setTimeout,clearTimeout,__sagsGetSession:()=>({profile:{username:owner}}),firebase:{auth:()=>({currentUser:{uid}}),database:()=>({ref:()=>({once:async()=>({val:()=>online})})})},SAGSRosterOpenGuard:{requireRadio:async()=>{radio++;return {uid,currentShift:date+'/AM'}}},sagsV470Ref:()=>({once:async()=>{reads++;return {val:()=>({claimedBy:owner,claimStatus:'CLAIMED',claimedAtMs:1})}}}),sagsV478ManifestForWorker:async()=>({items:{AS1:item}}),switchFlightSession:id=>{opens++;active=id},currentFlightSessionMeta:()=>({id:active})};c.root=c;
-vm.createContext(c);vm.runInContext(s.slice(start,end)+';this.prepare=prepareOfflineClaims;',c);
+vm.createContext(c);vm.runInContext(s.slice(start,end)+';this.prepare=prepareOfflineClaims;this.plan=provisionalMergePlan;this.unclaimed=unclaimedForOffline;',c);
 (async()=>{
  const assets={ok:true,build:'BUILD',groups:[group]};
  assert.equal(await c.prepare(date,[item],assets),1);assert.equal(radio,1);assert.equal(reads,1);
@@ -17,5 +17,9 @@ vm.createContext(c);vm.runInContext(s.slice(start,end)+';this.prepare=prepareOff
  data.delete('flight:L1');await assert.rejects(c.sagsOfflineOpen('AS1','FL1',date),/điều kiện/);data.set('flight:L1',JSON.stringify(env));
  now=Date.parse(date+'T19:01:00+07:00');await assert.rejects(c.sagsOfflineOpen('AS1','FL1',date),/điều kiện/);
  assert.equal(opens,1);assert.equal(reads,1);
+ assert.equal(c.unclaimed(null,'A'),true);assert.equal(c.unclaimed({claimStatus:'UNCLAIMED',claimedBy:'OTHER'},'A'),false);assert.equal(c.unclaimed({claimStatus:'UNCLAIMED',envelope:{}},'A'),false);
+ c.fields=[{page:1,key:'testTime',type:'timeNow',filter:'time'},{page:1,key:'testNumber',type:'number'},{page:1,key:'testText',type:'text'}];
+ let p=c.plan({values:{testTime:'25:00',testNumber:'123',testText:'NEW',sig:'x'}},group,{testText:'OLD'});
+ assert.equal(JSON.stringify(p.changes),'{"testNumber":"123"}');assert.deepEqual(Array.from(p.conflicts),['testTime','testText','sig']);
  console.log('Offline: exact claimed local draft opens without Firebase claim/read; wrong identity, assignment, missing data and expired shift rejected');
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -7,7 +7,7 @@
   "type": "manual-download",
   "base": "Giữ nguyên toàn bộ dữ liệu và chức năng đã ổn định từ E-REPORT-SAGS V2.2; chỉ đặt lại dãy số phiên bản hiển thị",
   "updatePolicy": "required",
-  "notes": "Một nút tải/cập nhật phân công và chuẩn bị offline. Chỉ thay danh sách trong RAM sau khi lưu và đọc lại thành công; giữ dữ liệu nhập. Quyền mở nháp offline gắn với bản phân công đã lưu, mất hiệu lực khi tải danh sách mới. Chuyến chưa nhận vẫn cần xác nhận trực tuyến; không tự nhận hàng loạt.",
-  "message": "V1.47: một nút tải/cập nhật chuyến và chuẩn bị offline.",
+  "notes": "Một nút tải/cập nhật phân công và chuẩn bị offline. Chỉ thay danh sách trong RAM sau khi lưu và đọc lại thành công; giữ dữ liệu nhập. Quyền mở nháp offline gắn với bản phân công đã lưu, mất hiệu lực khi tải danh sách mới. Chuyến chưa nhận vẫn cần xác nhận trực tuyến; không tự nhận hàng loạt. Bổ sung nháp tạm riêng cho FSAGS 42.3/42.1/55.1 chưa nhận, nhập chữ/số/giờ, không nhận hoặc đồng bộ trực tiếp. Sau nhận online, đề nghị chuyển các ô hợp lệ còn trống, giữ lại bản nháp và ô xung đột.",
+  "message": "V1.47: tải tập trung và nháp tạm chưa nhận.",
   "previousBuild": "V1.46-20261206-OFFLINE-CLAIMED-DRAFT-01"
 }
