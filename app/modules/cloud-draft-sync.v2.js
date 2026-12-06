@@ -70,7 +70,10 @@
   async function idbGet(key){try{const db=await openDb();return await new Promise((res,rej)=>{const q=db.transaction(STORE,'readonly').objectStore(STORE).get(key);q.onsuccess=()=>res(q.result||null);q.onerror=()=>rej(q.error)})}catch(_){return null}}
   async function pendingFor(user,strict=false){
     try{const db=await openDb();return await new Promise((res,rej)=>{
-      const q=db.transaction(STORE,'readonly').objectStore(STORE).getAll();
+      // Recovery keys start with the account and a literal pipe. The next code point
+      // after the pipe bounds every suffix, including legacy rows without a scope index.
+      const keys=IDBKeyRange.bound(user+'|',user+'}',false,true);
+      const q=db.transaction(STORE,'readonly').objectStore(STORE).getAll(keys);
       q.onsuccess=()=>res((q.result||[]).filter(e=>e.account===user&&e.pendingSync&&valid(e)));
       q.onerror=()=>rej(q.error);
     })}catch(e){if(strict)throw e;return[]}

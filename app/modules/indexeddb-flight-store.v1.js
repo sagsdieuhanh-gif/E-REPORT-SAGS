@@ -106,7 +106,8 @@
     // a verified versioned copy exists. Never downgrade that copy.
     if(existing>0&&incoming===0)throw new Error('Bản lưu cục bộ thiếu revision; giữ nguyên bản sao IndexedDB.');
     if(existing>0&&incoming<existing)throw new Error('Bản lưu cục bộ cũ hơn IndexedDB; giữ nguyên bản sao mới hơn.');
-    if(previous&&existing===0&&incoming===0&&Object.keys(previous.state||{}).length>0&&!Object.keys(envelope.state).length)throw new Error('Bản lưu không revision bị rỗng; giữ nguyên bản sao IndexedDB.');
+    if(previous&&existing>0&&incoming===existing)throw new Error('Xung đột cùng revision; giữ nguyên bản sao IndexedDB.');
+    if(previous&&Object.keys(previous.state||{}).length>0&&!Object.keys(envelope.state).length)throw new Error('Bản lưu bị rỗng; giữ nguyên bản sao IndexedDB.');
   }
   async function putEnvelope(sessionId,envelope,scope=accountScope()){
     sessionId=S(sessionId);if(!sessionId)throw new Error('Thiếu sessionId.');
@@ -117,7 +118,7 @@
     try{
       const tx=db.transaction([STORE_ENVELOPES],'readwrite');
       const store=tx.objectStore(STORE_ENVELOPES),previous=await req(store.get(key));
-      if(previous?.payload!==payload){try{validateEnvelopeForMirror(envelope,previous?JSON.parse(previous.payload):null)}catch(error){await txDone(tx);throw error;}}
+      if(previous?.payload!==payload){try{validateEnvelopeForMirror(JSON.parse(payload),previous?JSON.parse(previous.payload):null)}catch(error){await txDone(tx);throw error;}}
       if(previous?.payload===payload){await txDone(tx);return {key,bytes:record.bytes,unchanged:true};}
       store.put(record);
       await txDone(tx);
