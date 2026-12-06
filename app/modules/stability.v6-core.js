@@ -182,6 +182,94 @@
     assetJob={key,promise};void promise.finally(()=>{if(assetJob?.promise===promise)assetJob=null});return promise;
   }
   root.sagsPrepareFlightAssets=prepareAssets;
+  const offlineOwner=()=>String(root.__sagsGetSession?.()?.profile?.username||root.currentUserProfile?.username||'').trim().toUpperCase();
+  const offlineUid=()=>String(root.firebase?.auth?.()?.currentUser?.uid||'');
+  const offlineBuild=()=>document.querySelector('meta[name="sags-release-build"]')?.content||'';
+  const offlineKey=d=>sagsOwnedKey('sagsOfflinePreparedV146:'+d);
+  const offlineForm=v=>{const g=String(v||'').toLowerCase();return g==='fsags423'?'fsags':g};
+  const offlineSupported=new Set(['fsags','fsags421','fsags551']);
+  function offlinePack(d){
+    try{
+      const p=JSON.parse(localStorage.getItem(offlineKey(d))||'null'),now=Date.now();
+      if(!p||!offlineUid()||p.uid!==offlineUid()||p.owner!==offlineOwner()||p.date!==d||p.build!==offlineBuild()||!Number.isFinite(p.at)||!Number.isFinite(p.until)||now<p.at||now>=p.until||!p.items)return null;
+      return p;
+    }catch(_){return null}
+  }
+  function localOfflineMeta(item,date){
+    const owner=offlineOwner(),group=offlineForm(item.formGroup),aid=String(item.assignmentId||''),fid=String(item.flightId||'');
+    if(!owner||!aid||!fid||!offlineSupported.has(group)||String(item.targetUser||item.user||'').trim().toUpperCase()!==owner||item.active===false||item.duplicateInactive===true||String(item.opDate)!==date)return null;
+    const list=readFlightSessionList(true);
+    if(!Array.isArray(list))return null;
+    const found=list.filter(m=>m.rosterAutoReceived===true&&String(m.rosterAssignmentId)===aid&&String(m.rosterFlightId)===fid&&String(m.rosterOpDate)===date&&String(m.rosterOwner||'').trim().toUpperCase()===owner&&offlineForm(m.initialGroup)===group);
+    if(found.length!==1)return null;
+    const meta=found[0],raw=JSON.parse(localStorage.getItem(flightSessionStorageKey(meta.id))||'null'),env=readFlightSessionEnvelope(meta.id);
+    if(!raw?.state||typeof raw.state!=='object'||Array.isArray(raw.state)||!env?.state||typeof env.state!=='object'||Array.isArray(env.state)||String(raw.rosterAssignmentId)!==aid||String(env.rosterAssignmentId)!==aid||offlineForm(raw.mainForm)!==group||offlineForm(env.mainForm)!==group)return null;
+    return meta;
+  }
+  function offlineEntry(item,date){
+    try{
+      const p=offlinePack(date),e=p?.items?.[item.assignmentId],m=localOfflineMeta(item,date);
+      return e&&m&&e.id===m.id&&e.fid===String(item.flightId)&&e.group===offlineForm(item.formGroup)&&e.reassigned===Number(item.reassignedAtMs||0)?e:null;
+    }catch(_){return null}
+  }
+  function claimedForOffline(st,owner){
+    const status=String(st?.taskStatusV333||st?.taskStatus||st?.workPartStatus||st?.claimStatus||'').toUpperCase().replace(/[ -]+/g,'_');
+    const claimant=String(st?.claimedBy||'').trim().toUpperCase(),claimed=Number(st?.claimedAtMs||0),reassigned=Number(st?.reassignedAtMs||0);
+    return ['CLAIMED','IN_PROGRESS','ACTIVE','WORKING'].includes(status)&&claimant===owner&&claimed>0&&claimed>reassigned&&!st.flightCloseoutV6445&&!st.skippedNoEform&&!st.autoSkippedByNextUser;
+  }
+  async function prepareOfflineClaims(date,rows,assets){
+    const owner=offlineOwner(),uid=offlineUid(),build=offlineBuild();
+    const same=()=>owner&&uid&&build&&owner===offlineOwner()&&uid===offlineUid()&&build===offlineBuild()&&navigator.onLine!==false;
+    if(!same()||!assets?.ok||assets.build!==build||!navigator.serviceWorker?.controller)throw Error('Chưa xác minh đủ phiên bản offline trên máy.');
+    const radio=await root.SAGSRosterOpenGuard.requireRadio();
+    if(!same()||radio.uid!==uid)throw Error('Tài khoản đã thay đổi.');
+    const [day,shift]=String(radio.currentShift||'').split('/');
+    const until=Date.parse(day+'T'+(shift==='AM'?'19:01:00':'08:30:00')+'+07:00')+(shift==='PM'?86400000:0);
+    if(!['AM','PM'].includes(shift)||!Number.isFinite(until)||until<=Date.now())throw Error('Chưa xác minh ca bộ đàm.');
+    // RTDB connectivity is required for preparing a permit; a mailbox alone
+    // never authorizes a claim. Timeouts only cancel reads, never writes.
+    const bounded=async job=>{let t;try{return await Promise.race([job,new Promise((_,reject)=>{t=setTimeout(()=>reject(Error('Máy chủ chưa phản hồi.')),12000)})])}finally{clearTimeout(t)}};
+    const connected=()=>bounded(root.firebase.database().ref('.info/connected').once('value')).then(s=>s.val()===true);
+    if(!await connected())throw Error('Chưa kết nối Firebase.');
+    const items=Object.create(null);
+    for(const row of rows){
+      if(!same())throw Error('Đã đổi tài khoản hoặc mất mạng.');
+      try{
+        const meta=localOfflineMeta(row,date);
+        if(!meta)continue;
+        const group=offlineForm(row.formGroup);
+        if(!assets.groups?.some(g=>offlineForm(g)===group))continue;
+        const st=(await bounded(root.sagsV470Ref('roster_sessions/'+String(row.assignmentId).replace(/[.#$\[\]\/]/g,'_')).once('value'))).val();
+        if(!claimedForOffline(st,owner)||!same())continue;
+        items[row.assignmentId]={id:meta.id,fid:String(row.flightId),group,reassigned:Number(row.reassignedAtMs||0),claimedAtMs:Number(st.claimedAtMs)};
+      }catch(e){console.warn('Offline claim check',e?.message||e)}
+    }
+    if(!same()||!await connected()||!same()||Date.now()>=until)throw Error('Chưa xác minh kết nối hoặc ca đã thay đổi.');
+    const pack={owner,uid,build,date,at:Date.now(),until,items},encoded=JSON.stringify(pack),key=offlineKey(date);
+    localStorage.setItem(key,encoded);
+    if(localStorage.getItem(key)!==encoded)throw Error('Chưa lưu được danh sách sẵn sàng offline.');
+    return Object.keys(items).length;
+  }
+  root.sagsOfflineClaimState=(item,date)=>offlineEntry(item,date)?{...item,claimStatus:'CLAIMED',workPartStatus:'IN_PROGRESS',taskStatusV333:'IN_PROGRESS',claimedBy:offlineOwner()}:null;
+  root.sagsOfflineCard=(g,date,esc,label,formLabel)=>{
+    const x=g.primary,buttons=g.items.map(item=>{
+      const ready=offlineEntry(item,date),title=ready?'MỞ NHÁP OFFLINE':'CẦN MẠNG';
+      return '<button type="button" class="v1199TaskBtn" data-task-aid="'+esc(item.assignmentId)+'" data-task-fid="'+esc(item.flightId)+'" data-task-date="'+esc(date)+'" data-task-completed="0" '+(ready?'':'disabled')+'>'+title+' · '+esc(formLabel(item))+'</button>';
+    }).join('');
+    return '<article class="v1199Card"><div class="v1199Title">'+esc(label(x))+'</div><div class="v1199Meta">Ngoại tuyến · chỉ nháp đã nhận và xác minh đầu ca</div><div class="v1199Tasks">'+buttons+'</div></article>';
+  };
+  root.sagsOfflineOpen=async(aid,fid,date)=>{
+    if(navigator.onLine!==false)throw Error('Đã có mạng; mở chuyến theo quy trình bình thường.');
+    const man=await root.sagsV478ManifestForWorker(date),item=Object.values(man.items||{}).find(x=>String(x.assignmentId)===String(aid)&&String(x.flightId)===String(fid));
+    const e=item&&offlineEntry(item,date);
+    if(!e||!navigator.serviceWorker?.controller)throw Error('Chuyến chưa đủ điều kiện làm offline; kết nối mạng và tải đầu ca lại.');
+    if(navigator.onLine!==false||!offlineEntry(item,date))throw Error('Trạng thái đã thay đổi; mở lại chuyến.');
+    // Only open the existing local session. The canonical switch still verifies
+    // the current draft; do not claim, hydrate, reset or reopen server status.
+    if(root.switchFlightSession(e.id)===false||root.currentFlightSessionMeta?.()?.id!==e.id)throw Error('Chưa mở được hồ sơ; giữ nguyên bản nháp.');
+    root.sagsFlightDossierClose?.();root.flightWorkspaceClose?.();
+    return true;
+  };
   let shiftBusy=false;
   root.sagsPrepareShiftOffline=async d=>{
     if(shiftBusy)return;if(navigator.onLine===false)return alert('Cần mạng để tải phân chuyến đầu ca.');
@@ -200,7 +288,9 @@
       status(rows.length+' phân công đã tải · đang chuẩn bị tài nguyên offline…');
       const result=await prepareAssets(groups);
       if(!same())return;
-      const msg=result?.ok?'Đã tải '+rows.length+' phân công · '+result.ready+'/'+result.total+' tài nguyên đã kiểm tra. Nhận chuyến mới vẫn cần mạng.':'Đã tải '+rows.length+' phân công · chưa đủ tài nguyên: '+(result?.error||result?.failed?.join(', ')||'hãy tải lại.');
+      let ready=0;
+      if(result?.ok){status('Đang xác minh hồ sơ đã nhận và bộ đàm…');ready=await prepareOfflineClaims(d,rows,result)}
+      const msg=result?.ok?ready+'/'+rows.length+' phân công sẵn sàng mở nháp offline · '+result.ready+'/'+result.total+' tài nguyên. Chuyến chưa nhận hoặc chưa đủ hồ sơ cần mạng.':'Đã tải '+rows.length+' phân công · chưa đủ tài nguyên: '+(result?.error||result?.failed?.join(', ')||'hãy tải lại.');
       status(msg+(result?.ok&&!navigator.serviceWorker?.controller?' · Mở lại ứng dụng khi thuận tiện để kích hoạt chế độ offline.':''));
     }catch(e){const msg=String(e?.message||e);status(msg)}finally{shiftBusy=false;busy(false)}
   };
