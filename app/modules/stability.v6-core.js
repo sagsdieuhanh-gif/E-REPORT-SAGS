@@ -311,6 +311,15 @@
       root.SAGSBusinessText?.normalizeState(state,typeof fields==='undefined'?[]:fields);
       const expected=captureCoreSnapshot(state),serialized=expected===CORE_UNSUPPORTED?JSON.stringify(state):null;
       if(currentScope===coreSnapshotScope&&coreSnapshot===CORE_UNSUPPORTED&&serialized!==null&&serialized===lastCore){status();return;}
+      // A prior explicit SAVE (including N/A or photo batch) may already have
+      // written these exact fields. Never skip on an outstanding storage error.
+      if(!storageError&&currentScope===coreSnapshotScope){
+        const saved=committedFields();
+        if(saved&&sameSavedState(saved,state)){
+          coreSnapshot=expected;lastCore=expected===CORE_UNSUPPORTED?serialized:'';
+          status();return;
+        }
+      }
       // Verify against a pre-save snapshot, preserving exact JSON fallback for unsupported state.
       if(persist()===false)throw new Error('Lưu nháp chuyến thất bại');
       const saved=readFlightSessionEnvelope(activeFlightSessionId);
@@ -391,6 +400,51 @@
   // Durable batches of at most three photos; no asynchronous mutation may
   // cross the original user/session. Existing files retain the old quality.
   let photoBusy=false;
+  // Encode only the final JPEG to Base64. Reuse the rendered canvas during
+  // quality retries; retain the original size/quality policy and legacy fallback.
+  // FINAL paper capture and radio evidence keep their existing encoders.
+  async function encodeAttachmentPhoto(file,check=()=>{}){
+    if(typeof Image!=='function'||typeof FileReader!=='function'||typeof document.createElement!=='function')return ffFileToFinalPaperDataURL(file);
+    const canvas=document.createElement('canvas');
+    if(typeof canvas.toBlob!=='function')return ffFileToFinalPaperDataURL(file);
+    let url;
+    try{
+      url=URL.createObjectURL(file);
+      const img=new Image();
+      await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(Error('Không đọc được ảnh'));img.src=url});
+      check();
+      if(!img.naturalWidth||!img.naturalHeight)throw Error('Kích thước ảnh không hợp lệ');
+      const scale=Math.min(1,1100/Math.max(img.naturalWidth,img.naturalHeight));
+      let w=Math.max(1,Math.round(img.naturalWidth*scale)),h=Math.max(1,Math.round(img.naturalHeight*scale)),quality=.68,blob;
+      let drawnW=0,drawnH=0;
+      for(let pass=0;pass<8;pass++){
+        check();
+        if(drawnW!==w||drawnH!==h){
+          canvas.width=w;canvas.height=h;
+          const ctx=canvas.getContext('2d',{alpha:false});
+          if(!ctx)throw Error('Không tạo được vùng xử lý ảnh');
+          ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(img,0,0,w,h);
+          drawnW=w;drawnH=h;
+        }
+        blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b&&b.size>0&&b.type==='image/jpeg'?resolve(b):reject(Error('Không mã hóa được JPEG')),'image/jpeg',quality));
+        check();
+        if(blob.size<=140*1024)break;
+        if(quality>.52){quality=Math.max(.52,quality-.06);continue}
+        if(blob.size<=150*1024)break;
+        w=Math.max(800,Math.round(w*.88));h=Math.max(600,Math.round(h*.88));quality=.58;
+      }
+      const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reader.onabort=()=>reject(Error('Không đọc được JPEG'));reader.readAsDataURL(blob)});
+      check();
+      if(typeof data!=='string'||!data.startsWith('data:image/jpeg;base64,')||dataUrlByteSize(data)!==blob.size)throw Error('Dữ liệu JPEG không khớp');
+      return data;
+    }catch(error){
+      check();
+      // Release the scratch canvas before the older Safari-compatible path.
+      canvas.width=canvas.height=1;
+      if(url){URL.revokeObjectURL(url);url=null}
+      return ffFileToFinalPaperDataURL(file);
+    }finally{canvas.width=canvas.height=1;if(url)URL.revokeObjectURL(url)}
+  }
   async function ingestAttachmentBatch(fileList,target){
     if(photoBusy)return;
     const files=[...fileList].filter(f=>f.type?.startsWith('image/'));
@@ -435,7 +489,7 @@
       if(document.body?.appendChild){notice=document.createElement('div');notice.setAttribute('role','status');notice.style.cssText='position:fixed;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:59999;padding:8px 12px;background:#173b59;color:white;border-radius:8px;font:700 13px system-ui;pointer-events:none';document.body.appendChild(notice);progress();}
       for(const file of selected){
         check();let data;
-        try{data=await ffFileToFinalPaperDataURL(file)}catch(e){await flush();throw e;}
+        try{data=await encodeAttachmentPhoto(file,check)}catch(e){await flush();throw e;}
         check();batch.push({name:file.name||'Ảnh đính kèm',data});
         if(batch.length===3)await flush();
         await new Promise(r=>setTimeout(r,0));
