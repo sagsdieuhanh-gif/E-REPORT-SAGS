@@ -1,13 +1,13 @@
 {
-  "version": "V1.41",
-  "displayVersion": "V1.41",
-  "label": "V1.41 - BẢO VỆ HỒ SƠ VÀ GIẢM TẢI NHÁP",
-  "build": "V1.41-20261206-DAMAGED-ENVELOPE-GUARD-01",
+  "version": "V1.42",
+  "displayVersion": "V1.42",
+  "label": "V1.42 - SỬA XÁC MINH NHÁP KHI MỞ CHUYẾN",
+  "build": "V1.42-20261206-DRAFT-VERIFY-HOTFIX-01",
   "releasedAt": "2026-12-06",
-  "type": "damaged-envelope-guard",
+  "type": "draft-verify-hotfix",
   "base": "Giữ nguyên toàn bộ dữ liệu và chức năng đã ổn định từ E-REPORT-SAGS V2.2; chỉ đặt lại dãy số phiên bản hiển thị",
   "updatePolicy": "required",
-  "notes": "Chặn lưu hồ sơ khi nguồn bị lỗi hoặc thiếu state; không dùng checkpoint ảnh rút gọn làm hồ sơ đầy đủ. Giảm serialize khi tự lưu và đọc bản nháp theo phạm vi chuyến. Không tự phục hồi hoặc đổi cấu trúc ảnh, quyền hay nghiệp vụ.",
-  "message": "V1.41: bảo vệ hồ sơ lỗi và giảm tải tự lưu.",
-  "previousBuild": "V1.40-20261206-IDB-REVISION-GUARD-01"
+  "notes": "Xác minh lại bản nháp và hồ sơ đã lưu trước khi gỡ lỗi cũ; chuẩn hóa chữ nhất quán; tránh báo lỗi giả khi JSON bỏ trường undefined. Giữ chặn khi ghi lỗi thật, bản nháp hỏng hoặc chưa xác minh.",
+  "message": "V1.42: sửa lỗi chặn mở chuyến do xác minh bản nháp.",
+  "previousBuild": "V1.41-20261206-DAMAGED-ENVELOPE-GUARD-01"
 }
