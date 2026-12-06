@@ -1,13 +1,13 @@
 {
-  "version": "V1.41",
-  "displayVersion": "V1.41",
-  "label": "V1.41 - BẢO VỆ HỒ SƠ VÀ GIẢM TẢI NHÁP",
-  "build": "V1.41-20261206-DAMAGED-ENVELOPE-GUARD-01",
+  "version": "V1.42",
+  "displayVersion": "V1.42",
+  "label": "V1.42 - KHÔI PHỤC DANH SÁCH CHUYẾN",
+  "build": "V1.42-20261206-SESSION-LIST-RECOVERY-01",
   "releasedAt": "2026-12-06",
-  "type": "damaged-envelope-guard",
+  "type": "session-list-recovery",
   "base": "Giữ nguyên toàn bộ dữ liệu và chức năng đã ổn định từ E-REPORT-SAGS V2.2; chỉ đặt lại dãy số phiên bản hiển thị",
   "updatePolicy": "required",
-  "notes": "Chặn lưu hồ sơ khi nguồn bị lỗi hoặc thiếu state; không dùng checkpoint ảnh rút gọn làm hồ sơ đầy đủ. Giảm serialize khi tự lưu và đọc bản nháp theo phạm vi chuyến. Không tự phục hồi hoặc đổi cấu trúc ảnh, quyền hay nghiệp vụ.",
-  "message": "V1.41: bảo vệ hồ sơ lỗi và giảm tải tự lưu.",
-  "previousBuild": "V1.40-20261206-IDB-REVISION-GUARD-01"
+  "notes": "Giữ bản sao IndexedDB khi danh sách chuyến bị lỗi đọc. Trong mục Bộ nhớ, người dùng có thể khôi phục danh sách cùng tài khoản sau khi xác minh từng hồ sơ trên máy.",
+  "message": "V1.42: bảo vệ và khôi phục danh sách chuyến trên thiết bị.",
+  "previousBuild": "V1.41-20261206-DAMAGED-ENVELOPE-GUARD-01"
 }

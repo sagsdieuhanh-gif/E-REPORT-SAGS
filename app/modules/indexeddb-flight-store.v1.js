@@ -72,7 +72,8 @@
   }
 
   async function putSessionList(list,scope=accountScope()){
-    const payload=json(Array.isArray(list)?list:[]),record={scope,payload,bytes:bytes(payload),mirroredAtMs:Date.now()};
+    if(!Array.isArray(list)||list.some(row=>!row||typeof row.id!=='string'||!row.id.trim()))throw Error('Danh sách chuyến không hợp lệ; giữ nguyên bản sao IndexedDB.');
+    const payload=json(list),record={scope,payload,bytes:bytes(payload),mirroredAtMs:Date.now()};
     const db=await openDb();
     try{
       const tx=db.transaction([STORE_LISTS],'readwrite');
@@ -148,7 +149,7 @@
   async function mirrorCurrentLocalStorage(sessionIds=null,scope=accountScope()){
     if(!loggedIn())throw new Error('Chưa đăng nhập hoặc chưa tải đủ flight session.');
     if(scope!==accountScope())return {skipped:true,reason:'account-changed',errors:[],listVerified:false};
-    const list=clone(root.readFlightSessionList()||[]),errors=[];
+    const list=clone(root.readFlightSessionList(true)),errors=[];
     const selected=sessionIds===null?null:new Set(sessionIds);
     await putSessionList(list,scope);
     let mirrored=0,totalBytes=0;
@@ -255,16 +256,36 @@
   }
 
   function fmtMb(n){return (Number(n||0)/1048576).toFixed(2)+' MB';}
+  async function restoreUnreadableList(){
+    const scope=accountScope();
+    if(scope==='NO_ACCOUNT')return false;
+    const list=await getSessionList(scope);
+    if(scope!==accountScope()||!loggedIn())return false;
+    return root.restoreUnreadableFlightSessionList(list);
+  }
   async function showStorageReport(){
     const r=await report(),local=r.localStorage||{},idb=r.indexedDb||{},est=r.storageEstimate||{};
     let modal=$('sagsStorageModal');
     if(!modal){
       modal=document.createElement('div');modal.id='sagsStorageModal';modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-label','Bộ nhớ thiết bị');
       modal.style.cssText='display:none;position:fixed;inset:0;background:#07192dcc';
-      modal.innerHTML='<section class="sagsStorageCard"><h3>Bộ nhớ thiết bị</h3><p>Dung lượng E-REPORT đang lưu trên thiết bị này.</p><pre id="sagsStorageReport"></pre><button type="button" id="sagsStorageClose">Đóng</button></section>';
+      modal.innerHTML='<section class="sagsStorageCard"><h3>Bộ nhớ thiết bị</h3><p>Dung lượng E-REPORT đang lưu trên thiết bị này.</p><pre id="sagsStorageReport"></pre><button type="button" id="sagsRestoreList" hidden>Khôi phục danh sách chuyến từ máy này</button><button type="button" id="sagsStorageClose">Đóng</button></section>';
       document.body.appendChild(modal);
+      const restore=$('sagsRestoreList');
+      restore.onclick=async()=>{
+        restore.disabled=true;
+        try{
+          const ok=await restoreUnreadableList();
+          $('sagsStorageReport').textContent=ok?'Đã khôi phục danh sách. Mở lại mục chuyến bay để kiểm tra.':'Chưa thể xác minh đầy đủ bản sao và hồ sơ của tài khoản hiện tại.';
+          if(ok)restore.hidden=true;
+        }catch(error){$('sagsStorageReport').textContent='Khôi phục chưa hoàn tất. '+S(error?.message||error);}
+        finally{restore.disabled=false;}
+      };
       const close=()=>{modal.style.display='none';};$('sagsStorageClose').onclick=close;modal.addEventListener('click',e=>{if(e.target===modal)close();});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal.style.display!=='none')close();});
     }
+    const restore=$('sagsRestoreList');
+    restore.hidden=true;
+    try{root.readFlightSessionList(true);}catch(error){restore.hidden=!loggedIn();}
     const verified=lastMirrorResult?.listVerified&&!lastMirrorResult?.errors?.length;
     $('sagsStorageReport').textContent='Dữ liệu lưu trên máy: '+fmtMb(local.totalBytes)+'\nBản lưu chuyến: '+fmtMb(idb.totalBytes)+'\nSố chuyến được lưu: '+(idb.sessions?.length||0)+(est.supported?'\nTổng dung lượng website: '+fmtMb(est.usage)+'\nGiới hạn trình duyệt: '+fmtMb(est.quota):'')+'\n\n'+(verified?'Đã kiểm tra bản lưu chuyến.':'Chưa có kết quả kiểm tra bản lưu chuyến.');
     modal.style.display='flex';$('sagsStorageClose').focus({preventScroll:true});
