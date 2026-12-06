@@ -255,6 +255,31 @@
     if(r?.identity!==provisionalIdentity(item,date)||!r.values||typeof r.values!=='object'||Array.isArray(r.values))throw Error('Nháp tạm không hợp lệ; giữ nguyên bản lưu.');
     return r;
   }
+  function listProvisional(){
+    const uid=offlineUid(),owner=offlineOwner(),prefix=provisionalPrefix(),rows=[];
+    if(!uid||!owner)return rows;
+    for(let i=0;i<localStorage.length;i++){
+      const k=localStorage.key(i);if(!k?.startsWith(prefix))continue;
+      try{
+        const id=JSON.parse(decodeURIComponent(k.slice(prefix.length))),r=JSON.parse(localStorage.getItem(k));
+        if(!Array.isArray(id)||id.length!==7||id[0]!==uid||id[1]!==owner||r?.identity!==JSON.stringify(id)||r.date!==id[2]||r.group!==id[5]||!r.values||typeof r.values!=='object'||Array.isArray(r.values))continue;
+        rows.push({identity:id,label:String(r.label||id[4]),date:id[2],group:id[5],values:Object.fromEntries(Object.entries(r.values).filter(([k,v])=>typeof v==='string'))});
+      }catch(e){console.warn('Không đọc được một nháp tạm; giữ nguyên bản lưu.')}
+    }
+    return rows.sort((a,b)=>String(b.date).localeCompare(String(a.date))||a.label.localeCompare(b.label));
+  }
+  root.sagsReviewProvisional=()=>{
+    const owner=offlineOwner(),uid=offlineUid(),rows=listProvisional();
+    if(!rows.length)return alert('Không có nháp tạm đọc được của tài khoản này trên máy.');
+    const picked=prompt('NHÁP TẠM ĐÃ LƯU (kể cả chuyến đã đổi phân công)\n'+rows.map((r,i)=>(i+1)+'. '+r.date+' · '+r.label+' · '+r.group+' · '+Object.values(r.values).filter(v=>v.trim()).length+' ô').join('\n')+'\nNhập số thứ tự để xem:','');
+    if(picked===null||owner!==offlineOwner()||uid!==offlineUid())return;
+    const r=rows[Number(picked)-1];if(!r)return alert('Số thứ tự không hợp lệ.');
+    const labels=new Map(provisionalFields(r.group).map(f=>[f.key,f.label||f.key]));
+    const content=[r.date+' · '+r.label+' · '+r.group,'NHÁP TẠM — KHÔNG PHẢI HỒ SƠ ĐÃ NHẬN',...Object.entries(r.values).filter(([,v])=>v.trim()).map(([k,v])=>(labels.get(k)||k)+' ['+k+']: '+v)].join('\n');
+    // Native prompt permits review/copy without creating a persistent overlay
+    // that could outlive a logout. No writes, no import, no deletion here.
+    prompt('Xem / sao chép nháp tạm. Không ghi đè hồ sơ chính thức.',content);
+  };
   function saveProvisional(item,date,record,expected){
     if(record.identity!==provisionalIdentity(item,date)||!offlineEntry(item,date)?.provisional)throw Error('Quyền làm nháp đã thay đổi.');
     const k=provisionalKey(item,date),raw=localStorage.getItem(k);
@@ -297,6 +322,16 @@
       if(saved[k]!==undefined&&saved[k]!==null&&saved[k]!==''&&String(saved[k])!==value){conflicts.push(k);continue}
       if(String(saved[k]??'')!==value)changes[k]=value;
     }
+    // Validate the proposed final state using existing time-pair rules, not
+    // a new business policy. Remove invalid proposed values only.
+    if(typeof v22TimeRuleForKey==='function'&&typeof v26IsEqualOrLater==='function'){
+      for(const k of Object.keys(changes)){
+        const rule=v22TimeRuleForKey(k);if(!rule)continue;
+        const final={...saved,...changes},a=String(final[rule.early]??''),b=String(final[rule.late]??'');
+        if(!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(a)||!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(b)||v26IsEqualOrLater(a,b))continue;
+        for(const field of [rule.early,rule.late])if(Object.prototype.hasOwnProperty.call(changes,field)){delete changes[field];if(!conflicts.includes(field))conflicts.push(field)}
+      }
+    }
     return {changes,conflicts};
   }
   // Called only after the ordinary online claim/open flow. Require a fresh
@@ -306,16 +341,28 @@
     if(navigator.onLine===false||!provisionalEligible(item,date)||localStorage.getItem(provisionalKey(item,date))===null)return false;
     const record=readProvisional(item,date),owner=offlineOwner(),uid=offlineUid(),meta=localOfflineMeta(item,date);
     if(!meta||root.currentFlightSessionMeta?.()?.id!==meta.id)return false;
-    const st=(await root.sagsV470Ref('roster_sessions/'+String(item.assignmentId).replace(/[.#$\[\]\/]/g,'_')).once('value')).val();
+    const bounded=async job=>{let timer;try{return await Promise.race([job,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Chưa đối chiếu được nháp với máy chủ. Nháp tạm được giữ.')),8000)})])}finally{clearTimeout(timer)}};
+    const verify=async()=>{
+      if(navigator.onLine===false)return false;
+      const connected=(await bounded(root.firebase.database().ref('.info/connected').once('value'))).val();
+      if(connected!==true)return false;
+      const safe=v=>String(v).replace(/[.#$\[\]\/]/g,'_');
+      const mail=(await bounded(root.sagsV470Ref('roster_mail/'+safe(owner)+'/items').orderByChild('opDate').equalTo(date).once('value'))).val()||{};
+      const rows=Object.values(mail).filter(x=>String(x?.assignmentId)===String(item.assignmentId));
+      if(rows.length!==1||!provisionalEligible(rows[0],date)||provisionalIdentity(rows[0],date)!==record.identity||root.sagsAirlineFormPolicy?.allowed(rows[0],rows[0].formGroup)!==true)return false;
+      const st=(await bounded(root.sagsV470Ref('roster_sessions/'+safe(item.assignmentId)).once('value'))).val();
+      return claimedForOffline(st,owner)&&Number(st.claimedAtMs)>Number(item.reassignedAtMs||0)&&(await bounded(root.firebase.database().ref('.info/connected').once('value'))).val()===true;
+    };
+    if(!await verify())return false;
     const same=()=>navigator.onLine!==false&&owner===offlineOwner()&&uid===offlineUid()&&root.currentFlightSessionMeta?.()?.id===meta.id&&localOfflineMeta(item,date)?.id===meta.id;
-    if(!same()||!claimedForOffline(st,owner)||Number(st.claimedAtMs)<=Number(item.reassignedAtMs||0))return false;
+    if(!same())return false;
     if(typeof editing!=='undefined'&&editing||typeof signing!=='undefined'&&signing||!root.sagsV61Draft?.verifyPending?.())throw Error('Đóng ô nhập và xác minh nháp trước khi chuyển dữ liệu.');
     const saved=readFlightSessionEnvelope(meta.id).state;
     if(!sameSavedState(saved,state))throw Error('Hồ sơ đang có nội dung chưa xác minh.');
     const {changes,conflicts}=provisionalMergePlan(record,offlineForm(item.formGroup),saved),keys=Object.keys(changes);
     if(!keys.length){if(conflicts.length)alert('Nháp tạm còn '+conflicts.length+' ô khác dữ liệu chính thức. Không ghi đè; bản nháp được giữ.');return false}
     if(!confirm('Chuyển '+keys.length+' ô nháp vào các ô trống của hồ sơ đã nhận? '+conflicts.length+' ô không hợp lệ hoặc xung đột sẽ được giữ riêng.'))return false;
-    if(!same()||!sameSavedState(saved,state)||!sameSavedState(saved,readFlightSessionEnvelope(meta.id).state))throw Error('Hồ sơ đã thay đổi.');
+    if(!await verify()||!same()||!sameSavedState(saved,state)||!sameSavedState(saved,readFlightSessionEnvelope(meta.id).state)||!sameSavedState(record,readProvisional(item,date)))throw Error('Hồ sơ hoặc phân công đã thay đổi. Nháp tạm vẫn được giữ.');
     const previous={...state};
     Object.assign(state,changes);
     try{
