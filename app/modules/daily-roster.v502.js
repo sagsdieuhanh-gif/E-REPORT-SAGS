@@ -349,8 +349,8 @@ async function readState(aid,force=false){
     for(const field of QUEUE_STATUS_FIELDS){const val=raw?.[field];if(val!==null&&val!==undefined)out[field]=val}
     return out;
   })();
-  queueStatusCache.set(k,{at:Date.now(),promise});
-  try{return await promise}catch(e){queueStatusCache.delete(k);throw e}
+  const entry={at:Date.now(),promise};queueStatusCache.set(k,entry);
+  try{return entry.value=await promise}catch(e){if(queueStatusCache.get(k)===entry)queueStatusCache.delete(k);throw e}
 }
 const dossierDocCache=new Map();
 function published208Doc(mod){
@@ -430,10 +430,7 @@ function installStyle(){if(document.getElementById('v1199PersonalQueueStyle'))re
 #fwcList.v1199Queue{display:block!important}.v1199Tabs{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:8px 0 11px}.v1199Tab{min-height:44px;border:0;border-radius:10px;background:#e9eef3;color:#29445d;font:900 12px Arial}.v1199Tab.active{background:#0b5cab;color:#fff}.v1199Count{display:inline-flex;min-width:23px;height:23px;align-items:center;justify-content:center;margin-left:5px;padding:0 5px;border-radius:99px;background:#fff;color:#0b5cab}.v1199Card{border:1px solid #d4dee8;border-radius:12px;background:#fff;padding:11px;margin:8px 0;box-shadow:0 2px 7px rgba(0,0,0,.04)}.v1199Title{font:900 17px Arial;color:#0b4f91}.v1199Meta{font:12px/1.45 Arial;color:#5d6f80;margin-top:4px}.v1199Tasks{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0}.v1199Task{padding:4px 7px;border-radius:999px;background:#eef4f9;color:#314a61;font:800 10px Arial}.v1199Task.done{background:#e8f6ee;color:#14713d}.v1199TaskBtn{flex:1 1 115px;min-height:44px;border:1px solid #8eb7df;border-radius:9px;background:#e9f3ff;color:#064b85;font:900 12px Arial;cursor:pointer}.v1199TaskBtn.done{background:#e8f6ee;color:#14713d;border-color:#a4d7b8}.v1199TaskBtn:disabled,.v1199Action:disabled{opacity:.55;cursor:wait}.v1199Action{width:100%;min-height:42px;border:0;border-radius:9px;background:#0b67b2;color:#fff;font:900 12px Arial}.v1199Action.reopen{background:#0b5cab}.v1199Empty{padding:22px 12px;border:1px dashed #c7d1db;border-radius:11px;background:#fafcfe;text-align:center;color:#607080;font:800 12px/1.5 Arial}.v1199OwnerNote{font:800 11px Arial;color:#52677b;margin:3px 0 8px}.v1199FlightActions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px;margin-top:8px}.v1199Action.finish{background:#08784f}.v1199Action.reopenFlight{background:#80591b}.v1199FlightState{margin-top:7px;padding:6px 8px;border-radius:8px;background:#e8f6ee;color:#14713d;font:900 11px Arial}.v1199FlightCloseBtn:disabled{opacity:.55;cursor:wait}.v1199DossierSummary,.v1199PolicySummary{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0 4px;padding:7px 8px;border-radius:9px}.v1199DossierSummary{border:1px solid #b8d9c5;background:#f2fbf6}.v1199PolicySummary{border:1px solid #b9cde1;background:#f2f7fc}.v1199DossierLabel,.v1199PolicyLabel{font:900 10px Arial;white-space:nowrap}.v1199DossierLabel{color:#35604a}.v1199PolicyLabel{color:#315d83}.v1199DocChips,.v1199PolicyChips{display:flex;gap:5px;flex-wrap:wrap;min-width:0}.v1199DocChip{min-height:32px;border:1px solid #8fc8a5;border-radius:999px;padding:5px 9px;background:#e8f6ee;color:#14713d;font:900 11px Arial;cursor:pointer}.v1199PolicyChip{display:inline-flex;align-items:center;min-height:28px;border:1px solid #8fc8a5;border-radius:999px;padding:3px 8px;background:#e8f6ee;color:#14713d;font:900 10px Arial}.v1199PolicyChip.warn{border-color:#e4bd72;background:#fff7e6;color:#8a4b00}.v1199DocChip:disabled{opacity:.55;cursor:wait}
 `;document.head.appendChild(st)}
 function setHeader(date){const h=document.querySelector('#fwcModal .fwcHead h3');if(h&&h.textContent!=='MY FLIGHT')h.textContent='MY FLIGHT';const sub=document.querySelector('#fwcModal .fwcHead .fwcSub'),txt=`Công việc của tôi · ${date}`;if(sub&&sub.textContent!==txt)sub.textContent=txt;const b=document.getElementById('roleBtnRosterFlights');if(b&&b.textContent!=='MY FLIGHT')b.textContent='MY FLIGHT'}
-// One physical form per flight and signed-in user: several roster entries may
-// reference that SAME form (for example DUYTK / DUYTK, PHUONGDD in Grnd_Cor).
-// Keep every assignment intact for ARR/DEP handover, co-claims and audit. Collapse
-// only the displayed form buttons, not Firebase records or workflow states.
+// Collapse display only; preserve all assignments for handover and audit.
 function visibleFormTasks(g){
   const buckets=new Map();
   g.items.forEach((item,i)=>{
@@ -497,12 +494,14 @@ function cardHtml(g,date){
  return '<article class="v1199Card" data-fkey="'+esc(g.key)+'"><div class="v1199Title">'+esc(flightLabel(x))+'</div><div class="v1199Meta">'+esc(route)+(route?' · ':'')+'A/C '+esc(ac)+' · STA '+esc(sta)+' · STD '+esc(std)+'</div>'+closedNote+'<div class="v1199Tasks">'+forms+'</div>'+policySummary+docSummary+'<div class="v1199FlightActions"><button type="button" class="v1199Action v1199DossierBtn" data-dossier-fid="'+esc(x.flightId)+'" data-dossier-date="'+esc(date)+'">'+dossierText+'</button>'+closeBtn+'</div></article>';
 }
 async function personalGroups(date,fid='',online=false){
- const offline=root.navigator?.onLine===false;if(!offline)await root.sagsAirlineFormPolicy?.ready();const owner=me(),man=await readManifest(date),manifestItems=Object.values(man?.items||{}).filter(x=>x&&x.active!==false),
- // CBTT FINAL is not in operational use. Hide it from personal workflows while
- // preserving the roster source and historic data for FSAGS 54/94 derivation.
+ const owner=me(),man=await readManifest(date),offline=root.navigator?.onLine===false,local=offline||man.fromDeviceCache&&!online&&!fid;
+ if(me()!==owner)throw Error('Đã đổi tài khoản; mở lại My Flight.');
+ if(!local)await root.sagsAirlineFormPolicy?.ready();
+ const manifestItems=Object.values(man?.items||{}).filter(x=>x&&x.active!==false),
+ // Hide unused CBTT FINAL only in personal view.
  all=manifestItems.filter(x=>norm(x.user||x.targetUser)===owner&&(!fid||S(x.flightId)===S(fid))),
  dd=dedupeItems(date,all),displayItems=dd.items.filter(x=>!(U(x.roleKey)==='CBTT'&&canonicalForm(x)==='FINAL')),
- local=offline||man.fromDeviceCache&&!online&&!fid,states=await Promise.all(local?displayItems.map(x=>offline?(root.sagsOfflineClaimState?.(x,date)||x):queueStatusCache.get(owner+'|'+S(x.assignmentId))?.promise?.catch(()=>x)||x):displayItems.map(x=>readState(x.assignmentId)));
+ states=await Promise.all(local?displayItems.map(x=>offline?(root.sagsOfflineClaimState?.(x,date)||x):queueStatusCache.get(owner+'|'+S(x.assignmentId))?.value||x):displayItems.map(x=>readState(x.assignmentId)));
  if(me()!==owner)throw new Error('Đã đổi tài khoản; mở lại My Flight.');
  const groups=groupTasks(displayItems.map((item,i)=>({item,st:states[i]})).filter(x=>offline||itemCompleted(x.item,x.st)||root.sagsAirlineFormPolicy?.allowed(x.item,x.item.formGroup)!==false));
  for(const g of groups){const fid0=S(g?.primary?.flightId);g.flightAssignments=manifestItems.filter(x=>{if(U(x.roleKey)==='CBTT'&&canonicalForm(x)==='FINAL')return false;if(fid0&&S(x.flightId)===fid0)return true;return g.key.includes('|')&&flightKey(x)===g.key&&(!S(x.acReg)||!S(g.primary.acReg)||U(x.acReg)===U(g.primary.acReg))})}
@@ -521,14 +520,13 @@ const personalQueueMarkup=new WeakMap;
 async function renderPersonal(date=opDate(),reuseRecent=false,online=false){
   if(!me())return;date=syncQueueDate(queueDate(date));const token=++renderToken;installStyle();setHeader(date);const host=document.getElementById('fwcList');if(!host)return;const hadQueue=host.classList.contains('v1199Queue');host.classList.add('v1199Queue');if(!hadQueue&&!host.children.length)host.innerHTML='<div class="v1199Empty">Đang tải công việc được phân…</div>';
   try{
-    // Switching queue tabs reuses the immediately preceding authorized snapshot.
-    // Actions / refresh still call renderPersonal(date) and force fresh reads.
-    const owner=me(),cached=lastQueueSnapshot;
-    const useCache=reuseRecent===true&&cached&&cached.owner===owner&&cached.date===date&&Date.now()-cached.at<1500;
+    // Reuse only the recent same-network snapshot.
+    const owner=me(),cached=lastQueueSnapshot,offline=root.navigator?.onLine===false;
+    const useCache=reuseRecent===true&&cached&&cached.owner===owner&&cached.date===date&&cached.offline===offline&&Date.now()-cached.at<1500;
     const result=useCache?cached.result:await personalGroups(date,'',online);
-    if(token!==renderToken||me()!==owner)return;
+    if(token!==renderToken||me()!==owner||host.isConnected===false||offline!==(root.navigator?.onLine===false))return;
     const {dd,groups}=result;
-    if(!useCache)lastQueueSnapshot={owner,date,at:Date.now(),result};
+    if(!useCache)lastQueueSnapshot={owner,date,offline,at:Date.now(),result};
     const pending=groups.filter(x=>!x.flightClosed),done=groups.filter(x=>x.flightClosed),show=activeTab==='completed'?done:pending;
     const next='<div class="v1199Tabs"><button class="v1199Tab '+(activeTab==='pending'?'active':'')+'" onclick="v1199QueueTab(\'pending\')">ĐANG LÀM <span class="v1199Count">'+pending.length+'</span></button><button class="v1199Tab '+(activeTab==='completed'?'active':'')+'" onclick="v1199QueueTab(\'completed\')">CHUYẾN ĐÃ HOÀN TẤT <span class="v1199Count">'+done.length+'</span></button></div><div class="v1199OwnerNote">'+esc(me())+' · '+esc(date)+' · '+groups.length+' chuyến được phân · đã loại '+dd.dupes.length+' vé/bản ghi trùng khỏi màn hình</div>'+(show.length?'<div class="v1199FlightGrid">'+show.map(g=>cardHtml(g,date)).join('')+'</div>':'<div class="v1199Empty">'+(activeTab==='completed'?'Chưa có chuyến nào bạn đã bấm Kết thúc chuyến.':'Không còn chuyến đang làm.')+'</div>');
     if(personalQueueMarkup.get(host)!==next||!host.querySelector('.v1199Tabs')){

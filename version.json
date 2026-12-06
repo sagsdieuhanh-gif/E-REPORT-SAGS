@@ -1,13 +1,13 @@
 {
-  "version": "V1.48",
-  "displayVersion": "V1.48",
-  "label": "V1.48 - XEM LẠI VÀ ĐỐI CHIẾU NHÁP TẠM",
-  "build": "V1.48-20261206-PROVISIONAL-RECOVERY-01",
+  "version": "V1.49",
+  "displayVersion": "V1.49",
+  "label": "V1.49 - TỐI ƯU MY FLIGHT KHI MẠNG YẾU",
+  "build": "V1.49-20261206-MYFLIGHT-LOCAL-DISPLAY-01",
   "releasedAt": "2026-12-06",
-  "type": "provisional-recovery",
+  "type": "myflight-local-display",
   "base": "Giữ nguyên toàn bộ dữ liệu và chức năng đã ổn định từ E-REPORT-SAGS V2.2; chỉ đặt lại dãy số phiên bản hiển thị",
   "updatePolicy": "required",
-  "notes": "Xem và sao chép nháp tạm cũ theo UID/tài khoản ngay cả khi phân công đã đổi hoặc hết hiệu lực offline. Khi nhập nháp vào hồ sơ chính thức, kiểm tra lại mailbox, quyền biểu mẫu, claim, kết nối và bản lưu trước/sau xác nhận; kiểm tra cặp giờ theo quy tắc hiện hành. Không xóa bản nháp, không ghi đè dữ liệu có sẵn.",
-  "message": "V1.48: bảo vệ và đối chiếu nháp tạm offline.",
-  "previousBuild": "V1.47-20261206-MANUAL-DOWNLOAD-01"
+  "notes": "Hiển thị danh sách đã tải không chờ truy vấn trạng thái chưa hoàn tất hoặc tải chính sách biểu mẫu. Chuyển giao diện khi mất/kết nối lại mạng, không tự tải phân công mới. Không dùng kết quả danh sách cũ sau khi đổi trạng thái mạng. Không nới quyền nhận chuyến, không đổi lưu nháp.",
+  "message": "V1.49: giảm treo danh sách My Flight khi mạng yếu.",
+  "previousBuild": "V1.48-20261206-PROVISIONAL-RECOVERY-01"
 }

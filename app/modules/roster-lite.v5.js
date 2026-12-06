@@ -286,5 +286,8 @@ function scheduleCanonicalCheck(delay=80){
 root.sagsV478OpenMyFlightLite=openLite;root.sagsV478RefreshMyFlightLite=refreshLite;root.sagsV478InstallCanonicalMyFlight=assertCanonical;
 const baseApplyRoleUI=root.applyRoleUI;if(typeof baseApplyRoleUI==='function'&&!baseApplyRoleUI.__v6424MyFlightAuthority){const wrapped=function(){const out=baseApplyRoleUI.apply(this,arguments);scheduleCanonicalCheck(90);return out};wrapped.__v6424MyFlightAuthority=true;wrapped.__v6424Base=baseApplyRoleUI;root.applyRoleUI=wrapped;try{applyRoleUI=wrapped}catch(_){}}
 install();scheduleCanonicalCheck(150);setTimeout(()=>scheduleCanonicalCheck(80),1200);root.addEventListener?.('pageshow',()=>scheduleCanonicalCheck(70),{passive:true});root.addEventListener?.('focus',()=>scheduleCanonicalCheck(70),{passive:true});root.addEventListener?.('online',()=>scheduleCanonicalCheck(70),{passive:true});document.addEventListener?.('visibilitychange',()=>{if(!document.hidden)scheduleCanonicalCheck(80)},{passive:true});
+for(const event of ['offline','online'])root.addEventListener?.(event,()=>{
+  if(visible()&&role()!=='AD'&&!isCargoRole())void root.__SAGS_DAILY_ROSTER_FINAL_V1199?.renderPersonal?.(date(),false,false);
+});
 root.sagsV477MailboxStats=root.sagsV478MailboxStats;
 })(typeof window!=='undefined'?window:globalThis);
