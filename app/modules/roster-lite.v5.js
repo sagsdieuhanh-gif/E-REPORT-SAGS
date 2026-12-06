@@ -37,7 +37,7 @@ async function ensureMailbox(d,force=false){
  const snap=await Promise.race([ref.once('value'),new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Tải phân chuyến quá thời gian.')),12000)})]);
  if(scope!==live||me()!==u)throw Error('Đã đổi tài khoản hoặc ngày.');
  const items=compact(snap?.val?.()||{},u,d);scope.items=items;scope.loaded=true;scope.local=false;
- try{localStorage.setItem(cacheKey(u,d),JSON.stringify({user:u,date:d,atMs:Date.now(),items}))}catch(_){}
+ try{const k=cacheKey(u,d),v=JSON.stringify({user:u,date:d,atMs:Date.now(),items});localStorage.setItem(k,v);if(localStorage.getItem(k)!==v)scope.local=true}catch(_){scope.local=true}
  root.sagsV477InvalidateQueueStatus?.();return items;
  }catch(e){if(scope===live&&me()===u&&(scope.loaded||scope.local)){scope.local=true;return scope.items}throw e}finally{clearTimeout(timer)}})();
  scope.promise=read;try{return await read}finally{if(scope.promise===read)scope.promise=null}

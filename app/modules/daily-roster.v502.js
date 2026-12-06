@@ -488,6 +488,7 @@ function flightOverviewHtml(g){
   return flightOverviewForms(g).map(x=>'<div class="v1199FormTile '+(x.done?'done':x.working?'working':'')+'"><b>'+esc(departmentLabel(x.item))+'</b><span>'+esc(x.label)+'</span><small class="v1199FormOwner">👤 '+esc(x.owners.length?x.owners.join(' + '):'Chưa phân công')+'</small><small>'+(x.done?'Đã hoàn thành nhập':x.working?'Đang nhập':x.mine?'Chờ nhận':'Đã phân công')+'</small></div>').join('');
 }
 function cardHtml(g,date){
+ if(root.navigator?.onLine===false&&root.sagsOfflineCard)return root.sagsOfflineCard(g,date,esc,flightLabel,formLabel);
  const x=g.primary,route=S(x?.route),ac=S(x?.acReg)||'—',sta=S(x?.sta)||'—',std=S(x?.std)||'—';
  const forms=flightOverviewHtml(g);
  const t=closeoutTime(g),closedNote=g.flightClosed?'<div class="v1199FlightState">✓ CHUYẾN ĐÃ HOÀN TẤT'+(t?' · '+new Date(t).toLocaleString('vi-VN',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}):'')+'</div>':'';
@@ -496,14 +497,14 @@ function cardHtml(g,date){
  return '<article class="v1199Card" data-fkey="'+esc(g.key)+'"><div class="v1199Title">'+esc(flightLabel(x))+'</div><div class="v1199Meta">'+esc(route)+(route?' · ':'')+'A/C '+esc(ac)+' · STA '+esc(sta)+' · STD '+esc(std)+'</div>'+closedNote+'<div class="v1199Tasks">'+forms+'</div>'+policySummary+docSummary+'<div class="v1199FlightActions"><button type="button" class="v1199Action v1199DossierBtn" data-dossier-fid="'+esc(x.flightId)+'" data-dossier-date="'+esc(date)+'">'+dossierText+'</button>'+closeBtn+'</div></article>';
 }
 async function personalGroups(date,fid='',online=false){
- await root.sagsAirlineFormPolicy?.ready();const owner=me(),man=await readManifest(date),manifestItems=Object.values(man?.items||{}).filter(x=>x&&x.active!==false),
+ const offline=root.navigator?.onLine===false;if(!offline)await root.sagsAirlineFormPolicy?.ready();const owner=me(),man=await readManifest(date),manifestItems=Object.values(man?.items||{}).filter(x=>x&&x.active!==false),
  // CBTT FINAL is not in operational use. Hide it from personal workflows while
  // preserving the roster source and historic data for FSAGS 54/94 derivation.
  all=manifestItems.filter(x=>norm(x.user||x.targetUser)===owner&&(!fid||S(x.flightId)===S(fid))),
  dd=dedupeItems(date,all),displayItems=dd.items.filter(x=>!(U(x.roleKey)==='CBTT'&&canonicalForm(x)==='FINAL')),
- local=man.fromDeviceCache&&!online&&!fid,states=await Promise.all(local?displayItems.map(x=>queueStatusCache.get(owner+'|'+S(x.assignmentId))?.promise?.catch(()=>x)||x):displayItems.map(x=>readState(x.assignmentId)));
+ local=offline||man.fromDeviceCache&&!online&&!fid,states=await Promise.all(local?displayItems.map(x=>offline?(root.sagsOfflineClaimState?.(x,date)||x):queueStatusCache.get(owner+'|'+S(x.assignmentId))?.promise?.catch(()=>x)||x):displayItems.map(x=>readState(x.assignmentId)));
  if(me()!==owner)throw new Error('Đã đổi tài khoản; mở lại My Flight.');
- const groups=groupTasks(displayItems.map((item,i)=>({item,st:states[i]})).filter(x=>itemCompleted(x.item,x.st)||root.sagsAirlineFormPolicy?.allowed(x.item,x.item.formGroup)!==false));
+ const groups=groupTasks(displayItems.map((item,i)=>({item,st:states[i]})).filter(x=>offline||itemCompleted(x.item,x.st)||root.sagsAirlineFormPolicy?.allowed(x.item,x.item.formGroup)!==false));
  for(const g of groups){const fid0=S(g?.primary?.flightId);g.flightAssignments=manifestItems.filter(x=>{if(U(x.roleKey)==='CBTT'&&canonicalForm(x)==='FINAL')return false;if(fid0&&S(x.flightId)===fid0)return true;return g.key.includes('|')&&flightKey(x)===g.key&&(!S(x.acReg)||!S(g.primary.acReg)||U(x.acReg)===U(g.primary.acReg))})}
  if(!local)await attachDossierDocs(date,groups);return {dd,groups};
 }
@@ -550,6 +551,7 @@ async function openTask(aid,fid,completed,cardDate='',exact=false,button=null){
   let originalButtonText='';
   if(button){originalButtonText=button.textContent||'';button.disabled=true;button.classList.add('v64100Opening');button.textContent='ĐANG MỞ…'}
   try{
+    if(root.navigator?.onLine===false){if(!root.sagsOfflineOpen)throw Error('Chưa tải chức năng offline.');return await root.sagsOfflineOpen(aid,fid,date)}
     const man=await readManifest(date);
     const item=exact?(man?.items?.[aid]||null):resolveOwnedItem(man,aid,fid,completed);
     if(!item||!ownedActive(item)||exact&&S(item.flightId)!==S(fid)){
