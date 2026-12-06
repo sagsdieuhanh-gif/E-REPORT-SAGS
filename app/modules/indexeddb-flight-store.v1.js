@@ -1,7 +1,8 @@
 /* E-REPORT/SAGS · IndexedDB flight shadow storage V1
  * Production shadow mode: existing localStorage remains the source of truth.
  * This module copies flight-session data into IndexedDB, verifies read-back,
- * and reports storage usage. It never deletes or overwrites localStorage data.
+ * and reports storage usage. Explicit recovery can recreate a missing inactive
+ * envelope; never deletes or overwrites existing localStorage data.
  */
 (function(root){
   'use strict';
@@ -168,6 +169,66 @@
     return {scope,sessionCount:list.length,mirrored,totalBytes,listVerified,errors,deletedLocalStorage:false};
   }
 
+  // Recovery is opt-in, only for a still-listed inactive flight with a missing
+  // primary key. Never resurrect deleted sessions or overwrite damaged bytes.
+  function recoveryContext(id,owner){
+    if(owner==='NO_ACCOUNT'||accountScope()!==owner||root.sagsStorageOwnerKey?.()!=='USER_'+owner.slice(0,48))throw Error('Tài khoản đã thay đổi.');
+    if(typeof activeFlightSessionId==='undefined'||String(activeFlightSessionId)===id)throw Error('Không khôi phục chuyến đang mở.');
+    const meta=root.readFlightSessionList().find(x=>S(x.id)===id);
+    if(!meta)throw Error('Chuyến không còn trong danh sách.');
+    const key=root.flightSessionStorageKey(id);
+    // Standalone sheets have separate storage contracts.
+    for(const k of ['sagsFS09SheetListV11','sagsKH208ListV1']){
+      const rows=JSON.parse(root.localStorage.getItem(root.sagsOwnedKey(k))||'[]');
+      if(!Array.isArray(rows)||rows.some(x=>S(x.id)===id))throw Error('Không hỗ trợ khôi phục biểu mẫu riêng bằng chức năng này.');
+    }
+    if(root.localStorage.getItem(key)!==null)throw Error('Hồ sơ gốc vẫn tồn tại; không ghi đè.');
+    return {meta,key};
+  }
+  async function onlyWindow(){
+    const worker=root.navigator?.serviceWorker?.controller;
+    if(!worker||typeof MessageChannel!=='function')return false;
+    return new Promise(resolve=>{
+      const ch=new MessageChannel();let done=false;
+      const finish=ok=>{if(done)return;done=true;clearTimeout(timer);ch.port1.close();ch.port2.close();resolve(ok)};
+      const timer=setTimeout(()=>finish(false),3000);
+      ch.port1.onmessage=e=>finish(e.data?.ok===true&&e.data.count===1);
+      try{worker.postMessage({type:'SAGS_STORAGE_CLIENT_COUNT'},[ch.port2])}catch(_){finish(false)}
+    });
+  }
+  async function restoreMissingEnvelope(id){
+    id=S(id);const owner=accountScope(),before=recoveryContext(id,owner),metaBytes=json(before.meta);
+    const rows=await listEnvelopeMeta(owner),record=rows.find(x=>x.sessionId===id);
+    const backup=await getEnvelope(id,owner);
+    validateEnvelopeForMirror(backup,null);
+    const rev=backup.v22LocalRevision??backup.v22LocalSavedAtMs;
+    if(!Number.isSafeInteger(rev)||rev<=0||!Object.keys(backup.state).length||!record||record.mirroredAtMs<Number(before.meta.updatedAt||0))throw Error('Bản sao thiếu dữ liệu hoặc chưa đủ mới.');
+    if(S(before.meta.rosterAssignmentId)!==S(backup.rosterAssignmentId))throw Error('Mã phân công không khớp.');
+    if(before.meta.initialGroup&&before.meta.initialGroup!==backup.mainForm)throw Error('Loại biểu mẫu không khớp.');
+    if(!root.confirm('Khôi phục bản sao IndexedDB của chuyến '+S(before.meta.name||id)+'? Không ghi đè hồ sơ hiện có.'))return false;
+    if(!await onlyWindow())throw Error('Hãy đóng các cửa sổ E-REPORT khác và mở lại bằng bản hiện tại.');
+    const now=recoveryContext(id,owner);
+    if(json(now.meta)!==metaBytes)throw Error('Thông tin chuyến đã thay đổi.');
+    const cp=JSON.parse(root.localStorage.getItem(root.sagsOwnedKey('sagsV22LocalCheckpoint::'+id))||'null');
+    if(cp&&(!Number.isSafeInteger(cp.localRevision||cp.atMs)||Number(cp.localRevision||cp.atMs)>rev))throw Error('Có checkpoint mới hơn hoặc chưa xác minh; không tự khôi phục.');
+    // No await between the final missing-key check and verified write.
+    root.sagsV622VerifiedWrite(now.key,backup);
+    if(json(root.readFlightSessionEnvelope(id))!==json(backup))throw Error('Chưa xác minh được hồ sơ khôi phục; bản sao IndexedDB được giữ.');
+    return true;
+  }
+  async function showRecovery(){
+    const owner=accountScope(),rows=await listEnvelopeMeta(owner);
+    if(accountScope()!==owner)throw Error('Tài khoản đã thay đổi.');
+    const choices=[];
+    for(const row of rows){try{const c=recoveryContext(row.sessionId,owner);choices.push({id:row.sessionId,name:S(c.meta.name||row.sessionId)})}catch(_){}}
+    if(!choices.length)throw Error('Không có chuyến chưa mở nào bị thiếu hồ sơ gốc và có bản sao trên máy.');
+    const picked=root.prompt('Chọn số thứ tự chuyến cần khôi phục:\n'+choices.map((x,i)=>(i+1)+'. '+x.name).join('\n'),'');
+    if(picked===null)return false;
+    const choice=choices[Number(picked)-1];
+    if(!choice||accountScope()!==owner)throw Error('Lựa chọn không hợp lệ hoặc tài khoản đã đổi.');
+    return restoreMissingEnvelope(choice.id);
+  }
+
   function categoryForKey(key){
     const k=S(key).toLowerCase();
     if(/flight|session|workspace|roster/.test(k))return 'flight/session';
@@ -292,7 +353,7 @@
   root.sagsIndexedDbFlightStoreV1={
     DB_NAME,DB_VERSION,accountScope,openDb,putSessionList,getSessionList,putEnvelope,getEnvelope,
     listEnvelopeMeta,mirrorCurrentLocalStorage,inventoryLocalStorage,storageEstimate,report,mirrorNow,
-    scheduleMirror,installShadowWriteHook,showStorageReport
+    scheduleMirror,installShadowWriteHook,showStorageReport,restoreMissingEnvelope,showRecovery
   };
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })(typeof window!=='undefined'?window:globalThis);
