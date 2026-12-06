@@ -112,6 +112,7 @@
   }
   function currentQuick(){try{return root.sagsQuickEntryStatus?.()||null;}catch(_){return null;}}
   function blockReason(){
+    if($('sagsProvisionalEditor'))return 'Hãy lưu và đóng nháp tạm trước khi cập nhật.';
     if(photoBusy)return 'Đang xử lý ảnh. Hoàn tất lưu ảnh trước khi cập nhật.';
     if(root.sagsV622StorageBlocked||(storageError&&!verifyPending()))return 'Trình duyệt chưa lưu được bản nháp hoặc FINAL. Giữ nguyên màn hình để xử lý.';
     if(currentManual())return 'Bạn đang nhập một ô. Hãy bấm LƯU hoặc ĐÓNG ô đó trước khi cập nhật.';
@@ -551,7 +552,7 @@
     if(typeof openAppUpdatePrompt==='function'){
       const original=openAppUpdatePrompt;
       openAppUpdatePrompt=function(build){
-        if(deferPromptWhileTyping()){
+        if($('sagsProvisionalEditor')||deferPromptWhileTyping()){
           appUpdateTarget=build;
           const badge=$('sagsDeferredUpdate');if(badge)badge.hidden=false;
           return;
