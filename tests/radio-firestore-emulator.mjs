@@ -212,6 +212,21 @@ async function main(){
   faultCode:'MIC',faultDetail:'',battery:'LOW'
  }));
  assert.equal((await getDoc(d('DH10'))).data().status,'READY');
+ // V1.64: old devices with missing/null fault fields, not real faults.
+ await assertSucceeds(createRadio('admin','DH41'));
+ await env.withSecurityRulesDisabled(c=>setDoc(doc(c.firestore(),root,'DH41'),{...baseDevice('DH41','OLD'),faultCode:null,faultDetail:null}));
+ await assertSucceeds(transition('alice','DH41','ISSUE',{status:'OUT',holderUid:'alice',holderName:names.alice,shift:'AM',faultCode:'',faultDetail:'',battery:'GOOD'}));
+ await env.withSecurityRulesDisabled(c=>updateDoc(doc(c.firestore(),root,'DH41'),{faultCode:null,faultDetail:null,battery:'LOW'}));
+ await assertFails(transition('bob','DH41','RETURN',{status:'READY',holderUid:'',holderName:'',shift:'',faultCode:'BATTERY_WEAK',faultDetail:'Pin yếu',battery:'LOW'}));
+ await assertSucceeds(transition('alice','DH41','RETURN',{status:'READY',holderUid:'',holderName:'',shift:'',faultCode:'BATTERY_WEAK',faultDetail:'Pin yếu',battery:'LOW'}));
+ await env.withSecurityRulesDisabled(async c=>{const d={...baseDevice('DH42','OLD')};delete d.faultCode;delete d.faultDetail;await setDoc(doc(c.firestore(),root,'DH42'),d)});
+ await assertSucceeds(transition('alice','DH42','ISSUE',{status:'OUT',holderUid:'alice',holderName:names.alice,shift:'PM',faultCode:'',faultDetail:'',battery:'GOOD'}));
+ await env.withSecurityRulesDisabled(c=>updateDoc(doc(c.firestore(),root,'DH42'),{faultCode:'MIC',faultDetail:null}));
+ await assertFails(transition('alice','DH42','RETURN',{status:'READY',holderUid:'',holderName:'',shift:'',faultCode:'',faultDetail:'',battery:'GOOD'}));
+ await assertSucceeds(transition('alice','DH42','RETURN',{status:'READY',holderUid:'',holderName:'',shift:'',faultCode:'MIC',faultDetail:'',battery:'GOOD'}));
+ await env.withSecurityRulesDisabled(c=>updateDoc(doc(c.firestore(),root,'DH42'),{faultCode:'MIC',faultDetail:'Lỗi mic vẫn cần theo dõi'}));
+ await assertFails(transition('alice','DH42','ISSUE',{status:'OUT',holderUid:'alice',holderName:names.alice,shift:'AM',faultCode:'MIC',faultDetail:'',battery:'GOOD'}));
+ console.log('V1.64 legacy empty fault fields accepted, real faults and ownership protected');
  await assertSucceeds(getDoc(doc(getDb('alice'),root,'DH01')));
  await assertSucceeds(transition('alice','DH01','ISSUE',{
   status:'OUT',holderUid:'alice',holderName:names.alice,shift:'AM',

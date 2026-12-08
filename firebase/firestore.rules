@@ -1261,18 +1261,22 @@ service cloud.firestore {
     function radioTransition(old, next, e) {
       let action = e.action;
       let oldHeldSince = old.get('heldSince', old.updatedAt);
+      // Legacy missing/null means no recorded fault. Do not normalize arbitrary
+      // strings, numbers or real fault evidence; the new asset must be canonical.
+      let oldFault = old.get('faultCode', null) == null ? '' : old.faultCode;
+      let oldDetail = old.get('faultDetail', null) == null ? '' : old.faultDetail;
       return
         // An existing fault/charging flag is informational. Allow receipt
         // even when old clients have left legacy FAULT/CHARGING statuses.
         (action in ['ISSUE','SWAP_IN'] && old.status in ['READY','FAULT','CHARGING']
-          && old.holderUid == '' && old.faultCode != 'LOST'
+          && old.holderUid == '' && oldFault != 'LOST'
           && old.get('stockStatus','IN_SERVICE') == 'IN_SERVICE'
           && next.status == 'OUT' && next.holderUid == request.auth.uid
           && next.get('heldSince', next.updatedAt) == request.time
           && next.holderName.size() > 0
           && next.battery in ['FULL','GOOD','LOW','EMPTY']
-          && next.faultCode == old.faultCode
-          && next.faultDetail == old.faultDetail)
+          && next.faultCode == oldFault
+          && next.faultDetail == oldDetail)
         // Returning a radio never isolates it, including with a low battery.
         // Retain all existing fault details for monitoring.
         || (action == 'RETURN' && old.status == 'OUT'
@@ -1280,12 +1284,12 @@ service cloud.firestore {
           && next.status == 'READY' && next.holderUid == ''
           && next.holderName == '' && next.shift == ''
           && next.battery in ['FULL','GOOD','LOW','EMPTY']
-          && ((next.faultCode == old.faultCode
-              && (next.battery in ['FULL','GOOD'] || old.faultCode != ''))
-            || (old.faultCode == '' && next.faultCode == 'BATTERY_WEAK'
+          && ((next.faultCode == oldFault
+              && (next.battery in ['FULL','GOOD'] || oldFault != ''))
+            || (oldFault == '' && next.faultCode == 'BATTERY_WEAK'
               && next.battery in ['LOW','EMPTY']))
-          && (next.faultDetail == old.faultDetail
-            || (old.faultDetail == '' && next.battery in ['LOW','EMPTY']
+          && (next.faultDetail == oldDetail
+            || (oldDetail == '' && next.battery in ['LOW','EMPTY']
               && next.faultCode == 'BATTERY_WEAK')))
         // Atomic swap: returned set remains READY with an advisory fault
         // while the new radio becomes held by the employee.

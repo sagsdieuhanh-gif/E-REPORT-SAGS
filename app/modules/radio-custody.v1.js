@@ -1742,8 +1742,37 @@ function eventData(action,device,after,user,shiftVal,reason,details,sig,related=
  beforeStatus:device.status,afterStatus:after.status,deviceVersion:device.version+1,
  relatedDeviceCode:related,swapId,at:fv()};
 }
+// Validate deterministic metadata mismatches before the atomic write. No
+// signature/photo content is logged or included in error messages.
+function radioWriteIssues(code,device,event,after,opts){
+ const issues=[],str=(v,n)=>typeof v==='string'&&v.length<=n,
+  allowed=['schemaVersion','code','label','status','holderUid','holderName','shift','faultCode','faultDetail','battery','version','lastEventId','updatedAt','heldSince','stockStatus'];
+ if(device.code!==code||!/^([A-Z0-9]{3,12})$/.test(code))issues.push('DEVICE_CODE');
+ if(device.schemaVersion!==1||!Number.isSafeInteger(device.version)||device.version<0||!str(device.label,32))issues.push('DEVICE_SCHEMA');
+ if(Object.keys(device).some(k=>!allowed.includes(k)))issues.push('DEVICE_EXTRA_FIELDS');
+ if(!['READY','OUT','CHARGING','FAULT','LOST'].includes(device.status))issues.push('DEVICE_STATUS');
+ if(!str(event.actorUid,150)||!event.actorUid||!str(event.actorName,110)||!event.actorName)issues.push('ACTOR_IDENTITY');
+ if(!str(event.personUid,150)||!str(event.personName,110))issues.push('HOLDER_IDENTITY');
+ if(!['','AM','PM'].includes(event.shift)||!['','AM','PM'].includes(after.shift))issues.push('SHIFT');
+ if(!['','AM','PM'].includes(after.shift)||!str(after.holderUid,150)||!str(after.holderName,110))issues.push('NEXT_HOLDER');
+ if(!['UNKNOWN','FULL','GOOD','LOW','EMPTY'].includes(after.battery))issues.push('BATTERY');
+ const faults=['',...REASONS.map(x=>x[0])];
+ if(!faults.includes(after.faultCode)||!faults.includes(event.reasonCode)||!str(after.faultDetail,500))issues.push('FAULT_FIELDS');
+ if(!str(event.details,500)||((['OTHER','LOST'].includes(event.reasonCode)||event.action==='RELEASE')&&event.details.length<10))issues.push('DETAILS');
+ if(event.action!=='RELEASE'&&(!str(event.signature,45000)||event.signature.length<=120||!/^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(event.signature)))issues.push('SIGNED_PROOF');
+ if(opts.fullProof&&(!str(opts.fullProof,700000)||opts.fullProof.length<=12000||!/^data:image\/(webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(opts.fullProof)||!Number.isSafeInteger(opts.photoAt)||opts.photoAt<=0))issues.push('FULL_PROOF');
+ return issues;
+}
+function radioWriteCheck(code,device,event,after,opts){
+ const issues=radioWriteIssues(code,device,event,after,opts);
+ if(!issues.length)return;
+ const e=Error('Dữ liệu bộ đàm chưa hợp lệ ['+issues.join(', ')+']. Báo AD kiểm tra hồ sơ máy. Chưa ghi nhận giao dịch.');
+ e.code=issues.every(x=>x==='FULL_PROOF')?'radio-photo-size':'radio-schema';
+ throw e;
+}
 function updateDevice(tx,ref,device,action,after,options){
  const evRef=options.eventId?fs().collection(EVENTS).doc(options.eventId):fs().collection(EVENTS).doc(),ev=eventData(action,device,after,options.user,options.shift,options.reason,options.details,options.sig,options.related,options.swapId);
+ radioWriteCheck(ref.id,device,ev,after,options);
  tx.set(evRef,ev);
  if(options.fullProof){
   tx.set(fs().collection(PROOFS).doc(evRef.id),{
@@ -1765,7 +1794,7 @@ function assertSingleHolder(inventory,uid,exclude=''){
  if(other.length)throw Error('Tài khoản đang giữ '+other.join(', ')+'. Phải trả trước khi nhận thêm bộ đàm.');
 }
 async function submit(){
- if(busy||!choice)return;const user=currentUser();if(!user.uid)return notify('Phiên đăng nhập đã hết hạn.',true);
+ if(busy||!choice)return;const user=currentUser();if(!user.uid||user.uid!==signingUid)return notify('Phiên ký nhận đã thay đổi. Hãy mở lại bản nháp đúng tài khoản.',true);
  const code=choice.code,reason=$('radioReason').value,rawDetail=S($('radioDetail').value),returnReason=$('radioReturnReason').value,
   shiftVal=mode==='ISSUE'?S($('radioShift').value):['AM','PM'].includes(S(choice.shift))?S(choice.shift):shift();
  if(!['AM','PM'].includes(shiftVal))return notify('Vui lòng chọn CA SÁNG hoặc CA TỐI trước khi ký nhận máy.',true);
@@ -1830,7 +1859,7 @@ async function submit(){
   });
  }else{
   await db.runTransaction(async tx=>{
-   const inventory=await transactionInventory(tx,db,code),d=inventory.get(code);if(!d)throw Error('Không tìm thấy mã máy.');
+   const inventory=mode==='ISSUE'?await transactionInventory(tx,db,code):null,d=inventory?inventory.get(code):(await tx.get(ref)).data();if(!d)throw Error('Không tìm thấy mã máy.');
    if(nativeDraft){
     if(d.lastEventId===nativeDraft.id&&d.version===nativeDraft.deviceVersion+1)return;
     if(d.version!==nativeDraft.deviceVersion)throw Error('Thiết bị đã có giao dịch khác. Kiểm tra lịch sử trước khi tiếp tục.');
@@ -1860,7 +1889,7 @@ async function submit(){
  };
  const mayDowngradePhoto=e=>{
   const code=String(e?.code||''),message=String(e?.message||'');
-  return code.includes('permission-denied')||code.includes('resource-exhausted')||
+  return code==='radio-photo-size'||code.includes('permission-denied')||code.includes('resource-exhausted')||
    (code.includes('invalid-argument')&&/image|photo|too large|size|bytes|exceeds/i.test(message));
  };
  const writeCompactReceipt=async()=>{
@@ -1868,7 +1897,7 @@ async function submit(){
   catch(legacyError){
    if(!String(legacyError?.code||'').includes('permission-denied')||
        !/^data:image\/jpeg;base64,/.test(sig))throw legacyError;
-   notify('Firebase chưa cho phép ảnh JPEG. Đang nén PNG nhỏ hơn để lưu ký nhận…');
+   notify('Đang thử định dạng PNG tương thích; chưa xác nhận nguyên nhân Firebase từ chối…');
    await new Promise(resolve=>requestAnimationFrame(resolve));
    sig=nativeDraft?await encodeNativeProof(44000,true,'png'):combineProof('old','png');usedLegacyPng=true;
    if(mode==='SWAP_OUT')sigNew=combineProof('new','png');
@@ -1960,9 +1989,24 @@ async function submit(){
    ' Cần nâng Firestore Rules để AD xem ảnh rõ hơn.':
    '✓ Đã lưu ảnh chất lượng cao, giữ màu trên Firebase cùng chữ ký và giờ máy chủ.');
  }
- }catch(e){notify(nativeDraft?
-  errText(e)+' Bản nháp ảnh và chữ ký vẫn lưu trên máy. Mở lại để thử lưu khi kết nối ổn định.':
-  errText(e),true)}finally{setBusy(false)}
+ }catch(e){
+  const denied=String(e?.code||'').includes('permission-denied');
+  let hint='';
+  if(denied&&currentUser().uid===user.uid){
+   // A fresh read is diagnostic only; never rewrite the device or bypass Rules.
+   try{
+    const snap=await fs().collection(COLLECTION).doc(code).get({source:'server'}),d=snap.data();
+    if(currentUser().uid===user.uid&&d){
+     const legacy=d.faultCode==null||d.faultDetail==null;
+     hint=' [Mã máy '+code+' · '+mode+' · '+(legacy?'LEGACY_FAULT_NULL; ':'')+
+      'trạng thái '+(['READY','OUT','CHARGING','FAULT','LOST'].includes(d.status)?d.status:'INVALID')+
+      ' · '+(d.holderUid===user.uid?'đang giữ bởi tài khoản này':d.holderUid?'đang giữ bởi tài khoản khác':'chưa có người giữ')+
+      ' · phiên bản '+(Number.isSafeInteger(d.version)?d.version:'INVALID')+']';
+    }
+   }catch(_){hint=' [Không đọc được trạng thái máy từ máy chủ.]'}
+  }
+  if(currentUser().uid===user.uid)notify(errText(e)+hint+(nativeDraft&&!denied?' Bản nháp ảnh và chữ ký vẫn được giữ; thử lại sau khi xử lý nguyên nhân.':''),true);
+ }finally{setBusy(false)}
 }
 async function seed(){
  if(busy)return;
