@@ -1149,6 +1149,30 @@ service cloud.firestore {
         && ((!exists(/databases/$(database)/documents/airline_form_policies/active) && request.resource.data.revision == 1)
           || (exists(/databases/$(database)/documents/airline_form_policies/active) && request.resource.data.revision == resource.data.revision + 1));
     }
+    // V1.61: client-reported technical metadata only. One latest row per UID.
+    // Server rules must be deployed separately; no flight/form data is authorized here.
+    match /sags_save_incidents_v1/{uid} {
+      allow read: if isAdmin();
+      allow create, update: if activeUser() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['uid','kind','cause','atMs','sessionId','assignmentId','flightId','opDate','build','os','browser','online','hidden','localBlocked','idbAvailable','cloudReady','receivedAt'])
+        && request.resource.data.keys().hasAll(['uid','kind','cause','atMs','sessionId','assignmentId','flightId','opDate','build','os','browser','online','hidden','localBlocked','idbAvailable','cloudReady','receivedAt'])
+        && request.resource.data.uid == uid
+        && request.resource.data.kind in ['LOCAL_DRAFT_FAIL','LOCAL_SAVE_FAIL','IDB_DRAFT_FAIL','IDB_MIRROR_FAIL','RESET_PROTECTED','PARTIAL_LOSS','CLOUD_FAIL','CLOUD_CONFLICT','RELOAD']
+        && request.resource.data.cause in ['QUOTA','CONFLICT','PERMISSION','NETWORK','VERIFY','UNKNOWN']
+        && request.resource.data.atMs is int && request.resource.data.atMs > 0
+        && request.resource.data.sessionId is string && request.resource.data.sessionId.size() <= 96 && request.resource.data.sessionId.matches('^[A-Za-z0-9_.:-]*$')
+        && request.resource.data.assignmentId is string && request.resource.data.assignmentId.size() <= 96 && request.resource.data.assignmentId.matches('^[A-Za-z0-9_.:-]*$')
+        && request.resource.data.flightId is string && request.resource.data.flightId.size() <= 96 && request.resource.data.flightId.matches('^[A-Za-z0-9_.:-]*$')
+        && request.resource.data.opDate is string && request.resource.data.opDate.size() <= 96 && request.resource.data.opDate.matches('^[A-Za-z0-9_.:-]*$')
+        && request.resource.data.build is string && request.resource.data.build.size() <= 96 && request.resource.data.build.matches('^[A-Za-z0-9_.:-]*$')
+        && request.resource.data.os in ['iOS','Android','Windows','macOS','Other']
+        && request.resource.data.browser in ['Edge','Chrome','Firefox','Safari','Other']
+        && request.resource.data.online is bool && request.resource.data.hidden is bool
+        && request.resource.data.localBlocked is bool && request.resource.data.idbAvailable is bool
+        && request.resource.data.cloudReady is bool && request.resource.data.receivedAt == request.time;
+      allow delete: if isAdmin();
+    }
+
     // E-REPORT radio asset custody v1: immutable events + authenticated transitions.
     // Deploy with Firebase CLI before exposing the feature in production.
     function radioActionAllowed(a) {

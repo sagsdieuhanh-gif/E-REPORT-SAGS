@@ -90,6 +90,29 @@ async function atomicSwap(uid,oldCode,newCode){
 }
 async function main(){
  await seedUsers();
+ // Metadata-only diagnostics: staff write their own latest record, only ADMIN reads.
+ const incidents='sags_save_incidents_v1';
+ const row=uid=>({uid,kind:'LOCAL_SAVE_FAIL',cause:'QUOTA',atMs:Date.now(),sessionId:'F1',assignmentId:'A1',flightId:'VN123',opDate:'2026-12-08',build:'V1.61',os:'iOS',browser:'Safari',online:true,hidden:false,localBlocked:true,idbAvailable:true,cloudReady:true,receivedAt:serverTimestamp()});
+ const incident=(actorUid,docUid)=>doc(getDb(actorUid),incidents,docUid);
+ await assertSucceeds(setDoc(incident('alice','alice'),row('alice')));
+ await assertSucceeds(setDoc(incident('alice','alice'),{...row('alice'),cause:'VERIFY'}));
+ await assertFails(setDoc(incident('alice','bob'),row('bob')));
+ await assertFails(setDoc(incident('alice','alice'),{...row('alice'),uid:'bob'}));
+ await assertFails(setDoc(incident('alice','alice'),{...row('alice'),signature:'sensitive'}));
+ await assertFails(setDoc(incident('alice','alice'),{...row('alice'),kind:'unknown'}));
+ await assertFails(setDoc(incident('alice','alice'),{...row('alice'),sessionId:'x'.repeat(97)}));
+ await assertFails(setDoc(incident('alice','alice'),{...row('alice'),receivedAt:new Date(0)}));
+ await assertFails(setDoc(incident('inactive','inactive'),row('inactive')));
+ await assertFails(setDoc(incident('radioManager','radioManager'),row('radioManager')));
+ await assertFails(setDoc(incident(null,'alice'),row('alice')));
+ await assertFails(getDoc(incident('alice','alice')));
+ await assertFails(getDocs(collection(getDb('bob'),incidents)));
+ await assertFails(getDocs(collection(getDb('radioManager'),incidents)));
+ await assertFails(getDoc(incident(null,'alice')));
+ await assertSucceeds(getDocs(collection(getDb('admin'),incidents)));
+ await assertFails(deleteDoc(incident('alice','alice')));
+ await assertSucceeds(deleteDoc(incident('admin','alice')));
+ console.log('V1.61 incident rules emulator PASS');
  await assertFails(getDoc(doc(getDb(),root,'DH01')));
  await assertFails(getDoc(doc(getDb('inactive'),root,'DH01')));
  await assertFails(createRadio('alice','DH02')); // staff must not initialize asset master
