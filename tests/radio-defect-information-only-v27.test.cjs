@@ -20,7 +20,7 @@ assert(!app.includes('cách ly, không cấp phát'),'Admin overview must not mi
 assert(rules.includes("old.status in ['READY','FAULT','CHARGING']"),'Rules must allow legacy faulty status issuance');
 assert(rules.includes("next.status == old.status")&&rules.includes("next.holderUid == old.holderUid"),'Rules must retain original custody when reporting a fault');
 assert(rules.includes("next.status == 'READY' && next.holderUid == ''"),'Rules must allow returns without quarantine');
-assert(rules.includes("next.faultCode == old.faultCode"),'Rules must preserve fault information when issuing');
+assert(rules.includes("next.faultCode == oldFault"),'Rules must preserve fault information when issuing');
 assert(rules.includes("next.faultCode == 'LOST'")&&rules.includes("next.status == 'LOST'"),'A physically missing radio remains separate');
 assert(app.includes('assertSingleHolder(inventory,user.uid)'), 'Single holder protection cannot be relaxed');
 assert(!gate.includes('SAGS_RADIO_OVERDUE'),'Shift rollover must remain advisory');

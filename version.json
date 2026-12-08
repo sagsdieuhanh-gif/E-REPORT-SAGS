@@ -1,13 +1,13 @@
 {
-  "version": "V1.63",
-  "displayVersion": "V1.63",
-  "label": "V1.63 - SỬA GIAO DIỆN CÀI ĐẶT MOBILE",
-  "build": "V1.63-20261208-MOBILE-SETTINGS-LAYOUT-01",
+  "version": "V1.64",
+  "displayVersion": "V1.64",
+  "label": "V1.64 - KHẮC PHỤC GIAO DỊCH BỘ ĐÀM",
+  "build": "V1.64-20261208-RADIO-LEGACY-TRANSACTION-01",
   "releasedAt": "2026-12-08",
-  "type": "mobile-settings-layout",
+  "type": "radio-legacy-transaction",
   "base": "Giữ nguyên toàn bộ dữ liệu và chức năng đã ổn định từ E-REPORT-SAGS V2.2; chỉ đặt lại dãy số phiên bản hiển thị",
   "updatePolicy": "required",
-  "notes": "Sửa danh mục Cài đặt mobile bị ép chiều rộng và chữ đè nhau. Lưới 3 cột, 2 cột ở màn hình rất hẹp; cuộn ngang không co nút khi màn hình thấp. Giữ tab ADMIN ẩn với nhân viên, nội dung cuộn riêng, PC và biểu mẫu không đổi. Chỉ sửa CSS; không đổi Firestore Rules V1.62.",
-  "message": "V1.63: sửa bố cục Cài đặt trên điện thoại.",
-  "previousBuild": "V1.62-20261208-SAVE-INCIDENT-TRACE-01"
+  "notes": "Cho phép chuẩn hóa faultCode/faultDetail null hoặc thiếu khi ký nhận/trả, không xóa lỗi thật. Kiểm tra metadata giao dịch trước ghi; báo mã điều kiện và trạng thái máy từ máy chủ khi bị từ chối. Trả/báo lỗi chỉ đọc máy liên quan, giữ kiểm tra toàn bộ khi nhận/đổi. Không đổi quyền giữ máy, chữ ký, ảnh hoặc lịch sử. Cần publish Rules V1.64.",
+  "message": "V1.64: tương thích hồ sơ bộ đàm cũ và làm rõ nguyên nhân từ chối.",
+  "previousBuild": "V1.63-20261208-MOBILE-SETTINGS-LAYOUT-01"
 }
