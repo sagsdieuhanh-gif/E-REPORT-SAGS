@@ -12,9 +12,9 @@
   const safe=v=>S(v).replace(/[.#$\[\]\/]/g,'_').replace(/\s+/g,'_').slice(0,96);
   const hash=v=>{let h=2166136261;for(const ch of String(v||'')){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)>>>0}return h.toString(36)};
   const writer=root.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
-  const timers=new Map(),chains=new Map(),clocks=new Map(),pulls=new Map();
+  const timers=new Map(),chains=new Map(),clocks=new Map(),pulls=new Map(),queuedVersions=new Map();
   let idleCloudTimer=0,wakeTimer=0,lastWakeScope='',reconnectPending=false;
-  let dbPromise=null,offsetRef=null,serverOffset=0,epoch=0,lastContext='',wrapped=false,suppress=false;
+  let dbPromise=null,offsetRef=null,offsetHandler=null,serverOffset=0,epoch=0,lastContext='',wrapped=false,suppress=false;
   let lastCloudSyncAtMs=0,lastCloudError='',lastPullAtMs=0,cloudWrites=0,idbWrites=0;
   const wrapState={originalRecord:null,originalForget:null};
   const fallback=new Map();
@@ -56,9 +56,18 @@
   function compare(a,b){const x=version(a),y=version(b);return x.atMs-y.atMs||x.counter-y.counter||(x.writer<y.writer?-1:x.writer>y.writer?1:0)||Number(!!a?.deleted)-Number(!!b?.deleted)||(String(a?.value??'')<String(b?.value??'')?-1:String(a?.value??'')>String(b?.value??'')?1:0)}
   function observe(key,e){const prior=clocks.get(key);if(!prior||compare(e,prior)>0){clocks.set(key,e);try{const saved=JSON.parse(localStorage.getItem("sagsDraftClockV27:"+key)||"null");if(!saved||compare(e,saved)>=0)localStorage.setItem("sagsDraftClockV27:"+key,JSON.stringify({version:version(e)}))}catch(_){}}}
   function tick(key,base){let saved=null;try{saved=JSON.parse(localStorage.getItem("sagsDraftClockV27:"+key)||"null")}catch(_){}const prior=clocks.get(key),p=version(prior),b=version(saved||base?.version&&base),wall=Math.max(1,Math.trunc(Date.now()+serverOffset));const atMs=Math.max(wall,p.atMs,b.atMs);const counter=Math.max(atMs===p.atMs?p.counter:-1,atMs===b.atMs?b.counter:-1)+1;return {atMs,counter,writer}}
+  function stopClock(){
+    const ref=offsetRef,handler=offsetHandler;
+    offsetRef=null;offsetHandler=null;
+    if(ref&&handler)try{ref.off('value',handler)}catch(_){}
+  }
   function installClock(){
-    if(offsetRef)return;
-    try{const ref=root.firebase?.database?.().ref('.info/serverTimeOffset');if(!ref?.on)return;offsetRef=ref;ref.on('value',s=>{const n=Number(s.val());if(Number.isFinite(n))serverOffset=n})}catch(_){}
+    if(offsetRef||!account())return;
+    try{
+      const ref=root.firebase?.database?.().ref('.info/serverTimeOffset');if(!ref?.on)return;
+      const handler=s=>{if(offsetRef!==ref||offsetHandler!==handler)return;const n=Number(s.val());if(Number.isFinite(n))serverOffset=n};
+      offsetRef=ref;offsetHandler=handler;ref.on('value',handler);
+    }catch(_){stopClock()}
   }
   function openDb(){
     if(!dbPromise)dbPromise=new Promise((resolve,reject)=>{try{const q=indexedDB.open(DB_NAME,DB_VERSION);q.onupgradeneeded=()=>{const db=q.result;if(!db.objectStoreNames.contains(STORE)){const s=db.createObjectStore(STORE,{keyPath:'key'});s.createIndex('scope','scope',{unique:false});s.createIndex('pendingSync','pendingSync',{unique:false})}};q.onsuccess=()=>{q.result.onversionchange=()=>{q.result.close();dbPromise=null};resolve(q.result)};q.onerror=()=>reject(q.error)}catch(e){reject(e)}}).catch(e=>{dbPromise=null;throw e});
@@ -179,9 +188,18 @@
     }
   }
   function enqueue(entry){
+    // Concurrent idle flush / reconnect / manual sync can enumerate the same
+    // durable row. Share only an identical still-queued version in this epoch.
+    // Never skip a newer version or a retry after the earlier attempt settles.
+    const generation=capture().epoch;
+    const signature=JSON.stringify([entry.account,entry.flightSessionId,entry.rosterAssignmentId,entry.field,entry.part,entry.atMs,entry.version||version(entry),entry.deleted,entry.value,entry.updatedAtMs,entry.pendingSync]);
+    const queued=queuedVersions.get(entry.key);
+    if(queued?.generation===generation&&queued.signature===signature)return queued.run;
     const previous=chains.get(entry.key)||Promise.resolve();
     const run=previous.catch(()=>{}).then(()=>syncEntry(entry));chains.set(entry.key,run);
-    void run.finally(()=>{if(chains.get(entry.key)===run)chains.delete(entry.key)});return run;
+    queuedVersions.set(entry.key,{generation,signature,run});
+    const clear=()=>{if(chains.get(entry.key)===run)chains.delete(entry.key);if(queuedVersions.get(entry.key)?.run===run)queuedVersions.delete(entry.key)};
+    void run.then(clear,clear);return run;
   }
   function scheduleCloud(entry,delay=8000){
     if(!valid(entry))return;
@@ -266,8 +284,8 @@
     root.addEventListener?.('pageshow',()=>wake(180),{passive:true});
     ['sags:login','sags:logout','sags:rolechange','sags:profilechange','sags:personal-roster-updated','sags:flightchange'].forEach(name=>root.addEventListener?.(name,()=>{epoch++;wake(250)}));
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake(80)},{passive:true});
-    root.addEventListener?.('sags:logout',()=>{lastWakeScope='';clearTimeout(idleCloudTimer)},{passive:true});
-    root.addEventListener?.('pagehide',()=>{if(offsetRef){offsetRef.off('value');offsetRef=null}},{passive:true});
+    root.addEventListener?.('sags:logout',()=>{lastWakeScope='';clearTimeout(idleCloudTimer);stopClock()},{passive:true});
+    root.addEventListener?.('pagehide',stopClock,{passive:true});
   }
   root.sagsDraftV2SyncNow=()=>wake(0,true);
   root.sagsDraftV2RestoreLocal=restoreLocal;root.sagsDraftV2Pull=pullCloud;root.sagsDraftV2Flush=flushPending;
