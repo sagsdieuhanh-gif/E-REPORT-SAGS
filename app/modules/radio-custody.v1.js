@@ -876,6 +876,8 @@ function close(){
  clearShiftReport();traceReset(true);
  const el=$('sagsRadioPanel');if(el)el.hidden=true;
  accessProbeGen++;accessProbeBusy=false;
+ if($('radioAccessRetry'))$('radioAccessRetry').disabled=false;
+ if($('radioAccessResult')){$('radioAccessResult').hidden=true;$('radioAccessResult').textContent='';}
  stopRadioDeviceWatch();
  try{cancel()}catch(e){console.warn('Radio form cleanup',e)}
  root.dispatchEvent(new Event('sags:ui-ready'));
@@ -2620,6 +2622,7 @@ async function retryRadioAccess(){
   if(!still())return;
   const project=S(db.app?.options?.projectId||root.SAGS_FIREBASE_CONFIG?.projectId||'unknown').replace(/[^A-Za-z0-9_-]/g,'');
   out.textContent=radioAccessText(r,project);
+  if(busy||reportLoading){out.textContent+=' Đang có giao dịch/báo cáo; kiểm tra lại sau khi hoàn tất để kết nối lại.';return;}
   if(r.devices==='OK'&&r.profile==='ACTIVE'){
    // Leave the open form and durable native draft untouched.
    stopRadioDeviceWatch();stopHistory();clearShiftReport();startRadioDeviceWatch();
