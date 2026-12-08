@@ -49,6 +49,7 @@ function radioBatteryForFaultReport(device,reason){
 
 const radioHeldSince=d=>d.heldSince||d.updatedAt;
 const ACTS={INIT:'Khởi tạo',ISSUE:'Nhận máy',RETURN:'Trả máy',REPORT:'Báo sự cố',SWAP_OUT:'Đổi – trả máy cũ',SWAP_IN:'Đổi – nhận máy mới',RELEASE:'Đã xử lý thông tin lỗi',STORE:'Cất kho',DEPLOY:'Xuất kho sử dụng'};
+let deviceWatchGen=0,historyWatchGen=0,accessProbeGen=0,accessProbeBusy=false;
 let unsubs=[],devices=[],events=[],busy=false,connected=false,choice=null,mode='ISSUE',canvasDirty=false,strokes=[],drawing=false,dateFilter='all';
 // Staff see only available radios, or exactly the devices they currently hold.
 // Full inventory remains an explicit admin-only view, never the default signing list.
@@ -100,7 +101,7 @@ function tpl(){
  if($('sagsRadioPanel'))return;
  const p=document.createElement('section');p.id='sagsRadioPanel';p.className='sagsRadioPanel';p.hidden=true;p.setAttribute('role','dialog');p.setAttribute('aria-modal','true');p.setAttribute('aria-label','Quản lý ký nhận bộ đàm');
  p.innerHTML='<div class="radioShell"><header class="radioHeader"><div><h2>📻 Ký nhận bộ đàm</h2></div><button id="radioClose" aria-label="Đóng" type="button">✕</button></header>'+
- '<div id="radioMessage" role="status" aria-live="polite"></div>'+
+ '<div id="radioMessage" role="status" aria-live="polite"></div><button id="radioAccessRetry" type="button">↻ Kiểm tra quyền Firebase / Kết nối lại</button><p id="radioAccessResult" role="status" aria-live="polite" hidden></p>'+
  '<div class="radioStats" id="radioStats"></div>'+ 
  '<section id="radioOverdueAlert" class="radioOverdueAlert" role="status" aria-live="polite" hidden></section>'+
  '<details id="radioAdminDisclosure" class="radioAdminDisclosure" hidden><summary>Quản trị bộ đàm · Giám sát & đối soát ca</summary><section id="radioAdminOverview" class="radioAdminOverview" hidden><div class="radioAdminHeading"><div><small>QUẢN TRỊ THIẾT BỊ · TRẠNG THÁI TRỰC TUYẾN</small><h3>Giám sát bàn giao bộ đàm</h3><p>Người giữ máy, máy cần xử lý và đối soát theo ca ở một nơi.</p></div><button type="button" data-radio-go="summary" class="radioPrimary">Báo cáo ngày / ca</button></div><div id="radioAdminDashboard" class="radioAdminDashboard"></div><div id="radioRosterMonitor" class="radioRosterMonitor"><div class="radioRosterHeader"><b>📋 Đối chiếu roster và ký nhận</b><div class="radioRosterFilters"><label>Ngày<input type="date" id="radioRosterDate"></label><label>Ca<select id="radioRosterShift"><option value="AM">Sáng</option><option value="PM">Tối</option></select></label><button id="radioRosterReload" type="button">↻ Kiểm tra</button></div></div><div id="radioRosterAlert" role="status" aria-live="polite"></div></div></section></details>'+
@@ -114,6 +115,7 @@ function tpl(){
  '<section id="radioAction" class="radioAction" hidden><div class="radioActionHeader"><h3 id="radioActionTitle">Ký nhận</h3><button type="button" id="radioActionCancel">✕</button></div><div class="radioFields"><label>Mã máy<input id="radioActionCode" readonly></label><label>Người thực hiện<input id="radioPerson" readonly></label><label>Ca nhận bộ đàm (bắt buộc)<select id="radioShift" required><option value="">— Bắt buộc chọn ca —</option><option value="AM">Ca sáng · mốc nhận 08:00–18:30</option><option value="PM">Ca tối · mốc nhận 18:31–07:59 hôm sau</option></select><small id="radioShiftHint">Mốc nhận: sáng 08:00–18:30; tối 18:31–07:59 hôm sau. Bắt buộc chọn ca; giờ ký thực tế vẫn được Firebase ghi độc lập.</small></label><label id="radioReasonWrap">Lý do<select id="radioReason">'+REASONS.map(([v,n])=>'<option value="'+v+'">'+esc(n)+'</option>').join('')+'</select></label><label id="radioReturnReasonWrap" hidden>Lý do trả<select id="radioReturnReason"><option value="END_SHIFT">Hết ca</option><option value="HANDOVER">Bàn giao ca tiếp theo</option><option value="STOP_USE">Không tiếp tục sử dụng</option><option value="OTHER">Lý do khác (ghi cụ thể)</option></select></label><label id="radioSwapWrap">Máy thay thế<select id="radioSwapTarget"></select></label><label class="wide">Ghi chú hiện trạng<textarea id="radioDetail" rows="2" placeholder="Ghi cụ thể hiện tượng, thời gian, vị trí..."></textarea></label></div><section id="radioPhotoArea" class="radioPhotoArea" hidden><div class="radioPhotoHeading"><strong id="radioPhotoStep">1 · Ảnh bộ đàm thực tế</strong><small>Camera trực tiếp · không chọn thư viện</small></div><div class="radioCameraView"><input id="radioNativeCamera" type="file" accept="image/*" capture="environment" hidden><video id="radioCameraVideo" playsinline autoplay muted></video><img id="radioCameraPhoto" alt="Ảnh chụp mã máy và thời gian" hidden></div><div id="radioPhotoChips" class="radioPhotoChips"></div><div class="radioPhotoActions"><button id="radioTakePhoto" type="button" class="radioPrimary">📷 Chụp ảnh</button><button id="radioRetryDraftPhoto" type="button" hidden>↻ Thử lưu lại ảnh vừa chụp</button><button id="radioRetakePhoto" type="button" hidden>Chụp lại</button><button id="radioInspectPhoto" type="button" hidden>🔎 Phóng to kiểm tra ảnh</button><button id="radioRetryPhoto" type="button" hidden>Mở camera</button></div><small class="radioHint">Giờ trên ảnh là giờ của điện thoại; Firebase ghi riêng thời điểm xác nhận trên máy chủ.</small></section><div id="radioSigWrap"><p>Chữ ký xác nhận của tài khoản đang đăng nhập</p><canvas id="radioSignature" width="540" height="150" aria-label="Ký bằng ngón tay hoặc chuột"></canvas><button type="button" id="radioClearSignature">Xóa nét ký</button></div><p id="radioActionMessage" class="radioActionMessage" role="status" aria-live="polite"></p><div class="radioActions"><button type="button" id="radioCancel">Hủy</button><button class="radioPrimary" type="button" id="radioConfirm">Xác nhận và lưu lịch sử</button></div></section>'+
  '<div class="radioProofViewer" id="radioProofViewer" hidden><div><header><strong id="radioProofName">Ảnh và chữ ký</strong><button type="button" id="radioProofClose">✕</button><button id="radioProofZoom" type="button">🔎 Phóng to</button></header><div class="radioProofScroll"><img id="radioProofImage" alt="Bằng chứng ảnh có giờ và chữ ký"></div><p id="radioProofQuality"></p><p id="radioProofTimestamp"></p></div></div><footer>Giờ trên ảnh do thiết bị cung cấp; giờ xác nhận chính thức theo Firebase.</footer></div>';
  document.body.appendChild(p);
+ $('radioAccessRetry').onclick=()=>void retryRadioAccess();
  $('radioClose').onclick=close;$('radioActionCancel').onclick=cancel;$('radioCancel').onclick=cancel;
  $('radioConfirm').onclick=()=>void submit();
  $('radioClearSignature').onclick=()=>{clearSignature();queueDraftSave()};
@@ -873,8 +875,10 @@ function close(){
  try{stopHistory()}catch(e){console.warn('Radio history close',e)}
  clearShiftReport();traceReset(true);
  const el=$('sagsRadioPanel');if(el)el.hidden=true;
- for(const fn of unsubs)try{fn()}catch(e){console.warn('Radio unsubscribe',e)}
- unsubs=[];connected=false;
+ accessProbeGen++;accessProbeBusy=false;
+ if($('radioAccessRetry'))$('radioAccessRetry').disabled=false;
+ if($('radioAccessResult')){$('radioAccessResult').hidden=true;$('radioAccessResult').textContent='';}
+ stopRadioDeviceWatch();
  try{cancel()}catch(e){console.warn('Radio form cleanup',e)}
  root.dispatchEvent(new Event('sags:ui-ready'));
 }
@@ -1309,8 +1313,9 @@ async function loadShiftReport(){
  }catch(e){
   if(token!==reportToken)return;
   reportEvents=[];reportReady=false;reportVerified=false;reportDate='';reportAsOfMs=0;
-  $('radioReportState').textContent='⚠ Không lấy được báo cáo: '+S(e?.message||e);
-  notify('Chưa thể xuất báo cáo ca: '+errText(e),true);
+  const denied=S(e?.code).includes('permission-denied');
+  $('radioReportState').textContent='⚠ '+(denied?'Firebase từ chối quyền đọc báo cáo [EVENTS_REPORT]. Bấm Kiểm tra quyền Firebase / Kết nối lại.':S(e?.message||e));
+  notify('Chưa thể xuất báo cáo ca: '+(denied?'Không đủ quyền đọc từ máy chủ. Không phải lỗi ảnh/chữ ký.':errText(e)),true);
  }finally{
   if(token===reportToken){reportLoading=false;$('radioReportLoad').disabled=false;renderHistory();renderSummary()}
  }
@@ -1355,8 +1360,9 @@ async function loadRangeReport(){
  }catch(e){
   if(token!==reportToken)return;
   reportEvents=[];reportReady=false;reportVerified=false;reportMode='SHIFT';reportFrom='';reportTo='';reportAsOfMs=0;
-  $('radioReportState').textContent='⚠ Không thể tải đủ khoảng ngày: '+S(e?.message||e);
-  notify('Không xuất báo cáo thiếu dữ liệu: '+errText(e),true);
+  const denied=S(e?.code).includes('permission-denied');
+  $('radioReportState').textContent='⚠ '+(denied?'Firebase từ chối quyền đọc khoảng ngày [EVENTS_REPORT]. Bấm Kiểm tra quyền Firebase / Kết nối lại.':S(e?.message||e));
+  notify('Không xuất báo cáo thiếu dữ liệu: '+(denied?'Không đủ quyền đọc từ máy chủ.':errText(e)),true);
  }finally{
   if(token===reportToken){reportLoading=false;$('radioRangeLoad').disabled=false;renderHistory();renderSummary()}
  }
@@ -2523,20 +2529,109 @@ async function exportPdf(){
  finally{if(a)a.disabled=false;if(b)b.disabled=false}
 }
 function stopHistory(){
+ historyWatchGen++;
  if(historyStop){historyStop();historyStop=null}
  historyVerified=false;events=[];if($('radioHistoryList'))renderHistory();
  if($('radioSummary'))renderSummary();
 }
 function subscribeHistory(){
  if(historyStop||!connected||!navigator.onLine||!currentUser().uid)return;
- const u=currentUser(),db=fs();
+ const u=currentUser(),db=fs(),gen=++historyWatchGen;
  const historyLimit=/iPad|iPhone|iPod/.test(navigator.userAgent||'')?45:120;
  const query=canMonitor(u)?db.collection(EVENTS).orderBy('at','desc').limit(historyLimit):db.collection(EVENTS).where('actorUid','==',u.uid).limit(historyLimit);
  historyStop=query.onSnapshot(s=>{
+  if(gen!==historyWatchGen||currentUser().uid!==u.uid)return;
   historyVerified=!s.metadata.fromCache&&navigator.onLine;
   events=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.at?.toMillis?.()||0)-(a.at?.toMillis?.()||0));
   renderHistory();renderSummary();
- },e=>{historyVerified=false;events=[];renderHistory();renderSummary();notify(errText(e),true)});
+ },e=>{if(gen!==historyWatchGen||currentUser().uid!==u.uid)return;stopHistory();notify('Không đọc được lịch sử bộ đàm. '+radioReadError(e,'EVENTS_READ'),true)});
+}
+function radioReadError(e,stage){
+ const code=S(e?.code||'unknown').replace(/[^A-Za-z0-9_:/.-]/g,'').slice(0,64);
+ return code.includes('permission-denied')?'Firebase từ chối quyền đọc ['+stage+']. Bấm Kiểm tra quyền Firebase / Kết nối lại. Không xóa bản nháp.':'Không đọc được Firebase ['+stage+' · '+code+'].';
+}
+function stopRadioDeviceWatch(){
+ deviceWatchGen++;
+ for(const fn of unsubs)try{fn()}catch(e){console.warn('Radio unsubscribe',e)}
+ unsubs=[];connected=false;
+}
+function startRadioDeviceWatch(){
+ if(unsubs.length||!currentUser().uid)return;
+ const uid=currentUser().uid,gen=++deviceWatchGen;
+ connected=false;devices=[];events=[];render();
+ try{
+  const off=fs().collection(COLLECTION).onSnapshot({includeMetadataChanges:true},s=>{
+   if(gen!==deviceWatchGen||currentUser().uid!==uid)return;
+   connected=!s.metadata.fromCache&&navigator.onLine;
+   devices=s.docs.map(d=>({code:d.id,...d.data()})).sort((a,b)=>a.code.localeCompare(b.code,'vi',{numeric:true}));
+   render();
+   if(connected&&rosterDate)queueRosterAudit();
+   if(connected&&(!$('radioHistoryTab')?.hidden||!$('radioSummaryTab')?.hidden))subscribeHistory();
+   // Do not overwrite a signing error or evidence status while a form is open.
+   if(!choice&&!busy)notify(connected?(devices.length?'Đã kết nối Firebase – có thể ký nhận.':'Đã kết nối Firebase – AD cần khởi tạo danh mục máy.'):'Đang xem bản lưu cục bộ; cần kết nối Firebase để ký nhận.',!connected);
+  },e=>{
+   if(gen!==deviceWatchGen||currentUser().uid!==uid)return;
+   stopRadioDeviceWatch();stopHistory();clearShiftReport();
+   devices=[];events=[];render();notify(radioReadError(e,'DEVICES_READ'),true);
+  });
+  if(gen===deviceWatchGen)unsubs.push(off);else off();
+ }catch(e){if(gen===deviceWatchGen){stopRadioDeviceWatch();notify(radioReadError(e,'DEVICES_READ'),true)}}
+}
+// Explicit read-only server probe. Never grants roles, modifies devices or
+// claims successful custody from a cached read. All results are metadata only.
+async function radioAccessProbe(db,user,stillCurrent){
+ const result={profile:'UNKNOWN',role:'UNKNOWN',devices:'NOT_CHECKED',personal:'NOT_CHECKED',monitor:'NOT_CHECKED',uiMismatch:false};
+ const check=()=>{if(!stillCurrent())throw Error('Phiên đăng nhập đã thay đổi.')};
+ const code=e=>S(e?.code||'error').includes('permission-denied')?'DENIED':'ERROR';
+ async function read(q){try{const s=await q.get({source:'server'});check();return s.metadata?.fromCache?'CACHE':'OK'}catch(e){check();return code(e)}}
+ let p;
+ try{p=await db.collection('users').doc(user.uid).get({source:'server'});check()}
+ catch(e){check();result.profile=code(e);return result}
+ if(p.metadata?.fromCache){result.profile='CACHE';return result}
+ if(!p.exists){result.profile='MISSING';return result}
+ const data=p.data()||{},role=S(data.role).toUpperCase();
+ result.profile=data.active===true?'ACTIVE':'INACTIVE';
+ result.role=['AD','ADMIN','RADIO_MANAGER','DH','ĐH','CBTT','PVHK','VIEWER'].includes(role)?role:'OTHER';
+ if(result.profile!=='ACTIVE')return result;
+ const monitor=['ADMIN','AD','RADIO_MANAGER'].includes(data.role)||data.featureOverridesV485?.RADIO_MANAGE===true;
+ result.uiMismatch=monitor!==canMonitor(user)||(['ADMIN','AD'].includes(data.role)!==isAdmin(user));
+ result.devices=await read(db.collection(COLLECTION).limit(1));check();
+ result.personal=await read(db.collection(EVENTS).where('actorUid','==',user.uid).limit(1));check();
+ if(monitor){result.monitor=await read(db.collection(EVENTS).orderBy('at','desc').limit(1));check()}
+ return result;
+}
+function radioAccessText(r,project){
+ const prefix='Dự án Firebase: '+project+' · Hồ sơ: '+r.profile+' · Quyền: '+r.role+' · Danh mục: '+r.devices+' · Lịch sử cá nhân: '+r.personal+' · Báo cáo toàn bộ: '+r.monitor+'. ';
+ if(r.profile==='MISSING'||r.profile==='INACTIVE')return prefix+'AD kiểm tra users/{UID} và active=true đúng tài khoản Firebase Authentication. Không tự sửa quyền.';
+ if(r.profile!=='ACTIVE')return prefix+'Chưa xác minh được hồ sơ trên máy chủ. Kiểm tra Rules và kết nối.';
+ if(r.devices==='DENIED'||r.personal==='DENIED'||r.monitor==='DENIED')return prefix+'Máy chủ từ chối quyền đọc dù hồ sơ hoạt động. Đối chiếu Firestore Rules đã Publish trong đúng dự án e-report-sags, không nới quyền.';
+ if(r.uiMismatch)return prefix+'Quyền giao diện khác hồ sơ máy chủ; mở lại ứng dụng sau khi lưu xong công việc để tải quyền mới.';
+ if(r.devices==='OK'&&r.personal==='OK'&&(!['DENIED','ERROR','CACHE'].includes(r.monitor)))return prefix+'Đọc máy chủ thành công. Kết nối theo dõi đã được yêu cầu lại; việc ký vẫn cần giao dịch Firebase thành công.';
+ return prefix+'Chưa xác minh đủ quyền đọc; thử lại khi có mạng.';
+}
+async function retryRadioAccess(){
+ if(busy||accessProbeBusy||reportLoading)return notify('Đang có giao dịch hoặc báo cáo, hãy hoàn tất trước.',true);
+ const user=currentUser(),auth=root.firebase?.auth?.().currentUser;
+ if(!user.uid||auth?.uid!==user.uid||!navigator.onLine)return notify('Cần tài khoản Firebase và mạng trực tuyến để kiểm tra quyền.',true);
+ const gen=++accessProbeGen,still=()=>gen===accessProbeGen&&currentUser().uid===user.uid&&!$('sagsRadioPanel')?.hidden;
+ const out=$('radioAccessResult'),btn=$('radioAccessRetry');accessProbeBusy=true;btn.disabled=true;out.hidden=false;out.textContent='Đang kiểm tra quyền trên máy chủ…';
+ try{
+  await auth.getIdToken(true);
+  if(!still())return;
+  const db=fs(),r=await radioAccessProbe(db,user,still);
+  if(!still())return;
+  const project=S(db.app?.options?.projectId||root.SAGS_FIREBASE_CONFIG?.projectId||'unknown').replace(/[^A-Za-z0-9_-]/g,'');
+  out.textContent=radioAccessText(r,project);
+  if(busy||reportLoading){out.textContent+=' Đang có giao dịch/báo cáo; kiểm tra lại sau khi hoàn tất để kết nối lại.';return;}
+  if(r.devices==='OK'&&r.profile==='ACTIVE'){
+   // Leave the open form and durable native draft untouched.
+   stopRadioDeviceWatch();stopHistory();clearShiftReport();startRadioDeviceWatch();
+  }else if(r.devices==='DENIED'||r.profile==='MISSING'||r.profile==='INACTIVE'){
+   stopRadioDeviceWatch();stopHistory();clearShiftReport();devices=[];render();
+  }
+  if([r.profile,r.devices,r.personal,r.monitor].includes('DENIED'))root.SAGSSaveDiagnostics?.record('CLOUD_FAIL',{code:'permission-denied'},'RADIO-ACCESS');
+ }catch(e){if(still())out.textContent=radioReadError(e,'AUTH_REFRESH')}
+ finally{if(gen===accessProbeGen){accessProbeBusy=false;btn.disabled=false}}
 }
 async function open(){
  if(busy){$('sagsRadioPanel').hidden=false;return}
@@ -2550,12 +2645,7 @@ async function open(){
  void loadRadioPhotoVault().then(v=>v.flush(4)).then(out=>{
   if(out?.uploaded)notify('✓ Đã đồng bộ '+out.uploaded+' ảnh rõ còn chờ từ thiết bị lên Supabase.');
  }).catch(e=>console.info('Kho ảnh gốc chưa sẵn sàng',String(e?.message||e).slice(0,100)));
- if(unsubs.length)return;
- connected=false;devices=[];events=[];render();
- try{
-  const db=fs();
-  unsubs.push(db.collection(COLLECTION).onSnapshot({includeMetadataChanges:true},s=>{connected=!s.metadata.fromCache&&navigator.onLine;devices=s.docs.map(d=>({code:d.id,...d.data()})).sort((a,b)=>a.code.localeCompare(b.code,'vi',{numeric:true}));render();if(connected&&rosterDate)queueRosterAudit();notify(connected?(devices.length?'Đã kết nối Firebase – có thể ký nhận.':'Đã kết nối Firebase – AD cần khởi tạo danh mục máy.'):'Đang xem bản lưu cục bộ; cần kết nối Firebase để ký nhận.',!connected)},e=>{connected=false;devices=[];events=[];render();notify(errText(e),true)}));
- }catch(e){notify(errText(e),true)}
+ startRadioDeviceWatch();
 }
 root.SAGSRadioCustodyV1=Object.freeze({open,close,reasons:REASONS.map(([code,name])=>({code,name})),collection:COLLECTION,eventsCollection:EVENTS});
 })(window);
