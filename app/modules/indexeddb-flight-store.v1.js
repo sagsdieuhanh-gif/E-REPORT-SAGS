@@ -158,9 +158,9 @@
       if(previous&&accountScope()===scope){
         const backup=JSON.parse(previous.payload);
         suspected=sameRecoveryIdentity(current,backup)&&(rosterSeedReset(current,backup)||(previous.protectedReset===true&&(protectedMergeFields(current,backup)?.length||0)>0));
-        if(suspected&&!previous.protectedReset){store.put({...previous,protectedReset:true});diagRecord('RESET_PROTECTED',null,id);}
+        if(suspected&&!previous.protectedReset)store.put({...previous,protectedReset:true});
       }
-      await txDone(tx);return suspected;
+      await txDone(tx);if(suspected&&!previous?.protectedReset&&scope===accountScope())diagRecord('RESET_PROTECTED',null,id);return suspected;
     }finally{db.close();}
   }
   async function detectReset(id){
@@ -247,11 +247,11 @@
         const incoming=JSON.parse(payload),backup=previous?JSON.parse(previous.payload):null;
         if(previous&&sameRecoveryIdentity(incoming,backup)&&rosterSeedReset(incoming,backup)){
           if(!previous.protectedReset)store.put({...previous,protectedReset:true});
-          await txDone(tx);diagRecord('RESET_PROTECTED',null,sessionId);throw protectedError();
+          await txDone(tx);if(!previous.protectedReset&&scope===accountScope())diagRecord('RESET_PROTECTED',null,sessionId);throw protectedError();
         }
         if(previous?.protectedReset&&!protectedWorkRestored(incoming,backup)){await txDone(tx);throw protectedError();}
         try{validateEnvelopeForMirror(incoming,backup)}catch(error){await txDone(tx);throw error;}
-        if(previous&&backup){carryPartialJournal(record,previous,incoming,backup);if(Object.keys(record.partialJournal?.state||{}).length>Object.keys(previous.partialJournal?.state||{}).length)diagRecord('PARTIAL_LOSS',null,sessionId);}
+        if(previous&&backup)carryPartialJournal(record,previous,incoming,backup);
       }
       store.put(record);
       await txDone(tx);
@@ -259,6 +259,7 @@
       // without parsing the photo-heavy payload or serializing it again.
       const verify=await readStoredRecord(db,STORE_ENVELOPES,key);
       if(verify?.payload!==payload||verify.bytes!==record.bytes||verify.scope!==scope||verify.sessionId!==sessionId||verify.key!==key||verify.protectedReset||Number(verify.partialBytes||0)!==Number(record.partialBytes||0)||json(verify.partialJournal)!==json(record.partialJournal))throw Error('Read-back không khớp');
+      if(scope===accountScope()&&Object.keys(record.partialJournal?.state||{}).some(k=>!own(previous?.partialJournal?.state,k)))diagRecord('PARTIAL_LOSS',null,sessionId);
       return {key,bytes:record.bytes+Number(record.partialBytes||0),partialCount:Object.keys(record.partialJournal?.state||{}).length,verified:true};
     }finally{if(!connection)db.close();}
   }
@@ -668,8 +669,14 @@
     const browser=/Edg|EdgiOS|EdgA/.test(ua)?'Edge':/CriOS|Chrome/.test(ua)?'Chrome':/FxiOS|Firefox/.test(ua)?'Firefox':/Safari/.test(ua)?'Safari':'Other';
     return {os,browser};
   }
+  // Re-project even persisted rows; never forward arbitrary stored properties.
+  function diagClean(x,uid){
+    if(!x||x.uid!==uid||!diagKinds.has(x.kind)||!Number.isSafeInteger(x.atMs))return null;
+    const choice=(v,values,d)=>values.includes(v)?v:d;
+    return {id:diagToken(x.id),uid,kind:x.kind,cause:choice(x.cause,['QUOTA','CONFLICT','PERMISSION','NETWORK','VERIFY','UNKNOWN'],'UNKNOWN'),atMs:x.atMs,sessionId:diagToken(x.sessionId),assignmentId:diagToken(x.assignmentId),flightId:diagToken(x.flightId),opDate:diagToken(x.opDate),build:diagToken(x.build),os:choice(x.os,['iOS','Android','Windows','macOS','Other'],'Other'),browser:choice(x.browser,['Edge','Chrome','Firefox','Safari','Other'],'Other'),online:x.online===true,hidden:x.hidden===true,localBlocked:x.localBlocked===true,idbAvailable:x.idbAvailable===true,cloudReady:x.cloudReady===true};
+  }
   function diagRows(rows,uid){
-    return (Array.isArray(rows)?rows:[]).filter(x=>x&&x.uid===uid&&diagKinds.has(x.kind)&&Number.isSafeInteger(x.atMs)&&x.atMs>=Date.now()-DIAG_AGE&&x.atMs<=Date.now()+60000).sort((a,b)=>a.atMs-b.atMs).slice(-DIAG_MAX);
+    return (Array.isArray(rows)?rows:[]).map(x=>diagClean(x,uid)).filter(x=>x&&x.atMs>=Date.now()-DIAG_AGE&&x.atMs<=Date.now()+60000).sort((a,b)=>a.atMs-b.atMs).slice(-DIAG_MAX);
   }
   async function diagLoad(uid){
     let rows=diagMemory.get(uid)||[];
@@ -691,7 +698,7 @@
     if(diagSending.has(uid))return diagSending.get(uid);
     const last=diagAttempt.get(uid);if(!force&&last!==undefined&&Date.now()-last<60000)return 'WAIT';
     const run=(async()=>{
-      const rows=await diagLoad(uid),row=rows.at(-1);
+      const rows=await diagLoad(uid),row=rows.filter(x=>x.kind!=='RELOAD').at(-1);
       if(diagUid()!==uid||!row)return 'EMPTY';
       if(diagSent.get(uid)===row.id)return 'SENT';
       const col=diagCloud(),stamp=root.firebase?.firestore?.FieldValue?.serverTimestamp;
@@ -707,7 +714,8 @@
     try{
       if(!diagKinds.has(kind))return;
       const uid=diagUid();if(!uid)return;
-      const meta=id?root.readFlightSessionList?.(true)?.find(x=>S(x.id)===S(id)):root.currentFlightSessionMeta?.();
+      let meta=null;try{meta=id?root.readFlightSessionList?.(true)?.find(x=>S(x.id)===S(id)):root.currentFlightSessionMeta?.()}catch(_){}
+      if(diagUid()!==uid)return;
       const sessionId=diagToken(id||meta?.id),cause=kind==='RELOAD'?'UNKNOWN':diagCause(error);
       const last=diagMemory.get(uid)||[],atMs=Date.now();
       if(last.some(x=>x.kind===kind&&x.cause===cause&&x.sessionId===sessionId&&atMs-x.atMs<60000))return;
@@ -718,7 +726,7 @@
       diagJobs.set(uid,job);void job.then(()=>{if(diagJobs.get(uid)===job)diagJobs.delete(uid)});
     }catch(_){}
   }
-  const diagLine=x=>[new Date(x.atMs).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}),x.uid,x.kind,x.cause,x.os+'/'+x.browser,x.online?'ONLINE':'OFFLINE',x.sessionId,x.assignmentId,x.flightId,x.opDate,x.build,'Local lỗi:'+x.localBlocked,'IDB có:'+x.idbAvailable,'RTDB sẵn sàng:'+x.cloudReady].join(' | ');
+  const diagLine=x=>[new Date(x.atMs).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}),x.uid,x.kind,x.cause,x.os+'/'+x.browser,x.online?'ONLINE':'OFFLINE',x.hidden?'NỀN':'ĐANG MỞ',x.sessionId,x.assignmentId,x.flightId,x.opDate,x.build,'Local lỗi:'+x.localBlocked,'IDB có:'+x.idbAvailable,'RTDB sẵn sàng:'+x.cloudReady].join(' | ');
   async function diagOwnText(){
     const uid=diagUid();if(!uid)return 'Chưa đăng nhập.';
     await diagJobs.get(uid);const rows=await diagLoad(uid);if(diagUid()!==uid)return 'Tài khoản đã đổi.';
@@ -728,14 +736,15 @@
   async function diagAdminText(){
     const uid=diagUid();if(!uid||!diagAdmin())return 'Chỉ ADMIN được xem báo cáo tập trung.';
     const own=await diagOwnText();
+    if(diagUid()!==uid||!diagAdmin())return 'Tài khoản hoặc quyền đã đổi.';
     try{
       const col=diagCloud();if(!col)throw Error('unavailable');
       const snap=await col.orderBy('receivedAt','desc').limit(100).get({source:'server'});
       if(diagUid()!==uid||!diagAdmin())return 'Tài khoản hoặc quyền đã đổi.';
       const cutoff=Date.now()-DIAG_AGE,rows=[];
-      snap.forEach(doc=>{const x=doc.data();if(x.uid===doc.id&&diagKinds.has(x.kind)&&Number.isSafeInteger(x.atMs)&&Number(x.receivedAt?.toMillis?.())>=cutoff)rows.push(x)});
+      snap.forEach(doc=>{const raw=doc.data(),x=diagClean(raw,doc.id);if(x&&Number(raw.receivedAt?.toMillis?.())>=cutoff)rows.push(x)});
       return 'SỰ CỐ GẦN NHẤT THEO TÀI KHOẢN · tối đa 100 · 48h\n'+(rows.map(diagLine).join('\n')||'Chưa có báo cáo.')+'\n\n'+own;
-    }catch(_){return 'Chưa đọc được báo cáo tập trung (mạng hoặc Firestore Rules).\n\n'+own}
+    }catch(_){return diagUid()===uid&&diagAdmin()?'Chưa đọc được báo cáo tập trung (mạng hoặc Firestore Rules).\n\n'+own:'Tài khoản hoặc quyền đã đổi.'}
   }
   root.SAGSSaveDiagnostics={record:diagRecord,ownText:diagOwnText,adminText:diagAdminText,flush:diagFlush};
   function diagStartup(){

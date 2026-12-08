@@ -12,6 +12,10 @@ const api=c.SAGSSaveDiagnostics,settle=async()=>{for(let i=0;i<30;i++)await new 
  online=true;assert.equal(await api.flush(true),'SENT');assert.equal(writes,2);assert.equal(server.get('A').kind,'RESET_PROTECTED');
  uid='B';assert.match(await api.ownText(),/Chưa có/);now+=61000;deny=true;api.record('CLOUD_FAIL',{code:'permission-denied'});await api.ownText();await settle();assert.match(await api.ownText(),/PERMISSION/);assert.equal(writes,2);
  role='AD';deny=false;assert.match(await api.adminText(),/RESET_PROTECTED/);assert.equal(reads,1);
+ // Persisted data must be projected to an allowlist, even after a malicious or
+ // legacy local record. Reload context must not replace the latest incident.
+ uid='C';role='DH';online=true;storage.set('save-incidents-v1::C',JSON.stringify([{id:'old',uid:'C',kind:'CLOUD_FAIL',cause:'NETWORK',atMs:now,signature:'PRIVATE_RAW',extra:'SECRET'}]));
+ api.record('RELOAD');await api.ownText();assert.equal(await api.flush(true),'SENT');assert.equal(server.get('C').kind,'CLOUD_FAIL');assert(!JSON.stringify(server.get('C')).includes('PRIVATE_RAW'));assert(!('extra' in server.get('C')));
  uid='A';role='DH';online=false;for(let i=0;i<30;i++){now+=61000;api.record('IDB_MIRROR_FAIL');}await api.ownText();assert.equal((await api.ownText()).split('\n').length,25);
  now+=49*3600000;assert.match(await api.ownText(),/Chưa có/);
  const rules=fs.readFileSync('firebase/firestore.rules','utf8');const block=rules.slice(rules.indexOf('match /sags_save_incidents_v1/'),rules.indexOf('match /{document=**}'));assert.match(block,/allow read: if isAdmin\(\)/);assert.match(block,/activeUser\(\) && request.auth.uid == uid/);assert.match(block,/hasOnly/);assert.match(block,/receivedAt == request.time/);assert(!block.includes("'signature'"));
