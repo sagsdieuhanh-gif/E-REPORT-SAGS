@@ -1,0 +1,22 @@
+'use strict';
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),{IDBFactory,IDBObjectStore}=require('fake-indexeddb');
+const factory=new IDBFactory();let opens=0,gets=0,puts=0,owner='A',tamper=false,breakJournal=false;
+const originalGet=IDBObjectStore.prototype.get,originalPut=IDBObjectStore.prototype.put;
+IDBObjectStore.prototype.get=function(...args){gets++;return originalGet.apply(this,args)};
+IDBObjectStore.prototype.put=function(row,...args){puts++;if(this.name==='flightEnvelopes'&&tamper)row={...row,payload:'{}'};if(this.name==='flightEnvelopes'&&breakJournal)row={...row,partialJournal:undefined};return originalPut.call(this,row,...args)};
+const list=[{id:'F1'},{id:'F2'},{id:'F3'}],saved={v22LocalRevision:10,mainForm:'fsags',rosterAssignmentId:'AS1',rosterSeed:{flight:'VN123'},state:{flight:'VN123',time:'12:34',sig:'KÝ TÊN 🇻🇳',nil:'NIL',attachments:[{data:'data:image/jpeg;base64,'+'A'.repeat(200000)}]}};
+const envs={F1:structuredClone(saved),F2:{state:{note:'TWO'}},F3:{state:{note:'THREE'}}};
+const c={indexedDB:{open:(...a)=>{opens++;return factory.open(...a)}},document:{readyState:'loading',addEventListener(){}},console,__sagsGetSession:()=>({profile:{username:owner}}),readFlightSessionList:()=>structuredClone(list),readFlightSessionEnvelope:id=>structuredClone(envs[id]),sagsV61Draft:{sameSavedState(){throw Error('Do not reparse large verified payload')}}};c.window=c;vm.createContext(c);vm.runInContext(fs.readFileSync('app/modules/indexeddb-flight-store.v1.js','utf8'),c);
+const reset=()=>{opens=gets=puts=0};
+(async()=>{
+ const api=c.sagsIndexedDbFlightStoreV1;
+ let out=await api.mirrorCurrentLocalStorage();assert.equal(out.errors.length,0);assert.equal(out.mirrored,3);assert.equal(out.listVerified,true);assert.equal(opens,1);assert.equal(puts,4);assert.equal(gets,8);
+ reset();out=await api.mirrorCurrentLocalStorage();assert.equal(out.errors.length,0);assert.equal(out.unchanged,3);assert.equal(opens,1);assert.equal(puts,0);assert.equal(gets,5);
+ envs.F1={...saved,v22LocalRevision:11,state:{...saved.state,sig:'',nil:'N/A'}};reset();out=await api.mirrorCurrentLocalStorage(['F1']);assert.equal(out.errors.length,0);assert.equal(out.partialCount,1);assert.equal(opens,1);assert.equal(puts,1);assert.equal(gets,4);assert.equal((await api.getPartialJournal('F1')).state.sig,saved.state.sig);
+ reset();out=await api.mirrorCurrentLocalStorage(['F1']);assert.equal(out.unchanged,1);assert.equal(out.partialCount,1);assert.equal(gets,3);assert.equal(puts,0);
+ envs.F1={...envs.F1,v22LocalRevision:9};out=await api.mirrorCurrentLocalStorage(['F1']);assert.equal(out.errors.length,1);assert.match(out.errors[0].error,/cũ hơn/);
+ envs.F2={state:{note:'TAMPER'}};tamper=true;out=await api.mirrorCurrentLocalStorage(['F2']);tamper=false;assert.equal(out.errors.length,1);assert.match(out.errors[0].error,/Read-back/);
+ envs.F1={...saved,v22LocalRevision:12,state:{...saved.state,sig:'',time:'',nil:'N/A'}};breakJournal=true;out=await api.mirrorCurrentLocalStorage(['F1']);breakJournal=false;assert.equal(out.errors.length,1);assert.match(out.errors[0].error,/Read-back/);
+ owner='B';assert.equal(await api.getEnvelope('F1'),null);owner='A';
+ console.log('V1.56 exact read-back: 3-flight mirror 1 connection, unchanged pass 0 writes, partial journal retained, stale revision and injected corrupt payload/journal detected');
+})().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>{IDBObjectStore.prototype.get=originalGet;IDBObjectStore.prototype.put=originalPut});

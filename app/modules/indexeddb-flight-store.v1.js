@@ -72,18 +72,25 @@
     });
   }
 
-  async function putSessionList(list,scope=accountScope()){
+  async function readStoredRecord(db,storeName,key){
+    const tx=db.transaction([storeName],'readonly'),done=txDone(tx);
+    const [rec]=await Promise.all([req(tx.objectStore(storeName).get(key)),done]);
+    return rec;
+  }
+  // A mirror pass borrows one connection. Standalone calls still own theirs.
+  async function putSessionList(list,scope=accountScope(),connection=null){
     if(!Array.isArray(list)||list.some(r=>typeof r?.id!=='string'||!r.id.trim())||new Set(list.map(r=>r.id)).size!==list.length)throw Error('Danh sách chuyến không hợp lệ; giữ nguyên bản sao.');
-    const payload=json(list),record={scope,payload,bytes:bytes(payload),mirroredAtMs:Date.now()};
-    const db=await openDb();
+    const payload=json(list),count=list.length;
+    const db=connection||await openDb();
     try{
       const tx=db.transaction([STORE_LISTS],'readwrite');
       const store=tx.objectStore(STORE_LISTS),previous=await req(store.get(scope));
-      if(previous?.payload===payload){await txDone(tx);return {scope,bytes:record.bytes,count:list.length,unchanged:true};}
+      if(previous?.payload===payload){await txDone(tx);return {scope,bytes:previous.bytes??bytes(payload),count,unchanged:true};}
+      const record={scope,payload,bytes:bytes(payload),mirroredAtMs:Date.now()};
       store.put(record);
       await txDone(tx);
-      return {scope,bytes:record.bytes,count:Array.isArray(list)?list.length:0};
-    }finally{db.close();}
+      return {scope,bytes:record.bytes,count};
+    }finally{if(!connection)db.close();}
   }
   async function getSessionList(scope=accountScope()){
     const db=await openDb();
@@ -224,16 +231,19 @@
       await txDone(tx);return rec?.partialJournal||null;
     }finally{db.close();}
   }
-  async function putEnvelope(sessionId,envelope,scope=accountScope()){
+  async function putEnvelope(sessionId,envelope,scope=accountScope(),connection=null){
     sessionId=S(sessionId);if(!sessionId)throw new Error('Thiếu sessionId.');
     validateEnvelopeForMirror(envelope,null);
     const payload=json(envelope),key=scope+'::'+sessionId;
-    const record={key,scope,sessionId,payload,bytes:bytes(payload),mirroredAtMs:Date.now()};
-    const db=await openDb();
+    const db=connection||await openDb();
     try{
       const tx=db.transaction([STORE_ENVELOPES],'readwrite');
       const store=tx.objectStore(STORE_ENVELOPES),previous=await req(store.get(key));
-      if(previous?.payload!==payload){
+      // Exact stored bytes already verify an unchanged envelope. Do not
+      // decode, count UTF-8 bytes, write, or fetch this large payload again.
+      if(previous?.payload===payload){await txDone(tx);return {key,bytes:(previous.bytes??bytes(payload))+Number(previous.partialBytes||0),partialCount:Object.keys(previous.partialJournal?.state||{}).length,unchanged:true,verified:true};}
+      const record={key,scope,sessionId,payload,bytes:bytes(payload),mirroredAtMs:Date.now()};
+      {
         const incoming=JSON.parse(payload),backup=previous?JSON.parse(previous.payload):null;
         if(previous&&sameRecoveryIdentity(incoming,backup)&&rosterSeedReset(incoming,backup)){
           if(!previous.protectedReset)store.put({...previous,protectedReset:true});
@@ -243,11 +253,14 @@
         try{validateEnvelopeForMirror(incoming,backup)}catch(error){await txDone(tx);throw error;}
         if(previous&&backup)carryPartialJournal(record,previous,incoming,backup);
       }
-      if(previous?.payload===payload){await txDone(tx);return {key,bytes:record.bytes+Number(previous.partialBytes||0),partialCount:Object.keys(previous.partialJournal?.state||{}).length,unchanged:true};}
       store.put(record);
       await txDone(tx);
-      return {key,bytes:record.bytes+Number(record.partialBytes||0),partialCount:Object.keys(record.partialJournal?.state||{}).length};
-    }finally{db.close();}
+      // Fresh transaction after commit; verify the exact payload AND journal,
+      // without parsing the photo-heavy payload or serializing it again.
+      const verify=await readStoredRecord(db,STORE_ENVELOPES,key);
+      if(verify?.payload!==payload||verify.bytes!==record.bytes||verify.scope!==scope||verify.sessionId!==sessionId||verify.key!==key||verify.protectedReset||Number(verify.partialBytes||0)!==Number(record.partialBytes||0)||json(verify.partialJournal)!==json(record.partialJournal))throw Error('Read-back không khớp');
+      return {key,bytes:record.bytes+Number(record.partialBytes||0),partialCount:Object.keys(record.partialJournal?.state||{}).length,verified:true};
+    }finally{if(!connection)db.close();}
   }
   async function getEnvelope(sessionId,scope=accountScope()){
     sessionId=S(sessionId);if(!sessionId)return null;
@@ -273,26 +286,33 @@
 
   async function mirrorCurrentLocalStorage(sessionIds=null,scope=accountScope()){
     if(!loggedIn())throw new Error('Chưa đăng nhập hoặc chưa tải đủ flight session.');
-    if(scope!==accountScope())return {skipped:true,reason:'account-changed',errors:[],listVerified:false};
+    const skipped=()=>({skipped:true,reason:'account-changed',errors:[],listVerified:false});
+    if(scope!==accountScope())return skipped();
     const list=clone(root.readFlightSessionList(true)),errors=[];
     const selected=sessionIds===null?null:new Set(sessionIds);
-    await putSessionList(list,scope);
-    let mirrored=0,totalBytes=0,partialCount=0;
-    for(const meta of list){
-      const id=S(meta?.id);if(!id||selected&&!selected.has(id))continue;
-      if(scope!==accountScope())return {skipped:true,reason:'account-changed',errors:[],listVerified:false};
-      try{
-        const env=root.readFlightSessionEnvelope(id)||{};
-        if(scope!==accountScope())return {skipped:true,reason:'account-changed',errors:[],listVerified:false};
-        const out=await putEnvelope(id,env,scope);
-        const verify=await getEnvelope(id,scope);
-        if(!(root.sagsV61Draft?.sameSavedState||((a,b)=>json(a)===json(b)))(verify,env))throw new Error('Read-back không khớp');
-        mirrored++;totalBytes+=out.bytes;partialCount+=out.partialCount||0;
-      }catch(error){errors.push({sessionId:id,error:S(error?.message||error)});}
-    }
-    const verifyList=await getSessionList(scope);
-    const listVerified=json(verifyList)===json(list);
-    return {scope,sessionCount:list.length,mirrored,totalBytes,partialCount,listVerified,errors,deletedLocalStorage:false};
+    const db=await openDb();
+    try{
+      if(scope!==accountScope())return skipped();
+      await putSessionList(list,scope,db);
+      let mirrored=0,totalBytes=0,partialCount=0,unchanged=0;
+      for(const meta of list){
+        const id=S(meta?.id);if(!id||selected&&!selected.has(id))continue;
+        if(scope!==accountScope())return skipped();
+        try{
+          const env=root.readFlightSessionEnvelope(id)||{};
+          if(scope!==accountScope())return skipped();
+          const out=await putEnvelope(id,env,scope,db);
+          if(!out.verified)throw new Error('Read-back không khớp');
+          mirrored++;totalBytes+=out.bytes;partialCount+=out.partialCount||0;
+          if(out.unchanged)unchanged++;
+        }catch(error){errors.push({sessionId:id,error:S(error?.message||error)});}
+      }
+      if(scope!==accountScope())return skipped();
+      const verifyList=await readStoredRecord(db,STORE_LISTS,scope);
+      if(scope!==accountScope())return skipped();
+      const listVerified=verifyList?.payload===json(list)&&verifyList.scope===scope;
+      return {scope,sessionCount:list.length,mirrored,totalBytes,partialCount,unchanged,listVerified,errors,deletedLocalStorage:false};
+    }finally{db.close();}
   }
 
   // Recovery is opt-in and only for a still-listed inactive flight.

@@ -1,7 +1,7 @@
 {
   "schema": 2,
-  "version": "V1.55",
-  "build": "V1.55-20261208-PARTIAL-FIELD-JOURNAL-01",
+  "version": "V1.56",
+  "build": "V1.56-20261208-IDB-MIRROR-LEAN-01",
   "strategy": "V2.4.8 · strict worker roster mailbox completeness and publish verification",
   "mutableMetadata": [
     "./forms/forms.registry.json",
@@ -282,8 +282,8 @@
       "bytes": 42651
     },
     "./app/modules/indexeddb-flight-store.v1.js": {
-      "sha256": "9a38ee21cac8414290deb0fbe46181063f7cade2222e2f3354f383e89a19353d",
-      "bytes": 44828
+      "sha256": "b1c1570dd19baab2b44cb62501fc1bd665fb4146f5fe3d27e8bde5f4e442efd7",
+      "bytes": 46095
     },
     "./app/modules/mh-f27.v1.js": {
       "sha256": "3bb20b82b44b583fc9a5b59d663fdc93fe19529d7246be6f25577959db64dbf4",
@@ -850,8 +850,8 @@
       "bytes": 284127
     },
     "./index.html": {
-      "sha256": "3cc9f184ce0da372b176c44b6e4afae22217622b486b83df511a782eb0d39d65",
-      "bytes": 156963
+      "sha256": "17557dc4b9f06dd0a23e5d80a2c6b20d9cd968d2ad86c8c2ca6e699499df23b0",
+      "bytes": 156477
     },
     "./manifest.webmanifest": {
       "sha256": "37bed2c9d467c863170a40049ca253d38862ef43a67b4d3d6a939d93302ba721",
@@ -902,16 +902,16 @@
       "bytes": 8901
     },
     "./service-worker.js": {
-      "sha256": "598534c42ebaa3fa08156ca2c60a021783efdc6e3874a87ec83e04e7b1c87772",
-      "bytes": 25887
+      "sha256": "294d0d91bd38b90af6b7e55c9a90d14bf691672a096041758a583b531d11fb71",
+      "bytes": 25869
     },
     "./storage-recovery.html": {
       "sha256": "3541a8ade09864a98669cd9f9067b0c32f044137184a98220b826dbd55977d37",
       "bytes": 26516
     },
     "./version.json": {
-      "sha256": "ca00eb7d0ea21e35d991809a66c53603d60fd26039d4bd8d8f38bb2ebaf8b979",
-      "bytes": 1008
+      "sha256": "fb2a049a1ff19e57a6e35399480598fae5e6a91779655d3ab64783d56732e1b1",
+      "bytes": 897
     }
   },
   "mutableAssets": [
