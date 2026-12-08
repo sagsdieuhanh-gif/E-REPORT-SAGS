@@ -1,13 +1,13 @@
 {
-  "version": "V1.65",
-  "displayVersion": "V1.65",
-  "label": "V1.65 - ỔN ĐỊNH KÝ TRẢ BỘ ĐÀM",
-  "build": "V1.65-20261208-RADIO-RETURN-CUSTODY-01",
-  "releasedAt": "2026-12-08",
-  "type": "radio-return-custody",
+  "version": "V1.66",
+  "displayVersion": "V1.66",
+  "label": "V1.66 - KIỂM TRA QUYỀN VÀ KẾT NỐI BỘ ĐÀM",
+  "build": "V1.66-20261209-RADIO-ACCESS-RECONNECT-01",
+  "releasedAt": "2026-12-09",
+  "type": "radio-access-reconnect",
   "base": "Giữ nguyên toàn bộ dữ liệu và chức năng đã ổn định từ E-REPORT-SAGS V2.2; chỉ đặt lại dãy số phiên bản hiển thị",
   "updatePolicy": "required",
-  "notes": "Bản nháp trả máy ghi định danh lượt giữ bằng heldSince chính xác; chấp nhận thay đổi phiên bản chỉ khi cùng lượt giữ, không dùng bằng chứng cũ cho lượt mới. Xác minh lịch sử trước khi xác nhận giao dịch đã có, giữ ảnh/chữ ký khi lỗi. Báo mã giai đoạn và lỗi bộ đàm vào chẩn đoán hiện có. Không đổi Firestore Rules.",
-  "message": "V1.65: ổn định giao dịch ký trả khi thông tin máy được cập nhật.",
-  "previousBuild": "V1.64-20261208-RADIO-LEGACY-TRANSACTION-01"
+  "notes": "Giải phóng listener đã bị từ chối, kết nối lại theo yêu cầu, không giữ callback cũ khi đóng/đổi phiên. Thêm kiểm tra quyền đọc trực tiếp theo UID, hồ sơ users, danh mục, lịch sử cá nhân và báo cáo toàn bộ. Không thay quyền, không ghi đè máy, không xóa bản nháp. Firestore Rules giữ nguyên V1.64.",
+  "message": "V1.66: phục hồi kết nối theo dõi và phân biệt lỗi quyền đọc bộ đàm.",
+  "previousBuild": "V1.65-20261208-RADIO-RETURN-CUSTODY-01"
 }

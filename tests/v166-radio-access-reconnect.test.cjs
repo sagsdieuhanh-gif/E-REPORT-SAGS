@@ -1,0 +1,24 @@
+'use strict';
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const src=fs.readFileSync('app/modules/radio-custody.v1.js','utf8');
+const section=src.slice(src.indexOf('function radioReadError('),src.indexOf('async function retryRadioAccess('));
+let uid='a',role='AD',profile={active:true,role:'AD'},exists=true,deny=new Set,reads=[],listeners=[],notices=[],stopped=0;
+const q=(kind)=>({doc(id){assert.equal(id,uid);return q('profile')},where(field,op,id){assert.equal(field,'actorUid');assert.equal(id,uid);return q('personal')},orderBy(){return q('monitor')},limit(){return this},async get(opt){assert.equal(opt.source,'server');reads.push(kind);if(deny.has(kind))throw Object.assign(Error('denied'),{code:'permission-denied'});return {exists,data:()=>profile,metadata:{fromCache:false}}},onSnapshot(options,success,error){listeners.push({success,error});return ()=>stopped++}});
+const db={collection:k=>q(k==='users'?'users':k==='devices'?'devices':'events')};
+const c={S:v=>String(v??'').trim(),currentUser:()=>({uid,role}),canMonitor:u=>['AD','ADMIN','RADIO_MANAGER'].includes(u.role),isAdmin:u=>['AD','ADMIN'].includes(u.role),COLLECTION:'devices',EVENTS:'events',fs:()=>db,unsubs:[],devices:[],events:[],connected:false,deviceWatchGen:0,rosterDate:'',choice:null,busy:false,navigator:{onLine:true},console,render(){},stopHistory(){},clearShiftReport(){},subscribeHistory(){},queueRosterAudit(){},$:()=>({hidden:true}),notify:m=>notices.push(m)};
+vm.createContext(c);vm.runInContext(section,c);
+(async()=>{
+ let r=await c.radioAccessProbe(db,c.currentUser(),()=>true);assert.equal(r.devices,'OK');assert.equal(r.monitor,'OK');assert.equal(r.uiMismatch,false);assert.deepEqual(reads,['profile','devices','personal','monitor']);
+ deny.add('monitor');r=await c.radioAccessProbe(db,c.currentUser(),()=>true);assert.equal(r.monitor,'DENIED');assert.match(c.radioAccessText(r,'e-report-sags'),/Rules đã Publish/);deny.clear();
+ profile={active:true,role:'DH'};reads=[];r=await c.radioAccessProbe(db,c.currentUser(),()=>true);assert(r.uiMismatch);assert.equal(r.monitor,'NOT_CHECKED');assert.deepEqual(reads,['profile','devices','personal']);
+ profile.active=false;reads=[];r=await c.radioAccessProbe(db,c.currentUser(),()=>true);assert.equal(r.profile,'INACTIVE');assert.deepEqual(reads,['profile']);
+ exists=false;r=await c.radioAccessProbe(db,c.currentUser(),()=>true);assert.equal(r.profile,'MISSING');exists=true;
+ await assert.rejects(c.radioAccessProbe(db,c.currentUser(),()=>false),/Phiên đăng nhập/);
+ c.startRadioDeviceWatch();assert.equal(c.unsubs.length,1);listeners[0].error({code:'permission-denied'});assert.equal(c.unsubs.length,0);assert.equal(stopped,1);assert.match(notices.at(-1),/DEVICES_READ/);
+ c.startRadioDeviceWatch();assert.equal(listeners.length,2);listeners[0].success({metadata:{fromCache:false},docs:[]});assert.equal(c.connected,false,'terminated callback ignored');
+ listeners[1].success({metadata:{fromCache:false},docs:[{id:'DH01',data:()=>({status:'READY'})}]});assert.equal(c.connected,true);assert.equal(c.devices.length,1);
+ c.stopRadioDeviceWatch();uid='b';listeners[1].success({metadata:{fromCache:false},docs:[]});assert.equal(c.connected,false);
+ assert(src.includes('stopHistory();notify(\'Không đọc được lịch sử bộ đàm.'));
+ assert(src.includes('Firebase từ chối quyền đọc báo cáo [EVENTS_REPORT]'));
+ console.log('V1.66 access probe server-only, role mismatch, denied reads, listener recovery and stale callback isolation PASS');
+})().catch(e=>{console.error(e);process.exitCode=1});
