@@ -1,7 +1,7 @@
 {
   "schema": 2,
-  "version": "V1.50",
-  "build": "V1.50-20261206-STORAGE-SCAN-LIGHT-01",
+  "version": "V1.51",
+  "build": "V1.51-20261208-DRAFT-OVERWRITE-GUARD-01",
   "strategy": "V2.4.8 · strict worker roster mailbox completeness and publish verification",
   "mutableMetadata": [
     "./forms/forms.registry.json",
@@ -142,20 +142,20 @@
       "bytes": 59876
     },
     "./app/generated/core-shared.js": {
-      "sha256": "80d3e53ccb52dfc4a43bf7696aa328a892079b35b8efd57e8edfb60abdacf104",
-      "bytes": 133606
+      "sha256": "0834b26e999b2189925ff569d039914a094d913ced6d6dec5bc1a92b6ad6f345",
+      "bytes": 133861
     },
     "./app/generated/core-tools.js": {
       "sha256": "743600c51a989ed00446efe85cf17e3955cf9b5ae4bdacef967c505f084ee0cd",
       "bytes": 123914
     },
     "./app/generated/runtime-1.js": {
-      "sha256": "519af0fce4da338c23c8000ba49c3260d9491d433b4be5c2b03a3fecb48e59d2",
-      "bytes": 117029
+      "sha256": "66d496360f644f9484dea23e3e5b8e01c1dbffdee986f93c7cc895e8690ffe7c",
+      "bytes": 117109
     },
     "./app/generated/runtime-2.js": {
-      "sha256": "eb6ed96b441d0e6ddabea09e2397d6c160493319d51defb5a2db139afa4f5a67",
-      "bytes": 143371
+      "sha256": "09f1da464c626286a8b5f558a817fb878d3836095b3724b7f4653b2fe4cf5743",
+      "bytes": 143216
     },
     "./app/generated/runtime-3.js": {
       "sha256": "27af2b0c87d29d642691d6a6aa853228c1f4ff6fdb8c4b80903e975e6a581797",
@@ -850,8 +850,8 @@
       "bytes": 284127
     },
     "./index.html": {
-      "sha256": "50fcd479a5866aaddda31785db414260ead8cef0fbcfa46ef20c0ba89c5403f5",
-      "bytes": 156720
+      "sha256": "32617c8b536a7eaccf885e8f66a72eb3f76688c4cd142770a9c97543362c61e0",
+      "bytes": 156963
     },
     "./manifest.webmanifest": {
       "sha256": "37bed2c9d467c863170a40049ca253d38862ef43a67b4d3d6a939d93302ba721",
@@ -902,16 +902,16 @@
       "bytes": 8901
     },
     "./service-worker.js": {
-      "sha256": "b63eab6f388f21288ecfbb8fe06d54c8dc4b6f6302b72d8c79e163b367b48a0b",
-      "bytes": 25878
+      "sha256": "e055ee4ad346d8ef2f385eaaf536e2da4818fbf62cc4c9b81deeff1eac299d87",
+      "bytes": 25887
     },
     "./storage-recovery.html": {
       "sha256": "3541a8ade09864a98669cd9f9067b0c32f044137184a98220b826dbd55977d37",
       "bytes": 26516
     },
     "./version.json": {
-      "sha256": "edd942fd604ba852d571a490196167eb351eb205c66f4f5a993e85e5c09412bb",
-      "bytes": 933
+      "sha256": "94c38ddfe23f915d376556a040ffecdb4109d939f2ed3e97559da0418333f880",
+      "bytes": 854
     }
   },
   "mutableAssets": [

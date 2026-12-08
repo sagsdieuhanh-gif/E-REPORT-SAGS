@@ -1,13 +1,13 @@
 {
-  "version": "V1.50",
-  "displayVersion": "V1.50",
-  "label": "V1.50 - GIẢM TẢI THỐNG KÊ BỘ NHỚ",
-  "build": "V1.50-20261206-STORAGE-SCAN-LIGHT-01",
-  "releasedAt": "2026-12-06",
-  "type": "storage-scan-light",
+  "version": "V1.51",
+  "displayVersion": "V1.51",
+  "label": "V1.51 - BẢO VỆ DỮ LIỆU BIỂU MẪU",
+  "build": "V1.51-20261208-DRAFT-OVERWRITE-GUARD-01",
+  "releasedAt": "2026-12-08",
+  "type": "draft-overwrite-guard",
   "base": "Giữ nguyên toàn bộ dữ liệu và chức năng đã ổn định từ E-REPORT-SAGS V2.2; chỉ đặt lại dãy số phiên bản hiển thị",
   "updatePolicy": "required",
-  "notes": "Đọc metadata IndexedDB theo cursor từng hồ sơ thay vì gom toàn bộ ảnh và dữ liệu vào RAM; đếm UTF-8 tối ưu chuỗi Base64, giữ đúng tiếng Việt. Không báo bản sao đã xác minh của tài khoản khác; báo lỗi đọc thay vì coi là danh sách rỗng. Không đổi schema, không xóa hoặc di chuyển ảnh gốc.",
-  "message": "V1.50: giảm tải thống kê và kiểm tra bộ nhớ.",
-  "previousBuild": "V1.49-20261206-MYFLIGHT-LOCAL-DISPLAY-01"
+  "notes": "Bỏ ghi lại DEP từ cloud sau khi mở form; giữ dữ liệu local đã nhập kể cả hồ sơ cũ thiếu revision; đọc lại hồ sơ sau retry; không tạo checkpoint khi lưu gốc thất bại. Không đổi schema hoặc phân quyền.",
+  "message": "V1.51: bảo vệ dữ liệu biểu mẫu khỏi ghi đè khi mở lại chuyến.",
+  "previousBuild": "V1.50-20261206-STORAGE-SCAN-LIGHT-01"
 }

@@ -1,0 +1,15 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const shared=fs.readFileSync('app/core/phases/core-shared.js','utf8'),runtime=fs.readFileSync('app/core/runtime.v503hf2.bundle.js','utf8');
+const start=shared.indexOf('function preserveLocalSnapshot('),end=shared.indexOf('async function resolveHandoverEnvelope(',start);
+assert(start>=0&&end>start);
+const c=vm.createContext({});vm.runInContext(shared.slice(start,end)+';this.merge=preserveLocalSnapshot',c);
+const merged=c.merge({state:{time:'12:34',nil:'NIL',signature:'signed',photos:[1],seed:'old'},rosterSeed:{seed:'old'}},{state:{time:'',nil:'',signature:'',photos:[],seed:'new'}});
+assert.equal(merged.state.time,'12:34');assert.equal(merged.state.nil,'NIL');assert.equal(merged.state.signature,'signed');assert.equal(merged.state.photos.length,1);assert.equal(merged.state.seed,'new');
+assert.equal(c.merge({v22LocalRevision:9,state:{a:''}},{state:{a:'old'}}).state.a,'');
+assert.equal(c.merge({state:{a:''}},{state:{a:'new'}}).state.a,'new');
+assert(shared.includes('!envelopeHasData(freshLocal)&&retry?.env'));
+assert(!runtime.includes('writeLocalEnvelope(aid,st.envelope)}}catch(_){}},100)'));
+assert(runtime.includes('root.persist()===false)throw Error("Lưu hồ sơ gốc thất bại; không ghi checkpoint")'));
+assert.equal(fs.readFileSync('app/generated/core-shared.js','utf8'),shared);
+const chunks=runtime.split(/\/\* SAGS_RUNTIME_CHUNK:\d+ \*\/\n/).slice(1);for(let i=0;i<chunks.length;i++)assert.equal(fs.readFileSync('app/generated/runtime-'+(i+1)+'.js','utf8'),chunks[i]);
+console.log('V1.51 draft overwrite regression PASS');
