@@ -1,13 +1,13 @@
 {
-  "version": "V1.58",
-  "displayVersion": "V1.58",
-  "label": "V1.58 - GIẢM TÁC VỤ NỀN VÀ BỘ NHỚ CANVAS",
-  "build": "V1.58-20261208-FOREGROUND-MAINTENANCE-01",
+  "version": "V1.59",
+  "displayVersion": "V1.59",
+  "label": "V1.59 - TỐI ƯU LƯU LƯỢNG FIREBASE",
+  "build": "V1.59-20261208-FIREBASE-INFLIGHT-DEDUP-01",
   "releasedAt": "2026-12-08",
-  "type": "foreground-maintenance",
+  "type": "firebase-inflight-dedup",
   "base": "Giữ nguyên toàn bộ dữ liệu và chức năng đã ổn định từ E-REPORT-SAGS V2.2; chỉ đặt lại dãy số phiên bản hiển thị",
   "updatePolicy": "required",
-  "notes": "Dừng bộ kiểm tra nháp định kỳ và bảo trì IndexedDB khi trang xuống nền, khởi động lại đúng một bộ đếm khi quay lại. Giữ snapshot khi chuyển nền, lượt ghi đang chờ và đồng bộ cloud. Bỏ vẽ canvas tự động khi ẩn tab, thu nhỏ backing store canvas của trang biểu mẫu đã ẩn. Không đổi quy tắc nghiệp vụ, lưu hoặc xuất PDF.",
-  "message": "V1.58: giảm tác vụ nền và giải phóng canvas không dùng.",
-  "previousBuild": "V1.57-20261208-INCREMENTAL-TEXT-FIT-01"
+  "notes": "Gộp đọc RTDB đồng thời theo UID, phiên đăng nhập và đường dẫn chuẩn; không cache kết quả đã hoàn tất, không gộp khi chưa xác thực. Gộp lượt ghi nháp trùng phiên bản đang chờ; vẫn ghi phiên bản mới, cho phép thử lại sau lỗi và xác minh hàng đợi khi kết nối lại. Tháo đúng listener đồng hồ khi logout/pagehide. Giữ nguyên roster tải thủ công và kiểm tra nhận chuyến.",
+  "message": "V1.59: giảm đọc/ghi Firebase trùng lặp, giữ xác minh và phân quyền.",
+  "previousBuild": "V1.58-20261208-FOREGROUND-MAINTENANCE-01"
 }
