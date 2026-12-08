@@ -2,7 +2,7 @@
  * Production shadow mode: existing localStorage remains the source of truth.
  * This module copies flight-session data into IndexedDB, verifies read-back,
  * and reports storage usage. Explicit recovery can recreate a missing inactive
- * envelope; never deletes or overwrites existing localStorage data.
+ * envelope or merge confirmed seed-only reset fields; never deletes a primary.
  */
 (function(root){
   'use strict';
@@ -192,12 +192,12 @@
     return {scope,sessionCount:list.length,mirrored,totalBytes,listVerified,errors,deletedLocalStorage:false};
   }
 
-  // Recovery is opt-in, only for a still-listed inactive flight with a missing
-  // primary key. Never resurrect deleted sessions or overwrite damaged bytes.
-  function recoveryContext(id,owner){
+  // Recovery is opt-in and only for a still-listed inactive flight.
+  // The missing-primary path remains separate from the seed-only merge.
+  function recoveryContext(id,owner,allowExisting=false){
     if(owner==='NO_ACCOUNT'||accountScope()!==owner||root.sagsStorageOwnerKey?.()!=='USER_'+owner.slice(0,48))throw Error('Tài khoản đã thay đổi.');
     if(typeof activeFlightSessionId==='undefined'||String(activeFlightSessionId)===id)throw Error('Không khôi phục chuyến đang mở.');
-    const meta=root.readFlightSessionList().find(x=>S(x.id)===id);
+    const meta=root.readFlightSessionList(true)?.find(x=>S(x.id)===id);
     if(!meta)throw Error('Chuyến không còn trong danh sách.');
     const key=root.flightSessionStorageKey(id);
     // Standalone sheets have separate storage contracts.
@@ -205,8 +205,9 @@
       const rows=JSON.parse(root.localStorage.getItem(root.sagsOwnedKey(k))||'[]');
       if(!Array.isArray(rows)||rows.some(x=>S(x.id)===id))throw Error('Không hỗ trợ khôi phục biểu mẫu riêng bằng chức năng này.');
     }
-    if(root.localStorage.getItem(key)!==null)throw Error('Hồ sơ gốc vẫn tồn tại; không ghi đè.');
-    return {meta,key};
+    const raw=root.localStorage.getItem(key);
+    if(!allowExisting&&raw!==null)throw Error('Hồ sơ gốc vẫn tồn tại; không ghi đè.');
+    return {meta,key,raw};
   }
   async function onlyWindow(){
     const worker=root.navigator?.serviceWorker?.controller;
@@ -237,6 +238,67 @@
     // No await between the final missing-key check and verified write.
     root.sagsV622VerifiedWrite(now.key,backup);
     if(json(root.readFlightSessionEnvelope(id))!==json(backup))throw Error('Chưa xác minh được hồ sơ khôi phục; bản sao IndexedDB được giữ.');
+    return true;
+  }
+  const own=(obj,key)=>Object.prototype.hasOwnProperty.call(obj||{},key);
+  const positiveRevision=env=>{
+    const rev=env?.v22LocalRevision??env?.v22LocalSavedAtMs;
+    if(!Number.isSafeInteger(rev)||rev<=0||rev>=Number.MAX_SAFE_INTEGER)throw Error('Revision hồ sơ không xác minh được.');
+    return rev;
+  };
+  const sameInstance=(a,b)=>['v22FormInstanceId','v22FormInstanceMode','v22DepNewSheet','v222DepNewSheet'].every(k=>json(a?.[k])===json(b?.[k]));
+  function seedOnlyContext(ctx,backup,owner){
+    if(ctx.raw===null)throw Error('Không có hồ sơ gốc; dùng chức năng khôi phục hồ sơ thiếu.');
+    const current=JSON.parse(ctx.raw);
+    validateEnvelopeForMirror(current,null);validateEnvelopeForMirror(backup,null);
+    const aid=S(ctx.meta.rosterAssignmentId),group=S(ctx.meta.initialGroup);
+    if(!aid||aid!==S(current.rosterAssignmentId)||aid!==S(backup.rosterAssignmentId))throw Error('Mã phân công không khớp.');
+    if(ctx.meta.rosterOwner&&safe(ctx.meta.rosterOwner)!==owner)throw Error('Tài khoản phân chuyến không khớp.');
+    if(!group||group!==S(current.mainForm)||group!==S(backup.mainForm)||!sameInstance(current,backup))throw Error('Loại hoặc phiên bản biểu mẫu không khớp.');
+    for(const key of ['rosterFlightId','rosterOpDate']){
+      const values=[ctx.meta[key],current[key],backup[key]].map(S).filter(Boolean);
+      if(new Set(values).size>1)throw Error('Thông tin chuyến không khớp.');
+    }
+    const seed=current.rosterSeed;
+    if(!seed||typeof seed!=='object'||Array.isArray(seed)||!Object.keys(seed).length||!rosterSeedReset(current,backup))throw Error('Hồ sơ không phải biểu mẫu chỉ còn roster; không ghi đè.');
+    if(json(root.readFlightSessionEnvelope(ctx.meta.id))!==json(current))throw Error('Bản lưu đang đọc khác hồ sơ gốc; cần kiểm tra checkpoint.');
+    const currentRev=positiveRevision(current),backupRev=positiveRevision(backup);
+    // Keep current roster header and metadata; merge only meaningful work.
+    const fields=Object.entries(backup.state).filter(([k,v])=>!own(seed,k)&&!own(backup.rosterSeed,k)&&rosterWorkPresent({state:{[k]:v}},{}));
+    if(!fields.length)throw Error('Không có ô nghiệp vụ phù hợp để khôi phục.');
+    const cpRaw=root.localStorage.getItem(root.sagsOwnedKey('sagsV22LocalCheckpoint::'+ctx.meta.id));
+    let cpRev=0;
+    if(cpRaw!==null){
+      const cp=JSON.parse(cpRaw);
+      cpRev=cp?.localRevision||cp?.atMs;
+      if(!Number.isSafeInteger(cpRev)||cpRev<=0||cpRev>currentRev||S(cp.sessionId)!==S(ctx.meta.id)||S(cp.rosterAssignmentId||cp.envelope?.rosterAssignmentId)!==aid||!cp.envelope?.state||typeof cp.envelope.state!=='object'||Array.isArray(cp.envelope.state)||!sameInstance(cp.envelope,current))throw Error('Checkpoint khác chuyến hoặc mới hơn; không khôi phục.');
+      for(const [k,v] of Object.entries(cp.envelope.state)){
+        if(rosterWorkPresent({state:{[k]:v}},seed)&&json(v)!==json(backup.state[k])&&json(v)!==json(current.state[k]))throw Error('Checkpoint có dữ liệu khác; không khôi phục.');
+      }
+      for(const [k,n] of Object.entries(cp.photoCountsV623||{})){
+        if(!Number.isSafeInteger(n)||n<0||n>(Array.isArray(backup.state[k])?backup.state[k].length:0))throw Error('Checkpoint có ảnh chưa xác minh; không khôi phục.');
+      }
+    }
+    const restored={...current,state:{...current.state,...Object.fromEntries(fields)},v22LocalRevision:Math.max(Date.now(),currentRev+1,backupRev+1,cpRev+1),v22LocalSavedAtMs:Date.now()};
+    if(!Number.isSafeInteger(restored.v22LocalRevision))throw Error('Revision mới không hợp lệ.');
+    return {restored,fieldCount:fields.length,cpRaw};
+  }
+  async function restoreSeedOnlyEnvelope(id){
+    id=S(id);const owner=accountScope(),before=recoveryContext(id,owner,true),metaBytes=json(before.meta);
+    const backup=await getEnvelope(id,owner);
+    if(accountScope()!==owner||mirrorRunning)throw Error('Đang đồng bộ hoặc tài khoản đã đổi. Thử lại.');
+    const first=seedOnlyContext(before,backup,owner);
+    if(!root.confirm('Chuyến '+S(before.meta.name||id)+' có dấu hiệu chỉ còn thông tin roster. Khôi phục '+first.fieldCount+' ô từ bản sao trên máy? Giữ thông tin phân chuyến hiện tại. Chỉ chọn OK nếu dữ liệu thực sự bị mất.'))return false;
+    if(!await onlyWindow())throw Error('Hãy đóng các cửa sổ E-REPORT khác và mở lại bằng bản hiện tại.');
+    const latestBackup=await getEnvelope(id,owner);
+    const now=recoveryContext(id,owner,true);
+    if(mirrorRunning||now.raw!==before.raw||json(now.meta)!==metaBytes||json(latestBackup)!==json(backup))throw Error('Hồ sơ hoặc bản sao đã thay đổi. Thử lại.');
+    const final=seedOnlyContext(now,latestBackup,owner);
+    if(final.cpRaw!==first.cpRaw)throw Error('Checkpoint đã thay đổi. Thử lại.');
+    // Synchronous final comparison and write; keep the verified IDB backup.
+    root.sagsV622VerifiedWrite(now.key,final.restored);
+    if(json(root.readFlightSessionEnvelope(id))!==json(final.restored))throw Error('Chưa xác minh được dữ liệu khôi phục; bản sao IndexedDB vẫn được giữ.');
+    scheduleMirror('seed-only-recovery',700,[id]);
     return true;
   }
   async function restoreUnreadableList(){
@@ -274,13 +336,23 @@
     const owner=accountScope(),rows=await listEnvelopeMeta(owner);
     if(accountScope()!==owner)throw Error('Tài khoản đã thay đổi.');
     const choices=[];
-    for(const row of rows){try{const c=recoveryContext(row.sessionId,owner);choices.push({id:row.sessionId,name:S(c.meta.name||row.sessionId)})}catch(_){}}
-    if(!choices.length)throw Error('Không có chuyến chưa mở nào bị thiếu hồ sơ gốc và có bản sao trên máy.');
+    for(const row of rows){try{
+      const c=recoveryContext(row.sessionId,owner,true),name=S(c.meta.name||row.sessionId);
+      if(c.raw===null){choices.push({id:row.sessionId,name:name+' · thiếu hồ sơ',kind:'missing'});continue;}
+      const current=JSON.parse(c.raw),seed=current?.rosterSeed;
+      if(!seed||typeof seed!=='object'||Array.isArray(seed)||!Object.keys(seed).length||rosterWorkPresent(current,seed))continue;
+      const backup=await getEnvelope(row.sessionId,owner);
+      if(accountScope()!==owner)throw Error('Tài khoản đã thay đổi.');
+      seedOnlyContext(c,backup,owner);
+      choices.push({id:row.sessionId,name:name+' · nghi mất dữ liệu',kind:'seed-only'});
+    }catch(_){}}
+    if(accountScope()!==owner)throw Error('Tài khoản đã thay đổi.');
+    if(!choices.length)throw Error('Không có chuyến chưa mở nào đủ điều kiện khôi phục từ bản sao trên máy.');
     const picked=root.prompt('Chọn số thứ tự chuyến cần khôi phục:\n'+choices.map((x,i)=>(i+1)+'. '+x.name).join('\n'),'');
     if(picked===null)return false;
     const choice=choices[Number(picked)-1];
     if(!choice||accountScope()!==owner)throw Error('Lựa chọn không hợp lệ hoặc tài khoản đã đổi.');
-    return restoreMissingEnvelope(choice.id);
+    return choice.kind==='seed-only'?restoreSeedOnlyEnvelope(choice.id):restoreMissingEnvelope(choice.id);
   }
 
   function categoryForKey(key){
@@ -419,7 +491,7 @@
     mirrorLabel,syncMessage,
     DB_NAME,DB_VERSION,accountScope,openDb,putSessionList,getSessionList,putEnvelope,getEnvelope,
     listEnvelopeMeta,mirrorCurrentLocalStorage,inventoryLocalStorage,storageEstimate,report,mirrorNow,
-    scheduleMirror,installShadowWriteHook,showStorageReport,restoreMissingEnvelope,showRecovery,restoreUnreadableList
+    scheduleMirror,installShadowWriteHook,showStorageReport,restoreMissingEnvelope,restoreSeedOnlyEnvelope,showRecovery,restoreUnreadableList
   };
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })(typeof window!=='undefined'?window:globalThis);
