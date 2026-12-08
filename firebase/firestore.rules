@@ -1160,31 +1160,11 @@ service cloud.firestore {
         && request.resource.data.kind in ['LOCAL_DRAFT_FAIL','LOCAL_SAVE_FAIL','IDB_DRAFT_FAIL','IDB_MIRROR_FAIL','RESET_PROTECTED','PARTIAL_LOSS','CLOUD_FAIL','CLOUD_CONFLICT','RELOAD']
         && request.resource.data.cause in ['QUOTA','CONFLICT','PERMISSION','NETWORK','VERIFY','UNKNOWN']
         && request.resource.data.atMs is int && request.resource.data.atMs > 0
-        && request.resource.data.sessionId is string && request.resource.data.sessionId.size() <= 96 && request.resource.data.sessionId.matches('^[A-Za-z0-9_.:-]*
-      allow read, write: if false;
-    }
-  }
-})
-        && request.resource.data.assignmentId is string && request.resource.data.assignmentId.size() <= 96 && request.resource.data.assignmentId.matches('^[A-Za-z0-9_.:-]*
-      allow read, write: if false;
-    }
-  }
-})
-        && request.resource.data.flightId is string && request.resource.data.flightId.size() <= 96 && request.resource.data.flightId.matches('^[A-Za-z0-9_.:-]*
-      allow read, write: if false;
-    }
-  }
-})
-        && request.resource.data.opDate is string && request.resource.data.opDate.size() <= 96 && request.resource.data.opDate.matches('^[A-Za-z0-9_.:-]*
-      allow read, write: if false;
-    }
-  }
-})
-        && request.resource.data.build is string && request.resource.data.build.size() <= 96 && request.resource.data.build.matches('^[A-Za-z0-9_.:-]*
-      allow read, write: if false;
-    }
-  }
-})
+        && request.resource.data.sessionId is string && request.resource.data.sessionId.size() <= 96 && request.resource.data.sessionId.matches('^[A-Za-z0-9_.:-]*$')
+        && request.resource.data.assignmentId is string && request.resource.data.assignmentId.size() <= 96 && request.resource.data.assignmentId.matches('^[A-Za-z0-9_.:-]*$')
+        && request.resource.data.flightId is string && request.resource.data.flightId.size() <= 96 && request.resource.data.flightId.matches('^[A-Za-z0-9_.:-]*$')
+        && request.resource.data.opDate is string && request.resource.data.opDate.size() <= 96 && request.resource.data.opDate.matches('^[A-Za-z0-9_.:-]*$')
+        && request.resource.data.build is string && request.resource.data.build.size() <= 96 && request.resource.data.build.matches('^[A-Za-z0-9_.:-]*$')
         && request.resource.data.os in ['iOS','Android','Windows','macOS','Other']
         && request.resource.data.browser in ['Edge','Chrome','Firefox','Safari','Other']
         && request.resource.data.online is bool && request.resource.data.hidden is bool
