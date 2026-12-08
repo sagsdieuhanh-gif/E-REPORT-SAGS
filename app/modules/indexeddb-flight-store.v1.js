@@ -305,7 +305,7 @@
           const out=await putEnvelope(id,env,scope,db);
           if(!out.verified)throw new Error('Read-back không khớp');
           mirrored++;totalBytes+=out.bytes;partialCount+=out.partialCount||0;
-          if(out.unchanged)unchanged++;
+          if(out.unchanged)unchanged++;else if(scope===accountScope())traceEvent('IDB_OK',env.state,id);
         }catch(error){if(scope===accountScope())diagRecord('IDB_MIRROR_FAIL',error,id);errors.push({sessionId:id,error:S(error?.message||error)});}
       }
       if(scope!==accountScope())return skipped();
@@ -663,6 +663,60 @@
   const diagToken=v=>S(v).replace(/[^A-Za-z0-9_.:-]/g,'_').slice(0,96);
   const diagKey=uid=>'save-incidents-v1::'+uid;
   const diagCause=e=>{const s=String(e?.name||'')+' '+String(e?.code||'')+' '+String(e?.message||'');return /quota|disk.full|storage.full|exceeded/i.test(s)?'QUOTA':/revision|xung đột|cũ hơn|roster|mismatch|không khớp/i.test(s)?'CONFLICT':/permission|denied|unauthor/i.test(s)?'PERMISSION':/offline|network|disconnect|timeout/i.test(s)?'NETWORK':/verify|xác minh|read.back/i.test(s)?'VERIFY':'UNKNOWN'};
+  // Bounded per-tab breadcrumbs, copied only into incident metadata.
+  const TRACE_KINDS=new Set('OPEN|NA|NIL|SIGN|PHOTO|QUICK|SAVE|SAVED|SAVE_FAIL|IDB_OK|HIDE|SHOW|RELOAD'.split('|')),TRACE_MAX=32;
+  const traceCache=new Map();
+  const traceKey=uid=>'sags-save-trace-v1::'+uid;
+  const tracePattern=/^\d{13}:(OPEN|NA|NIL|SIGN|PHOTO|QUICK|SAVE|SAVED|SAVE_FAIL|IDB_OK|HIDE|SHOW|RELOAD):(?:-1|\d{1,4})$/;
+  function traceClean(value){return S(value).split(';').filter(v=>tracePattern.test(v)).slice(-12).join(';')}
+  function traceRows(uid){
+    if(traceCache.has(uid))return traceCache.get(uid);
+    let rows=[];try{rows=JSON.parse(root.sessionStorage.getItem(traceKey(uid))||'[]')}catch(_){}
+    rows=(Array.isArray(rows)?rows:[]).filter(x=>x&&x.uid===uid&&typeof x.sessionId==='string'&&tracePattern.test(x.event)&&Number(x.event.split(':')[0])>=Date.now()-DIAG_AGE).slice(-TRACE_MAX);
+    traceCache.set(uid,rows);return rows;
+  }
+  function traceCount(values){
+    if(!values||typeof values!=='object')return -1;
+    let n=0;for(const k of Object.keys(values)){
+      const v=values[k];
+      if(v!==null&&v!==undefined&&v!==false&&v!==''&&(!Array.isArray(v)||v.length)&&(!(typeof v==='object'&&!Array.isArray(v))||Object.keys(v).length))n++;
+      if(n>=9999)return 9999;
+    }return n;
+  }
+  function traceEvent(kind,values=null,id=''){
+    try{
+      if(!TRACE_KINDS.has(kind))return;
+      const uid=diagUid();if(!uid)return;
+      const sessionId=diagToken(id||root.currentFlightSessionMeta?.()?.id);if(!sessionId||diagUid()!==uid)return;
+      const rows=traceRows(uid),event=Date.now()+':'+kind+':'+traceCount(values);
+      if(rows.at(-1)?.sessionId===sessionId&&rows.at(-1)?.event===event)return;
+      const next=[...rows,{uid,sessionId,event}].slice(-TRACE_MAX);
+      traceCache.set(uid,next);
+      try{root.sessionStorage.setItem(traceKey(uid),json(next))}catch(_){}
+    }catch(_){}
+  }
+  function traceFor(uid,id){
+    return traceClean(traceRows(uid).filter(x=>x.sessionId===id&&Number(x.event.split(':')[0])>=Date.now()-DIAG_AGE).map(x=>x.event).join(';'));
+  }
+  function traceInstall(){
+    const original=root.persist;
+    if(typeof original!=='function'||original.__sagsTrace)return;
+    const wrapped=function(){
+      let id='',uid='',values=null;
+      try{id=S(root.currentFlightSessionMeta?.()?.id);uid=diagUid();values=typeof state!=='undefined'?state:root.state}catch(_){}
+      traceEvent('SAVE',values,id);
+      try{
+        const out=original.apply(this,arguments);
+        if(uid&&uid===diagUid()&&id){
+          traceEvent(out===false?'SAVE_FAIL':'SAVED',values,id);
+          if(out===false)diagRecord('LOCAL_SAVE_FAIL',null,id);
+        }
+        return out;
+      }catch(e){if(uid&&uid===diagUid()&&id){traceEvent('SAVE_FAIL',null,id);diagRecord('LOCAL_SAVE_FAIL',e,id)}throw e}
+    };
+    wrapped.__sagsTrace=true;root.persist=wrapped;try{persist=wrapped}catch(_){}
+  }
+  root.sagsTrace=traceEvent;
   function diagDevice(){
     const n=root.navigator||{},ua=S(n.userAgent);
     const os=/iPhone|iPad|iPod/.test(ua)||n.platform==='MacIntel'&&n.maxTouchPoints>1?'iOS':/Android/i.test(ua)?'Android':/Windows/i.test(ua)?'Windows':/Macintosh/i.test(ua)?'macOS':'Other';
@@ -673,7 +727,7 @@
   function diagClean(x,uid){
     if(!x||x.uid!==uid||!diagKinds.has(x.kind)||!Number.isSafeInteger(x.atMs))return null;
     const choice=(v,values,d)=>values.includes(v)?v:d;
-    return {id:diagToken(x.id),uid,kind:x.kind,cause:choice(x.cause,['QUOTA','CONFLICT','PERMISSION','NETWORK','VERIFY','UNKNOWN'],'UNKNOWN'),atMs:x.atMs,sessionId:diagToken(x.sessionId),assignmentId:diagToken(x.assignmentId),flightId:diagToken(x.flightId),opDate:diagToken(x.opDate),build:diagToken(x.build),os:choice(x.os,['iOS','Android','Windows','macOS','Other'],'Other'),browser:choice(x.browser,['Edge','Chrome','Firefox','Safari','Other'],'Other'),online:x.online===true,hidden:x.hidden===true,localBlocked:x.localBlocked===true,idbAvailable:x.idbAvailable===true,cloudReady:x.cloudReady===true};
+    return {id:diagToken(x.id),uid,account:diagToken(x.account),trace:traceClean(x.trace),kind:x.kind,cause:choice(x.cause,['QUOTA','CONFLICT','PERMISSION','NETWORK','VERIFY','UNKNOWN'],'UNKNOWN'),atMs:x.atMs,sessionId:diagToken(x.sessionId),assignmentId:diagToken(x.assignmentId),flightId:diagToken(x.flightId),opDate:diagToken(x.opDate),build:diagToken(x.build),os:choice(x.os,['iOS','Android','Windows','macOS','Other'],'Other'),browser:choice(x.browser,['Edge','Chrome','Firefox','Safari','Other'],'Other'),online:x.online===true,hidden:x.hidden===true,localBlocked:x.localBlocked===true,idbAvailable:x.idbAvailable===true,cloudReady:x.cloudReady===true};
   }
   function diagRows(rows,uid){
     return (Array.isArray(rows)?rows:[]).map(x=>diagClean(x,uid)).filter(x=>x&&x.atMs>=Date.now()-DIAG_AGE&&x.atMs<=Date.now()+60000).sort((a,b)=>a.atMs-b.atMs).slice(-DIAG_MAX);
@@ -719,14 +773,14 @@
       const sessionId=diagToken(id||meta?.id),cause=kind==='RELOAD'?'UNKNOWN':diagCause(error);
       const last=diagMemory.get(uid)||[],atMs=Date.now();
       if(last.some(x=>x.kind===kind&&x.cause===cause&&x.sessionId===sessionId&&atMs-x.atMs<60000))return;
-      const row={id:atMs+'-'+Math.random().toString(36).slice(2,10),uid,kind,cause,atMs,sessionId,assignmentId:diagToken(meta?.rosterAssignmentId),flightId:diagToken(meta?.rosterFlightId),opDate:diagToken(meta?.rosterOpDate),build:diagToken(document.querySelector?.('meta[name="sags-release-build"]')?.content||'unknown'),...diagDevice(),online:root.navigator?.onLine!==false,hidden:document.hidden===true,localBlocked:root.sagsV622StorageBlocked===true||kind==='LOCAL_DRAFT_FAIL'||kind==='LOCAL_SAVE_FAIL',idbAvailable:!!root.indexedDB,cloudReady:typeof root.sagsV470Ref==='function'};
+      const row={id:atMs+'-'+Math.random().toString(36).slice(2,10),uid,account:accountScope(),trace:traceFor(uid,sessionId),kind,cause,atMs,sessionId,assignmentId:diagToken(meta?.rosterAssignmentId),flightId:diagToken(meta?.rosterFlightId),opDate:diagToken(meta?.rosterOpDate),build:diagToken(document.querySelector?.('meta[name="sags-release-build"]')?.content||'unknown'),...diagDevice(),online:root.navigator?.onLine!==false,hidden:document.hidden===true,localBlocked:root.sagsV622StorageBlocked===true||kind==='LOCAL_DRAFT_FAIL'||kind==='LOCAL_SAVE_FAIL',idbAvailable:!!root.indexedDB,cloudReady:typeof root.sagsV470Ref==='function'};
       diagMemory.set(uid,diagRows([...last,row],uid));
       const previous=diagJobs.get(uid)||Promise.resolve();
       const job=previous.catch(()=>{}).then(async()=>{try{await diagStore(row)}catch(_){try{const prior=JSON.parse(root.localStorage.getItem(diagKey(uid))||'[]');root.localStorage.setItem(diagKey(uid),json(diagRows([...prior,row],uid)))}catch(_){}}if(diagUid()===uid&&kind!=='RELOAD')void diagFlush();});
       diagJobs.set(uid,job);void job.then(()=>{if(diagJobs.get(uid)===job)diagJobs.delete(uid)});
     }catch(_){}
   }
-  const diagLine=x=>[new Date(x.atMs).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}),x.uid,x.kind,x.cause,x.os+'/'+x.browser,x.online?'ONLINE':'OFFLINE',x.hidden?'NỀN':'ĐANG MỞ',x.sessionId,x.assignmentId,x.flightId,x.opDate,x.build,'Local lỗi:'+x.localBlocked,'IDB có:'+x.idbAvailable,'RTDB sẵn sàng:'+x.cloudReady].join(' | ');
+  const diagLine=x=>[new Date(x.atMs).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}),(x.account||x.uid)+' [UID '+x.uid+']',x.kind,/^(RESET_PROTECTED|PARTIAL_LOSS|RELOAD)$/.test(x.kind)?'DẤU HIỆU':'LỖI GHI NHẬN',x.cause,x.os+'/'+x.browser,x.online?'ONLINE':'OFFLINE',x.hidden?'NỀN':'ĐANG MỞ',x.sessionId,x.assignmentId,x.flightId,x.opDate,x.build,'Local lỗi:'+x.localBlocked,'IDB có:'+x.idbAvailable,'RTDB sẵn sàng:'+x.cloudReady].join(' | ')+(x.trace?'\n  Truy vết (giờ VN · thao tác · số ô có giá trị): '+x.trace.split(';').map(v=>{const [t,k,n]=v.split(':');return new Date(Number(t)).toLocaleTimeString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})+' '+k+(n==='-1'?'':'('+n+')')}).join(' → '):'');
   async function diagOwnText(){
     const uid=diagUid();if(!uid)return 'Chưa đăng nhập.';
     await diagJobs.get(uid);const rows=await diagLoad(uid);if(diagUid()!==uid)return 'Tài khoản đã đổi.';
@@ -749,9 +803,13 @@
   root.SAGSSaveDiagnostics={record:diagRecord,ownText:diagOwnText,adminText:diagAdminText,flush:diagFlush};
   function diagStartup(){
     root.addEventListener?.('online',()=>void diagFlush(),{passive:true});
-    root.addEventListener?.('sags:login',()=>void diagFlush(),{passive:true});
+    root.addEventListener?.('sags:login',()=>{traceInstall();void diagFlush()},{passive:true});
+    root.addEventListener?.('sags:flightchange',()=>traceEvent('OPEN'),{passive:true});
+    root.addEventListener?.('pageshow',()=>{traceInstall();traceEvent('SHOW');void diagFlush()},{passive:true});
+    document.addEventListener?.('visibilitychange',()=>{traceEvent(document.hidden?'HIDE':'SHOW');if(!document.hidden)void diagFlush()},{passive:true});
+    traceInstall();
     // Reload is context, not evidence that the OS killed the tab or data was lost.
-    if(root.performance?.getEntriesByType?.('navigation')?.[0]?.type==='reload')diagRecord('RELOAD');
+    if(root.performance?.getEntriesByType?.('navigation')?.[0]?.type==='reload'){traceEvent('RELOAD');diagRecord('RELOAD');}
   }
 
   let maintenanceTimer=0;
@@ -767,7 +825,7 @@
   }
   function start(){
     diagStartup();
-    const attempt=()=>{installShadowWriteHook();ensureUi();if(document.hidden)return;scheduleFullMirrorIfDue('startup',800);void warnActiveReset();resumeMaintenance();};
+    const attempt=()=>{installShadowWriteHook();traceInstall();ensureUi();if(document.hidden)return;scheduleFullMirrorIfDue('startup',800);void warnActiveReset();resumeMaintenance();};
     attempt();setTimeout(attempt,1200);setTimeout(attempt,3500);
     root.addEventListener?.('pageshow',attempt,{passive:true});
     root.addEventListener?.('pagehide',stopMaintenance,{passive:true});

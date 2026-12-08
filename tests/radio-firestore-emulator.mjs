@@ -95,6 +95,11 @@ async function main(){
  const row=uid=>({uid,kind:'LOCAL_SAVE_FAIL',cause:'QUOTA',atMs:Date.now(),sessionId:'F1',assignmentId:'A1',flightId:'VN123',opDate:'2026-12-08',build:'V1.61',os:'iOS',browser:'Safari',online:true,hidden:false,localBlocked:true,idbAvailable:true,cloudReady:true,receivedAt:serverTimestamp()});
  const incident=(actorUid,docUid)=>doc(getDb(actorUid),incidents,docUid);
  await assertSucceeds(setDoc(incident('alice','alice'),row('alice')));
+ await assertSucceeds(setDoc(incident('alice','alice'),{...row('alice'),account:'ALICE',trace:'1796700000000:NA:-1;1796700001000:SAVE:35;1796700002000:SAVE_FAIL:-1'}));
+ await assertFails(setDoc(incident('alice','alice'),{...row('alice'),trace:'1796700000000:PRIVATE:1'}));
+ await assertFails(setDoc(incident('alice','alice'),{...row('alice'),trace:'1796700000000:SAVE:SECRET'}));
+ await assertFails(setDoc(incident('alice','alice'),{...row('alice'),trace:Array(13).fill('1796700000000:SAVE:35').join(';')}));
+ await assertFails(setDoc(incident('alice','alice'),{...row('alice'),account:'A'.repeat(97)}));
  await assertSucceeds(setDoc(incident('alice','alice'),{...row('alice'),cause:'VERIFY'}));
  await assertFails(setDoc(incident('alice','bob'),row('bob')));
  await assertFails(setDoc(incident('alice','alice'),{...row('alice'),uid:'bob'}));

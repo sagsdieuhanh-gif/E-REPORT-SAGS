@@ -1154,9 +1154,11 @@ service cloud.firestore {
     match /sags_save_incidents_v1/{uid} {
       allow read: if isAdmin();
       allow create, update: if activeUser() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['uid','kind','cause','atMs','sessionId','assignmentId','flightId','opDate','build','os','browser','online','hidden','localBlocked','idbAvailable','cloudReady','receivedAt'])
+        && request.resource.data.keys().hasOnly(['uid','kind','cause','atMs','sessionId','assignmentId','flightId','opDate','build','os','browser','online','hidden','localBlocked','idbAvailable','cloudReady','receivedAt','account','trace'])
         && request.resource.data.keys().hasAll(['uid','kind','cause','atMs','sessionId','assignmentId','flightId','opDate','build','os','browser','online','hidden','localBlocked','idbAvailable','cloudReady','receivedAt'])
         && request.resource.data.uid == uid
+        && (!('account' in request.resource.data) || (request.resource.data.account is string && request.resource.data.account.size() <= 96 && request.resource.data.account.matches('^[A-Za-z0-9_.:-]*$')))
+        && (!('trace' in request.resource.data) || (request.resource.data.trace is string && request.resource.data.trace.size() <= 768 && request.resource.data.trace.matches('^([0-9]{13}:(OPEN|NA|NIL|SIGN|PHOTO|QUICK|SAVE|SAVED|SAVE_FAIL|IDB_OK|HIDE|SHOW|RELOAD):(-1|[0-9]{1,4})(;[0-9]{13}:(OPEN|NA|NIL|SIGN|PHOTO|QUICK|SAVE|SAVED|SAVE_FAIL|IDB_OK|HIDE|SHOW|RELOAD):(-1|[0-9]{1,4})){0,11})?$')))
         && request.resource.data.kind in ['LOCAL_DRAFT_FAIL','LOCAL_SAVE_FAIL','IDB_DRAFT_FAIL','IDB_MIRROR_FAIL','RESET_PROTECTED','PARTIAL_LOSS','CLOUD_FAIL','CLOUD_CONFLICT','RELOAD']
         && request.resource.data.cause in ['QUOTA','CONFLICT','PERMISSION','NETWORK','VERIFY','UNKNOWN']
         && request.resource.data.atMs is int && request.resource.data.atMs > 0

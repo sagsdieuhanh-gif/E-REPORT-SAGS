@@ -237,7 +237,7 @@
       draft.pcs='N/A';draft.kg='N/A';draft.original='N/A';draft.valid=true;draft.dirty=false;
       if(numberText(state[st.key]).toUpperCase()!=='N/A'){
         const hadOld=Object.prototype.hasOwnProperty.call(state,st.key),old=state[st.key];
-        state[st.key]='N/A';
+        root.sagsTrace?.('NA');state[st.key]='N/A';
         try{if(persist()===false)throw Error('Lỗi lưu dữ liệu');}catch(e){Object.assign(draft,previousDraft);if(hadOld)state[st.key]=old;else delete state[st.key];ui.error.textContent=String(e?.message||e);return false}
       }
       try{root.sagsV61Draft?.forget(st.key,'pcs');root.sagsV61Draft?.forget(st.key,'kg')}catch(_){ }
@@ -254,7 +254,7 @@
     const combined=pcs&&kg?`${pcs}/${kg}`:'';
     if(combined!==numberText(state[st.key])){
       const hadOld=Object.prototype.hasOwnProperty.call(state,st.key),old=state[st.key];
-      if(combined)state[st.key]=combined;else delete state[st.key];
+      root.sagsTrace?.('QUICK');if(combined)state[st.key]=combined;else delete state[st.key];
       try{if(persist()===false)throw Error('Lỗi lưu dữ liệu');}catch(e){
         if(hadOld)state[st.key]=old;else delete state[st.key];
         ui.error.textContent='Không lưu được trên máy. Giữ nguyên ô đang nhập; không tải lại. '+String(e?.message||e);
@@ -277,7 +277,7 @@
     const canonical=root.SAGSBusinessText?.upper(value)??value.toLocaleUpperCase('vi-VN');
     if(canonical!==numberText(state[st.key])){
       const hadOld=Object.prototype.hasOwnProperty.call(state,st.key),old=state[st.key];
-      if(canonical)state[st.key]=canonical;else delete state[st.key];
+      root.sagsTrace?.(canonical==='N/A'?'NA':canonical==='NIL'?'NIL':'QUICK');if(canonical)state[st.key]=canonical;else delete state[st.key];
       if(st.kind==='number'&&canonical!=='N/A')updateBagTotals();
       try{if(persist()===false)throw Error('Lỗi lưu dữ liệu');}catch(e){
         if(hadOld)state[st.key]=old;else delete state[st.key];

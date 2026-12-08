@@ -21,7 +21,7 @@ function harness(){
 }
 {
  const h=harness(),c=h.c;let full=0,checks=0,queued=[],wakes=0;const pendingMirrors=new Map([['A',{full:true,ids:new Set(['OLD'])}]]);
- Object.assign(c,{S:String,accountScope:()=> 'A',pendingMirrors,loggedIn:()=>true,diagStartup(){},installShadowWriteHook(){},ensureUi(){},scheduleFullMirrorIfDue(){full++},warnActiveReset(){checks++},currentFlightSessionMeta:()=>({id:'F1'}),scheduleMirror:(reason,delay,ids)=>{queued.push({reason,delay,ids:[...ids]});for(const id of ids)pendingMirrors.get('A').ids.add(id)},armMirror:()=>wakes++});
+ Object.assign(c,{S:String,accountScope:()=> 'A',pendingMirrors,loggedIn:()=>true,diagStartup(){},traceInstall(){},installShadowWriteHook(){},ensureUi(){},scheduleFullMirrorIfDue(){full++},warnActiveReset(){checks++},currentFlightSessionMeta:()=>({id:'F1'}),scheduleMirror:(reason,delay,ids)=>{queued.push({reason,delay,ids:[...ids]});for(const id of ids)pendingMirrors.get('A').ids.add(id)},armMirror:()=>wakes++});
  const s=read('app/modules/indexeddb-flight-store.v1.js');vm.runInContext(s.slice(s.indexOf('  let maintenanceTimer=0;'),s.indexOf('  function mirrorLabel(rep)'))+';start();',c);
  assert.equal(h.intervals.size,1);assert.equal([...h.intervals.values()][0].ms,30000);h.tick();assert.equal(full,2);
  h.hide();assert.equal(h.intervals.size,0);assert.equal(queued.length,1);assert.deepEqual(queued[0].ids,['F1']);assert.equal(queued[0].delay,0);assert(pendingMirrors.get('A').full);assert(pendingMirrors.get('A').ids.has('OLD'));assert(pendingMirrors.get('A').ids.has('F1'));
