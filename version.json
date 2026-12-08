@@ -1,13 +1,13 @@
 {
-  "version": "V1.56",
-  "displayVersion": "V1.56",
-  "label": "V1.56 - TỐI ƯU SAO LƯU DỮ LIỆU",
-  "build": "V1.56-20261208-IDB-MIRROR-LEAN-01",
+  "version": "V1.57",
+  "displayVersion": "V1.57",
+  "label": "V1.57 - TỐI ƯU VẼ VÀ CĂN CHỮ BIỂU MẪU",
+  "build": "V1.57-20261208-INCREMENTAL-TEXT-FIT-01",
   "releasedAt": "2026-12-08",
-  "type": "idb-mirror-lean",
+  "type": "incremental-text-fit",
   "base": "Giữ nguyên toàn bộ dữ liệu và chức năng đã ổn định từ E-REPORT-SAGS V2.2; chỉ đặt lại dãy số phiên bản hiển thị",
   "updatePolicy": "required",
-  "notes": "Dùng một kết nối IndexedDB cho mỗi lượt sao lưu, bỏ ghi và đọc lại thừa khi payload không đổi, kiểm tra chính xác byte sau commit cho bản thay đổi và bản sao từng phần. Giữ các guard revision, tài khoản, reset và khôi phục; không tăng dung lượng JS khởi động.",
-  "message": "V1.56: giảm xử lý thừa khi sao lưu, giữ xác minh dữ liệu.",
-  "previousBuild": "V1.55-20261208-PARTIAL-FIELD-JOURNAL-01"
+  "notes": "Giảm truy vấn SVG từ từng ô xuống từng trang; giữ kết quả căn chữ trên nút SVG không đổi. Chỉ đo lại khi nội dung, kiểu chữ, kích thước hoặc font thay đổi. Không thay đổi thao tác lưu, chữ ký, ảnh, phân quyền hoặc nghiệp vụ. Giữ các lớp an toàn dữ liệu V1.51-V1.56.",
+  "message": "V1.57: giảm quét và đo lại chữ khi nhập biểu mẫu.",
+  "previousBuild": "V1.56-20261208-IDB-MIRROR-LEAN-01"
 }
