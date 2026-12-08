@@ -1,13 +1,13 @@
 {
-  "version": "V1.64",
-  "displayVersion": "V1.64",
-  "label": "V1.64 - KHẮC PHỤC GIAO DỊCH BỘ ĐÀM",
-  "build": "V1.64-20261208-RADIO-LEGACY-TRANSACTION-01",
+  "version": "V1.65",
+  "displayVersion": "V1.65",
+  "label": "V1.65 - ỔN ĐỊNH KÝ TRẢ BỘ ĐÀM",
+  "build": "V1.65-20261208-RADIO-RETURN-CUSTODY-01",
   "releasedAt": "2026-12-08",
-  "type": "radio-legacy-transaction",
+  "type": "radio-return-custody",
   "base": "Giữ nguyên toàn bộ dữ liệu và chức năng đã ổn định từ E-REPORT-SAGS V2.2; chỉ đặt lại dãy số phiên bản hiển thị",
   "updatePolicy": "required",
-  "notes": "Cho phép chuẩn hóa faultCode/faultDetail null hoặc thiếu khi ký nhận/trả, không xóa lỗi thật. Kiểm tra metadata giao dịch trước ghi; báo mã điều kiện và trạng thái máy từ máy chủ khi bị từ chối. Trả/báo lỗi chỉ đọc máy liên quan, giữ kiểm tra toàn bộ khi nhận/đổi. Không đổi quyền giữ máy, chữ ký, ảnh hoặc lịch sử. Cần publish Rules V1.64.",
-  "message": "V1.64: tương thích hồ sơ bộ đàm cũ và làm rõ nguyên nhân từ chối.",
-  "previousBuild": "V1.63-20261208-MOBILE-SETTINGS-LAYOUT-01"
+  "notes": "Bản nháp trả máy ghi định danh lượt giữ bằng heldSince chính xác; chấp nhận thay đổi phiên bản chỉ khi cùng lượt giữ, không dùng bằng chứng cũ cho lượt mới. Xác minh lịch sử trước khi xác nhận giao dịch đã có, giữ ảnh/chữ ký khi lỗi. Báo mã giai đoạn và lỗi bộ đàm vào chẩn đoán hiện có. Không đổi Firestore Rules.",
+  "message": "V1.65: ổn định giao dịch ký trả khi thông tin máy được cập nhật.",
+  "previousBuild": "V1.64-20261208-RADIO-LEGACY-TRANSACTION-01"
 }

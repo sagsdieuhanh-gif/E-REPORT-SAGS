@@ -64,7 +64,7 @@ function fixture(errorCode=''){
   notify:(message,isError)=>notifications.push([message,Boolean(isError)])
  };
  vm.createContext(scope);
- vm.runInContext(src.slice(start,end)+'\nthis.accept=acceptNativePhoto;',scope);
+ vm.runInContext(src.slice(src.indexOf('function radioCustodyAnchor('),end)+'\nthis.accept=acceptNativePhoto;',scope);
  return{scope,original,created,attempts,successes,notifications,decodings,
    get compressed(){return compressions}};
 }
