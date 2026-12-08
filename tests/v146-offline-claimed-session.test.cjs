@@ -11,6 +11,9 @@ vm.createContext(c);vm.runInContext(s.slice(start,end)+';this.prepare=prepareOff
  const assets={ok:true,build:'BUILD',groups:[group]};
  assert.equal(await c.prepare(date,[item],assets),1);assert.equal(radio,1);assert.equal(reads,1);
  online=false;assert.equal(await c.sagsOfflineOpen('AS1','FL1',date),true);assert.equal(opens,1);assert.equal(reads,1);assert.equal(radio,1);
+ c.sagsIndexedDbFlightStoreV1={guardOpen:async()=>{throw Error('Nghi mất dữ liệu')}};
+ await assert.rejects(c.sagsOfflineOpen('AS1','FL1',date),/Nghi mất dữ liệu/);assert.equal(opens,1);
+ c.sagsIndexedDbFlightStoreV1.guardOpen=async()=>{online=true};await assert.rejects(c.sagsOfflineOpen('AS1','FL1',date),/Trạng thái/);online=false;delete c.sagsIndexedDbFlightStoreV1;
  await assert.rejects(c.sagsOfflineOpen('AS1','OTHER',date),/điều kiện/);uid='U2';await assert.rejects(c.sagsOfflineOpen('AS1','FL1',date),/điều kiện/);uid='U1';
  const savedMail=data.get(mailbox);data.set(mailbox,JSON.stringify({...JSON.parse(savedMail),generation:'G2'}));await assert.rejects(c.sagsOfflineOpen('AS1','FL1',date),/điều kiện/);data.set(mailbox,savedMail);
  item.reassignedAtMs=2;await assert.rejects(c.sagsOfflineOpen('AS1','FL1',date),/điều kiện/);delete item.reassignedAtMs;

@@ -12,7 +12,10 @@ c.window=c;vm.createContext(c);vm.runInContext(fs.readFileSync('app/modules/inde
  await assert.rejects(api.putEnvelope('F1',{...reset,rosterSeed:{flight:'VN456',date:'2026-12-08'},state:{flight:'VN456',date:'2026-12-08'}}),/roster/);
  await assert.rejects(api.putEnvelope('F1',{...reset,rosterSeed:undefined}),/roster/);
  const edited={...saved,v22LocalRevision:12,state:{flight:'VN123',date:'2026-12-08',time:'12:35',sig:'',attachments:[]}};
- await api.putEnvelope('F1',edited);assert.equal((await api.getEnvelope('F1')).state.time,'12:35');
+ await assert.rejects(api.putEnvelope('F1',edited),/roster/);
+ assert.equal((await api.getEnvelope('F1')).state.sig,'SIGNED');
+ await api.putEnvelope('F1',{...saved,v22LocalRevision:12});
+ await api.putEnvelope('F1',{...edited,v22LocalRevision:13});assert.equal((await api.getEnvelope('F1')).state.time,'12:35');
  await api.putEnvelope('F2',{...reset,rosterAssignmentId:'B'});assert.equal((await api.getEnvelope('F2')).state.flight,'VN123');
  await api.putEnvelope('MANUAL',{v22LocalRevision:1,state:{note:'a'}});await api.putEnvelope('MANUAL',{v22LocalRevision:2,state:{note:''}});
  assert.equal((await api.getEnvelope('MANUAL')).state.note,'');

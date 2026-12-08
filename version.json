@@ -1,13 +1,13 @@
 {
-  "version": "V1.53",
-  "displayVersion": "V1.53",
-  "label": "V1.53 - KHÔI PHỤC BIỂU MẪU BỊ TRẮNG",
-  "build": "V1.53-20261208-IDB-SEED-RECOVERY-01",
+  "version": "V1.54",
+  "displayVersion": "V1.54",
+  "label": "V1.54 - CẢNH BÁO MẤT DỮ LIỆU KHI MỞ CHUYẾN",
+  "build": "V1.54-20261208-PREOPEN-RESET-GUARD-01",
   "releasedAt": "2026-12-08",
-  "type": "idb-seed-recovery",
+  "type": "preopen-reset-guard",
   "base": "Giữ nguyên toàn bộ dữ liệu và chức năng đã ổn định từ E-REPORT-SAGS V2.2; chỉ đặt lại dãy số phiên bản hiển thị",
   "updatePolicy": "required",
-  "notes": "Phát hiện hồ sơ roster chỉ còn thông tin phân chuyến khi mở chức năng khôi phục. Chỉ phục hồi ô nghiệp vụ từ bản sao IndexedDB khi xác nhận, cùng tài khoản, phân chuyến, biểu mẫu và phiên bản tờ; giữ thông tin roster mới, chặn checkpoint xung đột, hồ sơ đang mở và nhiều cửa sổ. Không tự phục hồi hoặc gửi cloud.",
-  "message": "V1.53: hỗ trợ khôi phục biểu mẫu bị trắng từ bản sao trên máy.",
-  "previousBuild": "V1.52-20261208-IDB-SEED-RESET-GUARD-01"
+  "notes": "Kiểm tra hồ sơ chỉ còn roster trước khi mở My Flight online/offline và DEP độc lập. Cảnh báo khi mở lại ứng dụng hoặc đổi chuyến. Ghi dấu bảo vệ bản sao IndexedDB bền vững, không cho dữ liệu nhập lại một phần ghi đè bản sao tốt. Khôi phục có xác nhận, không tự thay đổi dữ liệu máy chủ.",
+  "message": "V1.54: phát hiện và bảo vệ bản sao khi mở biểu mẫu nghi mất dữ liệu.",
+  "previousBuild": "V1.53-20261208-IDB-SEED-RECOVERY-01"
 }
