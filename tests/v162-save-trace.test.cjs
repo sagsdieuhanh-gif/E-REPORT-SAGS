@@ -13,3 +13,10 @@ function client(){const c={indexedDB:db,Date:class extends Date{static now(){ret
  const rules=fs.readFileSync('firebase/firestore.rules','utf8');assert.match(rules,/request.resource.data.trace.size\(\) <= 768/);assert(rules.includes("'receivedAt','account','trace'"));
  console.log('V1.62 trace: per-account/session isolation, reload continuity, value-free counts, bounded trace, incident upload and severity PASS');
 })().catch(e=>{console.error(e);process.exitCode=1});
+
+// The actual persist wrapper preserves this, args, return and thrown errors.
+{
+ const events=[],incidents=[];let shouldThrow=false,result=false,called=0;
+ const c={S:String,diagUid:()=> 'A',traceEvent:(...args)=>events.push(args),diagRecord:(...args)=>incidents.push(args),state:{x:'SECRET'},persist:function(x){called++;assert.equal(x,7);if(shouldThrow)throw Error('quota');return result},currentFlightSessionMeta:()=>({id:'F1'})};c.root=c;vm.createContext(c);vm.runInContext(source.slice(source.indexOf('  function traceInstall(){'),source.indexOf('  root.sagsTrace=traceEvent;'))+';traceInstall();traceInstall();',c);
+ assert.equal(c.persist(7),false);assert.equal(called,1);assert.equal(events.at(-1)[0],'SAVE_FAIL');assert.equal(incidents.length,1);result=undefined;assert.equal(c.persist(7),undefined);assert.equal(events.at(-1)[0],'SAVED');shouldThrow=true;assert.throws(()=>c.persist(7),/quota/);assert.equal(incidents.length,2);assert.equal(called,3);
+}

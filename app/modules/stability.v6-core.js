@@ -717,7 +717,7 @@
     function commit(rows){
       check();const before=list().slice(),candidate=before.concat(rows);
       if(candidate.length>20)throw Error('Đã đủ 20 ảnh.');
-      root.sagsTrace?.('PHOTO',null,id);state[key]=candidate;
+      globalThis.sagsTrace?.('PHOTO',null,id);state[key]=candidate;
       try{if(persist()===false)throw Error('Lỗi lưu ảnh');}
       catch(e){
         let durable=false;

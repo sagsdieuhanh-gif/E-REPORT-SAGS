@@ -18,8 +18,8 @@
       "bytes": 1253
     },
     "./app/boot/05-legacy.js": {
-      "sha256": "a3bbff0c367ddda81ef89843a157b3077f5fe2e3a9c5ef2cb63398c369fb412b",
-      "bytes": 307681
+      "sha256": "3f9adc222a8ed2ce6990b2b50d0ddf24721482b1d87bc71184678cf62713a482",
+      "bytes": 307697
     },
     "./app/boot/06-legacy.js": {
       "sha256": "69ac6df3e3a7d88d4db3fc771c4d135e43df22513d8df0854209a17bb1b74cc3",
@@ -342,8 +342,8 @@
       "bytes": 4329
     },
     "./app/modules/stability.v6-core.js": {
-      "sha256": "bf7e199a9a1e6b3db977f08f42f7edef25730c097c8949ff60b2f696b1a2f350",
-      "bytes": 60076
+      "sha256": "e29b8f8f40166ca91c2469437d06b6ce7fa81e7ed4bf8e2ccf2ad86b068c1d91",
+      "bytes": 60082
     },
     "./app/modules/stability.v6.js": {
       "sha256": "2cb6b5408779fd2825f302f5141219e797614825d38656e6e5f4073b6d9a74d8",
