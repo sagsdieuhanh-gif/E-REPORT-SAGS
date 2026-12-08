@@ -342,8 +342,8 @@
       "bytes": 4329
     },
     "./app/modules/stability.v6-core.js": {
-      "sha256": "dde37baf9c56047cac9bd41b9d88fb42a3e05b9b36b633e42e7b1610ac6733fc",
-      "bytes": 59928
+      "sha256": "11b00393fc1571f51929ad2e880acb2c15bdd967a4cc5c7debe332b95860700b",
+      "bytes": 59933
     },
     "./app/modules/stability.v6.js": {
       "sha256": "2cb6b5408779fd2825f302f5141219e797614825d38656e6e5f4073b6d9a74d8",

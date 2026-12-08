@@ -770,9 +770,8 @@
   function resumeStatusPoll(){
     if(document.hidden||statusTimer)return;
     statusTimer=setInterval(()=>{
-      if(document.hidden)return;
-      networkStatus();
-      if(!currentManual()&&!currentQuick()&&!photoBusy)persistChangedCore();
+      if(!document.hidden)networkStatus();
+      if(!document.hidden&&!currentManual()&&!currentQuick()&&!photoBusy)persistChangedCore();
     },2000);
   }
   function boot(){ensureUi();patchUpdates();status();resumeStatusPoll();}
