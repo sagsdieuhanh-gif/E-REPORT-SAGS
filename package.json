@@ -11,6 +11,6 @@
   "devDependencies": {
     "acorn": "8.18.0",
     "fake-indexeddb": "^6.2.5",
-    "terser": "5.51.2"
+    "terser": "5.51.3"
   }
 }
