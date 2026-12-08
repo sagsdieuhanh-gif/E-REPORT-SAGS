@@ -1,13 +1,13 @@
 {
-  "version": "V1.62",
-  "displayVersion": "V1.62",
-  "label": "V1.62 - TRUY VẾT SỰ CỐ LƯU DỮ LIỆU",
-  "build": "V1.62-20261208-SAVE-INCIDENT-TRACE-01",
+  "version": "V1.63",
+  "displayVersion": "V1.63",
+  "label": "V1.63 - SỬA GIAO DIỆN CÀI ĐẶT MOBILE",
+  "build": "V1.63-20261208-MOBILE-SETTINGS-LAYOUT-01",
   "releasedAt": "2026-12-08",
-  "type": "save-incident-trace",
+  "type": "mobile-settings-layout",
   "base": "Giữ nguyên toàn bộ dữ liệu và chức năng đã ổn định từ E-REPORT-SAGS V2.2; chỉ đặt lại dãy số phiên bản hiển thị",
   "updatePolicy": "required",
-  "notes": "Ghi chuỗi sự kiện kỹ thuật theo UID và hồ sơ, tối đa 32 mốc/tab, gửi tối đa 12 mốc kèm sự cố. Phân biệt dấu hiệu và lỗi đã ghi nhận; hiển thị mã tài khoản, UID, thao tác, số trường có giá trị, không lưu nội dung. Quyền Firestore mới cần áp dụng riêng.",
-  "message": "V1.62: truy vết thao tác trước sự cố để ADMIN đối chiếu.",
-  "previousBuild": "V1.61-20261208-SAVE-INCIDENT-DIAGNOSTICS-01"
+  "notes": "Sửa danh mục Cài đặt mobile bị ép chiều rộng và chữ đè nhau. Lưới 3 cột, 2 cột ở màn hình rất hẹp; cuộn ngang không co nút khi màn hình thấp. Giữ tab ADMIN ẩn với nhân viên, nội dung cuộn riêng, PC và biểu mẫu không đổi. Chỉ sửa CSS; không đổi Firestore Rules V1.62.",
+  "message": "V1.63: sửa bố cục Cài đặt trên điện thoại.",
+  "previousBuild": "V1.62-20261208-SAVE-INCIDENT-TRACE-01"
 }

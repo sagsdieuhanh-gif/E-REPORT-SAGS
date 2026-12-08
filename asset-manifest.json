@@ -1,7 +1,7 @@
 {
   "schema": 2,
-  "version": "V1.62",
-  "build": "V1.62-20261208-SAVE-INCIDENT-TRACE-01",
+  "version": "V1.63",
+  "build": "V1.63-20261208-MOBILE-SETTINGS-LAYOUT-01",
   "strategy": "V2.4.8 · strict worker roster mailbox completeness and publish verification",
   "mutableMetadata": [
     "./forms/forms.registry.json",
@@ -382,8 +382,8 @@
       "bytes": 41473
     },
     "./app/styles/aviation-reference.v1.css": {
-      "sha256": "28fbcaae1fb8acdc112f1384e6690107408b08f8c03b143e3ce42146507707e3",
-      "bytes": 117634
+      "sha256": "3b964c1ffe164d09f762e6e21d08b325eb298c1215af7a19368cba0beb9cd2d6",
+      "bytes": 123406
     },
     "./app/styles/boot-01-legacy.css": {
       "sha256": "fa00cde1d78de014a3c0341b9741993441fa4a8a0b8aad860f916a50613e7bb4",
@@ -850,8 +850,8 @@
       "bytes": 284127
     },
     "./index.html": {
-      "sha256": "c9cdd271ef398bd13f8e0fdd4b73cf4d95a489f35288173fc4e71917873766a8",
-      "bytes": 156801
+      "sha256": "23d56ba334dc40afb7ed6c3c6edf56600da6b286d07b16aa6daa21b4b65424e9",
+      "bytes": 157044
     },
     "./manifest.webmanifest": {
       "sha256": "37bed2c9d467c863170a40049ca253d38862ef43a67b4d3d6a939d93302ba721",
@@ -902,16 +902,16 @@
       "bytes": 8901
     },
     "./service-worker.js": {
-      "sha256": "4b8a18ab37fb37275df23a4c815ec6d2f13238e41f62b62911bd6c29aa692cd0",
-      "bytes": 25881
+      "sha256": "5da62ea77d77e9dead733a71a69e83067c94586ec95045ee49eb6af2c73ff37e",
+      "bytes": 25890
     },
     "./storage-recovery.html": {
       "sha256": "3541a8ade09864a98669cd9f9067b0c32f044137184a98220b826dbd55977d37",
       "bytes": 26516
     },
     "./version.json": {
-      "sha256": "0c67bedd63997c7c4c1201a0359504b5708d7a7bb2db478f4bccc907f7da61ef",
-      "bytes": 924
+      "sha256": "cad6cf3e2f17346356aee0dc0a3b61f140132c9c6831d20fae44261c405072e6",
+      "bytes": 918
     }
   },
   "mutableAssets": [
