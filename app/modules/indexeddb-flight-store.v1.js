@@ -191,6 +191,39 @@
       }
     }catch(e){console.warn('Kiểm tra khôi phục chuyến',e);}
   }
+  // Keep one unresolved recovery value per field in the same IDB record.
+  // Clearing an input can be intentional: retain evidence without blocking edits.
+  function partialLossKeys(current,backup){
+    if(!sameRecoveryIdentity(current,backup)||!S(current.mainForm)||!current.rosterSeed||!backup.rosterSeed)return [];
+    return Object.entries(backup.state||{}).filter(([k,v])=>{
+      if(own(current.rosterSeed,k)||own(backup.rosterSeed,k)||['__proto__','prototype','constructor'].includes(k))return false;
+      if(!rosterWorkPresent({state:{[k]:v}},{}))return false;
+      const next=current.state?.[k];
+      return !rosterWorkPresent({state:{[k]:next}},{} )||Array.isArray(v)&&Array.isArray(next)&&next.length<v.length;
+    }).map(([k])=>k);
+  }
+  function carryPartialJournal(record,previous,incoming,backup){
+    if(!sameRecoveryIdentity(incoming,backup))return;
+    const old=previous.partialJournal;
+    const held=old&&sameRecoveryIdentity(incoming,old)?Object.fromEntries(Object.entries(old.state||{})): {};
+    for(const k of partialLossKeys(incoming,backup)){
+      if(!own(held,k))held[k]=backup.state[k];
+    }
+    // Keep the original lost value even after partial re-entry; remove only
+    // a value actually restored, or a field now controlled by the roster.
+    const unresolved=Object.keys(held).filter(k=>!own(incoming.rosterSeed,k)&&json(incoming.state?.[k])!==json(held[k]));
+    if(!unresolved.length)return;
+    const journal={rosterAssignmentId:incoming.rosterAssignmentId,mainForm:incoming.mainForm,rosterSeed:incoming.rosterSeed||{},rosterFlightId:incoming.rosterFlightId,rosterOpDate:incoming.rosterOpDate,v22FormInstanceId:incoming.v22FormInstanceId,v22FormInstanceMode:incoming.v22FormInstanceMode,v22DepNewSheet:incoming.v22DepNewSheet,v222DepNewSheet:incoming.v222DepNewSheet,state:Object.fromEntries(unresolved.map(k=>[k,held[k]]))};
+    record.partialJournal=journal;record.partialBytes=bytes(json(journal));
+  }
+  async function getPartialJournal(sessionId,scope=accountScope()){
+    const db=await openDb();
+    try{
+      const tx=db.transaction([STORE_ENVELOPES],'readonly');
+      const rec=await req(tx.objectStore(STORE_ENVELOPES).get(scope+'::'+S(sessionId)));
+      await txDone(tx);return rec?.partialJournal||null;
+    }finally{db.close();}
+  }
   async function putEnvelope(sessionId,envelope,scope=accountScope()){
     sessionId=S(sessionId);if(!sessionId)throw new Error('Thiếu sessionId.');
     validateEnvelopeForMirror(envelope,null);
@@ -208,11 +241,12 @@
         }
         if(previous?.protectedReset&&!protectedWorkRestored(incoming,backup)){await txDone(tx);throw protectedError();}
         try{validateEnvelopeForMirror(incoming,backup)}catch(error){await txDone(tx);throw error;}
+        if(previous&&backup)carryPartialJournal(record,previous,incoming,backup);
       }
-      if(previous?.payload===payload){await txDone(tx);return {key,bytes:record.bytes,unchanged:true};}
+      if(previous?.payload===payload){await txDone(tx);return {key,bytes:record.bytes+Number(previous.partialBytes||0),partialCount:Object.keys(previous.partialJournal?.state||{}).length,unchanged:true};}
       store.put(record);
       await txDone(tx);
-      return {key,bytes:record.bytes};
+      return {key,bytes:record.bytes+Number(record.partialBytes||0),partialCount:Object.keys(record.partialJournal?.state||{}).length};
     }finally{db.close();}
   }
   async function getEnvelope(sessionId,scope=accountScope()){
@@ -232,7 +266,7 @@
       const rows=[],r=index.openCursor(scope);
       await Promise.all([txDone(tx),new Promise((ok,fail)=>{
         r.onerror=()=>fail(r.error);
-        r.onsuccess=()=>{try{const c=r.result;if(!c)return ok();const x=c.value;rows.push({sessionId:x.sessionId,bytes:Number(x.bytes||0),mirroredAtMs:Number(x.mirroredAtMs||0)});c.continue()}catch(e){fail(e)}};
+        r.onsuccess=()=>{try{const c=r.result;if(!c)return ok();const x=c.value;rows.push({sessionId:x.sessionId,bytes:Number(x.bytes||0)+Number(x.partialBytes||0),partialCount:Object.keys(x.partialJournal?.state||{}).length,mirroredAtMs:Number(x.mirroredAtMs||0)});c.continue()}catch(e){fail(e)}};
       })]);return rows;
     }finally{db.close();}
   }
@@ -243,7 +277,7 @@
     const list=clone(root.readFlightSessionList(true)),errors=[];
     const selected=sessionIds===null?null:new Set(sessionIds);
     await putSessionList(list,scope);
-    let mirrored=0,totalBytes=0;
+    let mirrored=0,totalBytes=0,partialCount=0;
     for(const meta of list){
       const id=S(meta?.id);if(!id||selected&&!selected.has(id))continue;
       if(scope!==accountScope())return {skipped:true,reason:'account-changed',errors:[],listVerified:false};
@@ -253,12 +287,12 @@
         const out=await putEnvelope(id,env,scope);
         const verify=await getEnvelope(id,scope);
         if(!(root.sagsV61Draft?.sameSavedState||((a,b)=>json(a)===json(b)))(verify,env))throw new Error('Read-back không khớp');
-        mirrored++;totalBytes+=out.bytes;
+        mirrored++;totalBytes+=out.bytes;partialCount+=out.partialCount||0;
       }catch(error){errors.push({sessionId:id,error:S(error?.message||error)});}
     }
     const verifyList=await getSessionList(scope);
     const listVerified=json(verifyList)===json(list);
-    return {scope,sessionCount:list.length,mirrored,totalBytes,listVerified,errors,deletedLocalStorage:false};
+    return {scope,sessionCount:list.length,mirrored,totalBytes,partialCount,listVerified,errors,deletedLocalStorage:false};
   }
 
   // Recovery is opt-in and only for a still-listed inactive flight.
@@ -370,6 +404,42 @@
     scheduleMirror('seed-only-recovery',700,[id]);
     return true;
   }
+  function partialRecoveryContext(ctx,journal,owner){
+    if(ctx.raw===null||!journal)throw Error('Không có bản sao từng phần phù hợp.');
+    const current=JSON.parse(ctx.raw);validateEnvelopeForMirror(current,null);
+    if(!sameRecoveryIdentity(current,journal)||S(ctx.meta.rosterAssignmentId)!==S(current.rosterAssignmentId)||S(ctx.meta.initialGroup)!==S(current.mainForm)||ctx.meta.rosterOwner&&safe(ctx.meta.rosterOwner)!==owner)throw Error('Tài khoản, phân công hoặc biểu mẫu không khớp.');
+    if(json(root.readFlightSessionEnvelope(ctx.meta.id))!==json(current))throw Error('Bản lưu đang đọc khác hồ sơ gốc; cần kiểm tra checkpoint.');
+    const keys=partialLossKeys(current,journal);
+    // Never replace a nonempty field or a partially edited photo list.
+    const recoverable=keys.filter(k=>!rosterWorkPresent({state:{[k]:current.state[k]}},{}));
+    if(!recoverable.length)throw Error('Không có ô trống phù hợp; không ghi đè dữ liệu hiện có.');
+    const rev=positiveRevision(current),cpRaw=root.localStorage.getItem(root.sagsOwnedKey('sagsV22LocalCheckpoint::'+ctx.meta.id));
+    if(cpRaw!==null){
+      const cp=JSON.parse(cpRaw),cpRev=cp?.localRevision||cp?.atMs;
+      if(!Number.isSafeInteger(cpRev)||cpRev<=0||cpRev>rev||S(cp.sessionId)!==S(ctx.meta.id)||S(cp.rosterAssignmentId||cp.envelope?.rosterAssignmentId)!==S(current.rosterAssignmentId)||!cp.envelope?.state||!sameInstance(cp.envelope,current))throw Error('Checkpoint khác chuyến hoặc mới hơn; không khôi phục.');
+      for(const k of recoverable){
+        const v=cp.envelope.state[k];
+        if(rosterWorkPresent({state:{[k]:v}},{} )&&json(v)!==json(journal.state[k]))throw Error('Checkpoint có dữ liệu khác; không khôi phục.');
+        if(Number(cp.photoCountsV623?.[k]||0)>(Array.isArray(journal.state[k])?journal.state[k].length:0))throw Error('Checkpoint có ảnh chưa xác minh.');
+      }
+    }
+    const restored={...current,state:{...current.state,...Object.fromEntries(recoverable.map(k=>[k,journal.state[k]]))},v22LocalRevision:Math.max(Date.now(),rev+1),v22LocalSavedAtMs:Date.now()};
+    return {restored,recoverable,cpRaw};
+  }
+  async function restorePartialEnvelope(id){
+    id=S(id);const owner=accountScope(),before=recoveryContext(id,owner,true),journal=await getPartialJournal(id,owner);
+    if(accountScope()!==owner||mirrorRunning)throw Error('Đang đồng bộ hoặc tài khoản đã đổi. Thử lại.');
+    const first=partialRecoveryContext(before,journal,owner);
+    if(!root.confirm('Chuyến '+S(before.meta.name||id)+' có '+first.recoverable.length+' ô trống từng có dữ liệu. Khôi phục các ô này? Không chọn OK nếu bạn đã chủ động xóa. Các ô còn dữ liệu sẽ không bị thay đổi.'))return false;
+    if(!await onlyWindow())throw Error('Hãy đóng các cửa sổ E-REPORT khác trước khi khôi phục.');
+    const latest=await getPartialJournal(id,owner),now=recoveryContext(id,owner,true);
+    if(mirrorRunning||now.raw!==before.raw||json(now.meta)!==json(before.meta)||json(latest)!==json(journal))throw Error('Hồ sơ hoặc bản sao đã thay đổi. Thử lại.');
+    const final=partialRecoveryContext(now,latest,owner);
+    if(final.cpRaw!==first.cpRaw)throw Error('Checkpoint đã thay đổi. Thử lại.');
+    root.sagsV622VerifiedWrite(now.key,final.restored);
+    if(json(root.readFlightSessionEnvelope(id))!==json(final.restored))throw Error('Chưa xác minh được dữ liệu khôi phục; bản sao vẫn được giữ.');
+    scheduleMirror('partial-recovery',700,[id]);return true;
+  }
   async function restoreUnreadableList(){
     const owner=accountScope(),key=root.sagsOwnedKey('sagsFlightSessionsV1');
     const sameOwner=()=>owner!=='NO_ACCOUNT'&&owner===accountScope()&&root.sagsStorageOwnerKey?.()==='USER_'+owner.slice(0,48);
@@ -409,11 +479,17 @@
       const c=recoveryContext(row.sessionId,owner,true),name=S(c.meta.name||row.sessionId);
       if(c.raw===null){choices.push({id:row.sessionId,name:name+' · thiếu hồ sơ',kind:'missing'});continue;}
       const current=JSON.parse(c.raw),seed=current?.rosterSeed;
-      if(!seed||typeof seed!=='object'||Array.isArray(seed)||!Object.keys(seed).length||rosterWorkPresent(current,seed))continue;
-      const backup=await getEnvelope(row.sessionId,owner);
-      if(accountScope()!==owner)throw Error('Tài khoản đã thay đổi.');
-      seedOnlyContext(c,backup,owner);
-      choices.push({id:row.sessionId,name:name+' · nghi mất dữ liệu',kind:'seed-only'});
+      if(seed&&typeof seed==='object'&&!Array.isArray(seed)&&Object.keys(seed).length&&!rosterWorkPresent(current,seed)){
+        const backup=await getEnvelope(row.sessionId,owner);
+        if(accountScope()!==owner)throw Error('Tài khoản đã thay đổi.');
+        try{seedOnlyContext(c,backup,owner);choices.push({id:row.sessionId,name:name+' · nghi mất dữ liệu',kind:'seed-only'});continue;}catch(_){}
+      }
+      if(row.partialCount){
+        const journal=await getPartialJournal(row.sessionId,owner);
+        if(accountScope()!==owner)throw Error('Tài khoản đã thay đổi.');
+        const plan=partialRecoveryContext(c,journal,owner);
+        choices.push({id:row.sessionId,name:name+' · '+plan.recoverable.length+' ô đã trống',kind:'partial'});
+      }
     }catch(_){}}
     if(accountScope()!==owner)throw Error('Tài khoản đã thay đổi.');
     if(!choices.length)throw Error('Không có chuyến chưa mở nào đủ điều kiện khôi phục từ bản sao trên máy.');
@@ -421,7 +497,7 @@
     if(picked===null)return false;
     const choice=choices[Number(picked)-1];
     if(!choice||accountScope()!==owner)throw Error('Lựa chọn không hợp lệ hoặc tài khoản đã đổi.');
-    return choice.kind==='seed-only'?restoreSeedOnlyEnvelope(choice.id):restoreMissingEnvelope(choice.id);
+    return choice.kind==='seed-only'?restoreSeedOnlyEnvelope(choice.id):choice.kind==='partial'?restorePartialEnvelope(choice.id):restoreMissingEnvelope(choice.id);
   }
 
   function categoryForKey(key){
@@ -549,16 +625,17 @@
 
   function mirrorLabel(rep){
     const mr=rep?.lastMirrorResult;
-    return mr&&(mr.error||mr.errors?.length||mr.listVerified===false)?'⚠ Bản sao cần kiểm tra':rep?.indexedDb?String(rep.indexedDb.sessions.length)+' chuyến':'Chưa có báo cáo';
+    return mr&&(mr.error||mr.errors?.length||mr.listVerified===false)?'⚠ Bản sao cần kiểm tra':rep?.indexedDb?.sessions?.some(x=>x.partialCount>0)?'⚠ Có bản sao từng phần':rep?.indexedDb?String(rep.indexedDb.sessions.length)+' chuyến':'Chưa có báo cáo';
   }
   function syncMessage(mirrorResult,ds){
     if(!mirrorResult||mirrorResult.skipped||mirrorResult.error||mirrorResult.errors?.length||mirrorResult.listVerified!==true)return '⚠ Chưa xác minh được bản sao chuyến. Kiểm tra mục Dữ liệu và đồng bộ.';
+    if(mirrorResult.partialCount)return '⚠ Có bản sao từng phần; chỉ khôi phục nếu mất ngoài ý muốn.';
     if(ds?.lastCloudError)return '⚠ Đã kiểm tra bản sao trên máy; RTDB còn chờ đồng bộ.';
     return root.navigator?.onLine?'Đã kiểm tra bản sao trên máy; xem trạng thái RTDB để xác nhận đồng bộ.':'Đang Offline · bản sao trên máy đã được kiểm tra.';
   }
 
   root.sagsIndexedDbFlightStoreV1={
-    mirrorLabel,syncMessage,guardOpen,warnActiveReset,
+    mirrorLabel,syncMessage,guardOpen,warnActiveReset,getPartialJournal,restorePartialEnvelope,
     DB_NAME,DB_VERSION,accountScope,openDb,putSessionList,getSessionList,putEnvelope,getEnvelope,
     listEnvelopeMeta,mirrorCurrentLocalStorage,inventoryLocalStorage,storageEstimate,report,mirrorNow,
     scheduleMirror,installShadowWriteHook,showStorageReport,restoreMissingEnvelope,restoreSeedOnlyEnvelope,showRecovery,restoreUnreadableList

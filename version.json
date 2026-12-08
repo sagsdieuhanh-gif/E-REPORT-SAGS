@@ -1,13 +1,13 @@
 {
-  "version": "V1.54",
-  "displayVersion": "V1.54",
-  "label": "V1.54 - CẢNH BÁO MẤT DỮ LIỆU KHI MỞ CHUYẾN",
-  "build": "V1.54-20261208-PREOPEN-RESET-GUARD-01",
+  "version": "V1.55",
+  "displayVersion": "V1.55",
+  "label": "V1.55 - BẢO VỆ DỮ LIỆU TỪNG PHẦN",
+  "build": "V1.55-20261208-PARTIAL-FIELD-JOURNAL-01",
   "releasedAt": "2026-12-08",
-  "type": "preopen-reset-guard",
+  "type": "partial-field-journal",
   "base": "Giữ nguyên toàn bộ dữ liệu và chức năng đã ổn định từ E-REPORT-SAGS V2.2; chỉ đặt lại dãy số phiên bản hiển thị",
   "updatePolicy": "required",
-  "notes": "Kiểm tra hồ sơ chỉ còn roster trước khi mở My Flight online/offline và DEP độc lập. Cảnh báo khi mở lại ứng dụng hoặc đổi chuyến. Ghi dấu bảo vệ bản sao IndexedDB bền vững, không cho dữ liệu nhập lại một phần ghi đè bản sao tốt. Khôi phục có xác nhận, không tự thay đổi dữ liệu máy chủ.",
-  "message": "V1.54: phát hiện và bảo vệ bản sao khi mở biểu mẫu nghi mất dữ liệu.",
-  "previousBuild": "V1.53-20261208-IDB-SEED-RECOVERY-01"
+  "notes": "Đối chiếu các bản lưu IndexedDB đã xác minh cùng phân công và biểu mẫu. Giữ giá trị ô nghiệp vụ bị trống hoặc danh sách ảnh giảm trong bản sao từng phần, không cản thao tác sửa/xóa hợp lệ. Cảnh báo trong Cài đặt; phục hồi có xác nhận chỉ ô trống, không ghi đè ô đang có dữ liệu. Không đổi schema hoặc luồng nghiệp vụ.",
+  "message": "V1.55: bảo vệ và hỗ trợ khôi phục dữ liệu từng phần.",
+  "previousBuild": "V1.54-20261208-PREOPEN-RESET-GUARD-01"
 }
