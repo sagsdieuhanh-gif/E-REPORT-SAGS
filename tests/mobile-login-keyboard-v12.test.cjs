@@ -7,7 +7,10 @@ const login=html.slice(html.indexOf('<div id="roleLoginModal">'),html.indexOf('<
 for(const s of ['id="roleLoginModal"','id="personalLoginUser"','id="roleLoginPass"','id="roleLoginSubmit"','onclick="roleLogin()"','id="roleLoginError"'])
  assert.ok(login.includes(s),'Auth contract changed '+s);
 assert.ok(login.includes('autocomplete="username"')&&login.includes('autocomplete="current-password"'));
-const style=css.slice(css.indexOf('/* V1.2 MOBILE LOGIN KEYBOARD STABILITY'));
+const loginStyleStart=css.indexOf('/* V1.2 MOBILE LOGIN KEYBOARD STABILITY');
+const loginStyleEnd=css.indexOf('/* ==========================================================================\n   PC SHELL READABILITY',loginStyleStart);
+assert(loginStyleStart>=0&&loginStyleEnd>loginStyleStart,'Login-only CSS section missing');
+const style=css.slice(loginStyleStart,loginStyleEnd);
 assert.ok(style.length>1700,'Missing login stability CSS at end of source');
 for(const s of ['@media screen and (max-width:767px)','height:100svh!important','min-height:100svh!important','max-height:100svh!important','overflow-y:auto!important','justify-content:flex-start!important','align-items:stretch!important','margin-top:auto!important','scroll-behavior:auto!important','font-size:16px!important','@supports not (height:100svh)']){
  assert.ok(style.includes(s),'Keyboard stability contract: '+s);

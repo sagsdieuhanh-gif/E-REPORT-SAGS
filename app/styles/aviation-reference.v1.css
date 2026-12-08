@@ -2611,3 +2611,99 @@ html.new-ui-v1.new-ui-v1.new-ui-v1.new-ui-v1 body #aclSimpleModal#aclSimpleModal
     html.new-ui-v1 body #v6494AviationHome #v423HomeEntry em {font-size:11px}
   }
 }
+
+/* V1.63 — mobile Settings navigation. Final screen-only override.
+   All settings tabs remain reachable; no change to the desktop sidebar or form/PDF geometry. */
+@media screen and (max-width:900px) {
+  html body #sagsSettingsCenter .sagsSettingsPanel.sagsSettingsPanel {
+    box-sizing:border-box!important;
+    width:100%!important;max-width:100%!important;
+    height:100dvh!important;max-height:100%!important;
+    min-width:0!important;min-height:0!important;
+    border-radius:0!important;overflow:hidden!important;
+    display:flex!important;flex-direction:column!important;
+  }
+  html body #sagsSettingsCenter .sagsSettingsPanel.sagsSettingsPanel>header {
+    flex:0 0 auto!important;
+    padding:calc(8px + env(safe-area-inset-top)) 12px 8px!important;
+    gap:8px!important;min-width:0!important;
+  }
+  html body #sagsSettingsCenter .sagsSettingsPanel.sagsSettingsPanel>header p {display:none!important}
+  html body #sagsSettingsCenter .sagsSettingsPanel.sagsSettingsPanel>header button {
+    width:44px!important;height:44px!important;flex:0 0 44px!important;
+  }
+  html body #sagsSettingsCenter .sagsSettingsLayout.sagsSettingsLayout {
+    display:flex!important;flex-direction:column!important;flex:1 1 auto!important;
+    width:100%!important;min-width:0!important;min-height:0!important;
+    overflow:hidden!important;
+  }
+  html body #sagsSettingsCenter .sagsSettingsLayout>.sagsSettingsNav.sagsSettingsNav {
+    display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+    grid-auto-flow:row!important;align-items:stretch!important;
+    flex:0 0 auto!important;width:100%!important;min-width:0!important;
+    box-sizing:border-box!important;padding:6px 8px!important;gap:5px!important;
+    overflow:visible!important;border-right:0!important;
+    border-bottom:1px solid var(--er-border,#385263)!important;
+  }
+  html body #sagsSettingsCenter .sagsSettingsNav .sagsSettingsNavTitle {display:none!important}
+  html body #sagsSettingsCenter .sagsSettingsNav.sagsSettingsNav>button[data-tab] {
+    display:flex!important;position:static!important;flex-direction:row!important;
+    justify-content:center!important;align-items:center!important;
+    width:100%!important;min-width:0!important;max-width:100%!important;
+    height:auto!important;min-height:44px!important;box-sizing:border-box!important;
+    padding:5px 4px!important;gap:4px!important;white-space:normal!important;
+    text-align:center!important;text-transform:none!important;letter-spacing:normal!important;
+    line-height:1.15!important;font-size:12px!important;overflow:hidden!important;
+  }
+  html body #sagsSettingsCenter .sagsSettingsNav.sagsSettingsNav>button[data-tab]>i {
+    display:inline-flex!important;position:static!important;
+    flex:0 0 16px!important;width:16px!important;height:auto!important;
+    padding:0!important;margin:0!important;background:none!important;border:0!important;
+    font-size:15px!important;line-height:1!important;
+  }
+  html body #sagsSettingsCenter .sagsSettingsNav.sagsSettingsNav>button[data-tab]>span {
+    display:block!important;position:static!important;flex:0 1 auto!important;
+    min-width:0!important;max-width:100%!important;
+    white-space:normal!important;overflow-wrap:anywhere!important;
+    text-transform:none!important;letter-spacing:normal!important;
+    font-size:12px!important;line-height:1.15!important;
+  }
+  html body #sagsSettingsCenter .sagsSettingsNav.sagsSettingsNav>button[data-tab]>span small {display:none!important}
+  /* Never override the ADMIN-only tab's hidden attribute with display:flex. */
+  html body #sagsSettingsCenter .sagsSettingsNav.sagsSettingsNav>button[data-tab][hidden] {display:none!important}
+  html body #sagsSettingsCenter .sagsSettingsLayout>.sagsSettingsContent.sagsSettingsContent {
+    flex:1 1 0!important;min-width:0!important;min-height:0!important;
+    width:100%!important;box-sizing:border-box!important;
+    overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain;
+    padding:12px 12px calc(20px + env(safe-area-inset-bottom))!important;
+  }
+  html body #sagsSettingsCenter .sagsSettingsContent section {
+    min-width:0!important;max-width:100%!important;overflow-wrap:anywhere;
+  }
+  html body #sagsSettingsCenter .sagsSettingsContent :is(.grid,.profile,.rows,.stats,.actions) {
+    min-width:0!important;max-width:100%!important;box-sizing:border-box!important;
+  }
+  html body #sagsSettingsCenter .sagsSettingsContent .grid {grid-template-columns:minmax(0,1fr)!important}
+  html body #sagsSettingsCenter .sagsSettingsContent .grid input {
+    min-width:0!important;width:100%!important;max-width:100%!important;
+  }
+  html body #sagsSettingsCenter .sagsSettingsContent pre {
+    max-width:100%!important;box-sizing:border-box!important;white-space:pre-wrap!important;overflow-wrap:anywhere!important;
+  }
+}
+@media screen and (max-width:340px) and (min-height:561px) {
+  html body #sagsSettingsCenter .sagsSettingsLayout>.sagsSettingsNav.sagsSettingsNav {
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  }
+}
+@media screen and (max-width:900px) and (max-height:560px) {
+  html body #sagsSettingsCenter .sagsSettingsLayout>.sagsSettingsNav.sagsSettingsNav {
+    display:flex!important;flex-direction:row!important;overflow-x:auto!important;overflow-y:hidden!important;
+    overscroll-behavior-x:contain;scrollbar-width:thin;
+  }
+  html body #sagsSettingsCenter .sagsSettingsNav.sagsSettingsNav>button[data-tab] {
+    flex:0 0 auto!important;width:max-content!important;min-width:max-content!important;
+    max-width:none!important;padding:6px 10px!important;white-space:nowrap!important;
+  }
+  html body #sagsSettingsCenter .sagsSettingsNav.sagsSettingsNav>button[data-tab]>span {white-space:nowrap!important}
+}
