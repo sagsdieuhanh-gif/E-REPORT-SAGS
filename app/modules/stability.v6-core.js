@@ -429,6 +429,8 @@
     if(e.provisional)return openProvisional(item,date);
     // Only open the existing local session. The canonical switch still verifies
     // the current draft; do not claim, hydrate, reset or reopen server status.
+    await root.sagsIndexedDbFlightStoreV1?.guardOpen(e.id);
+    if(navigator.onLine!==false||offlineEntry(item,date)?.id!==e.id)throw Error('Trạng thái đã thay đổi; mở lại chuyến.');
     if(root.switchFlightSession(e.id)===false||root.currentFlightSessionMeta?.()?.id!==e.id)throw Error('Chưa mở được hồ sơ; giữ nguyên bản nháp.');
     root.sagsFlightDossierClose?.();root.flightWorkspaceClose?.();
     return true;

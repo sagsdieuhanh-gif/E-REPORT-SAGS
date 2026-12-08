@@ -130,6 +130,67 @@
     if(previous&&Object.keys(previous.state||{}).length>0&&!Object.keys(envelope.state).length)throw new Error('Bản lưu bị rỗng; giữ nguyên bản sao IndexedDB.');
     if(rosterSeedReset(envelope,previous))throw new Error('Hồ sơ chỉ còn thông tin roster; giữ nguyên bản sao dữ liệu đã nhập trong IndexedDB.');
   }
+  // A reset marker lives in the existing IDB record, not in a transient
+  // tab variable. Partial re-entry cannot silently replace the protected copy.
+  function sameRecoveryIdentity(a,b){
+    return !!S(a?.rosterAssignmentId)&&S(a.rosterAssignmentId)===S(b?.rosterAssignmentId)&&S(a.mainForm)===S(b?.mainForm)&&sameInstance(a,b)&&['rosterFlightId','rosterOpDate'].every(k=>!S(a[k])||!S(b[k])||S(a[k])===S(b[k]));
+  }
+  function protectedWorkRestored(current,backup){
+    if(!sameRecoveryIdentity(current,backup))return false;
+    const seed=backup.rosterSeed||{},nextSeed=current.rosterSeed||{};
+    const work=Object.entries(backup.state||{}).filter(([k,v])=>!own(seed,k)&&!own(nextSeed,k)&&rosterWorkPresent({state:{[k]:v}},{}));
+    return work.length>0&&work.every(([k,v])=>own(current.state,k)&&json(current.state[k])===json(v));
+  }
+  const protectedError=()=>Error('Nghi mất dữ liệu roster; bản sao IndexedDB đang được bảo vệ. Khôi phục hồ sơ trước khi nhập lại.');
+  async function protectSuspected(id,scope,current){
+    const db=await openDb();
+    try{
+      const tx=db.transaction([STORE_ENVELOPES],'readwrite'),store=tx.objectStore(STORE_ENVELOPES);
+      const previous=await req(store.get(scope+'::'+id));
+      let suspected=false;
+      if(previous&&accountScope()===scope){
+        const backup=JSON.parse(previous.payload);
+        suspected=sameRecoveryIdentity(current,backup)&&rosterSeedReset(current,backup);
+        if(suspected&&!previous.protectedReset)store.put({...previous,protectedReset:true});
+      }
+      await txDone(tx);return suspected;
+    }finally{db.close();}
+  }
+  async function detectReset(id){
+    const scope=accountScope();
+    if(scope==='NO_ACCOUNT'||root.sagsStorageOwnerKey?.()!=='USER_'+scope.slice(0,48)||!root.indexedDB)return false;
+    const meta=root.readFlightSessionList(true)?.find(x=>S(x.id)===id);
+    if(!meta?.rosterAssignmentId)return false;
+    const current=root.readFlightSessionEnvelope(id),seed=current?.rosterSeed;
+    if(!current?.state||!seed||typeof seed!=='object'||Array.isArray(seed)||!Object.keys(seed).length||rosterWorkPresent(current,seed))return false;
+    if(S(meta.rosterAssignmentId)!==S(current.rosterAssignmentId)||S(meta.initialGroup)!==S(current.mainForm))return false;
+    const before=json(current);
+    let suspected=false;
+    try{suspected=await protectSuspected(id,scope,current)}catch(e){console.warn('Không kiểm tra được bản sao trước khi mở chuyến',e);}
+    if(scope!==accountScope())throw Error('Tài khoản đã thay đổi; mở lại chuyến.');
+    if(suspected&&json(root.readFlightSessionEnvelope(id))!==before)throw Error('Hồ sơ đã thay đổi trong khi kiểm tra; mở lại chuyến.');
+    return suspected;
+  }
+  async function guardOpen(id){
+    id=S(id);const scope=accountScope();
+    if(!await detectReset(id))return true;
+    if(scope!==accountScope())throw Error('Tài khoản đã thay đổi; mở lại chuyến.');
+    if(typeof activeFlightSessionId!=='undefined'&&String(activeFlightSessionId)===id)throw Error('Nghi mất dữ liệu. Không nhập lại biểu mẫu trắng. Mở chuyến khác rồi vào Cài đặt → Khôi phục hồ sơ / danh sách.');
+    if(!await restoreSeedOnlyEnvelope(id))throw Error('Chưa khôi phục dữ liệu; bản sao tốt vẫn được giữ.');
+    if(scope!==accountScope())throw Error('Tài khoản đã thay đổi; mở lại chuyến.');
+    return true;
+  }
+  const warnedReset=new Set();
+  async function warnActiveReset(){
+    const scope=accountScope(),id=S(root.currentFlightSessionMeta?.()?.id),key=scope+'::'+id;
+    if(!id||warnedReset.has(key))return;
+    try{
+      if(await detectReset(id)&&scope===accountScope()&&S(root.currentFlightSessionMeta?.()?.id)===id&&!warnedReset.has(key)){
+        warnedReset.add(key);
+        root.alert?.('CẢNH BÁO: Chuyến đang mở có dấu hiệu mất dữ liệu. Không nhập lại trên biểu mẫu trắng. Bản sao tốt được giữ trên máy. Mở chuyến khác rồi vào Cài đặt → Khôi phục hồ sơ / danh sách.');
+      }
+    }catch(e){console.warn('Kiểm tra khôi phục chuyến',e);}
+  }
   async function putEnvelope(sessionId,envelope,scope=accountScope()){
     sessionId=S(sessionId);if(!sessionId)throw new Error('Thiếu sessionId.');
     validateEnvelopeForMirror(envelope,null);
@@ -139,7 +200,15 @@
     try{
       const tx=db.transaction([STORE_ENVELOPES],'readwrite');
       const store=tx.objectStore(STORE_ENVELOPES),previous=await req(store.get(key));
-      if(previous?.payload!==payload){try{validateEnvelopeForMirror(JSON.parse(payload),previous?JSON.parse(previous.payload):null)}catch(error){await txDone(tx);throw error;}}
+      if(previous?.payload!==payload){
+        const incoming=JSON.parse(payload),backup=previous?JSON.parse(previous.payload):null;
+        if(previous&&sameRecoveryIdentity(incoming,backup)&&rosterSeedReset(incoming,backup)){
+          if(!previous.protectedReset)store.put({...previous,protectedReset:true});
+          await txDone(tx);throw protectedError();
+        }
+        if(previous?.protectedReset&&!protectedWorkRestored(incoming,backup)){await txDone(tx);throw protectedError();}
+        try{validateEnvelopeForMirror(incoming,backup)}catch(error){await txDone(tx);throw error;}
+      }
       if(previous?.payload===payload){await txDone(tx);return {key,bytes:record.bytes,unchanged:true};}
       store.put(record);
       await txDone(tx);
@@ -466,9 +535,10 @@
     document.body.appendChild(b);
   }
   function start(){
-    const attempt=()=>{installShadowWriteHook();ensureUi();scheduleFullMirrorIfDue('startup',800);};
+    const attempt=()=>{installShadowWriteHook();ensureUi();scheduleFullMirrorIfDue('startup',800);void warnActiveReset();};
     attempt();setTimeout(attempt,1200);setTimeout(attempt,3500);
     root.addEventListener?.('pageshow',()=>{attempt()},{passive:true});
+    root.addEventListener?.('sags:flightchange',()=>{setTimeout(()=>void warnActiveReset(),0)});
     document.addEventListener?.('visibilitychange',()=>{if(document.visibilityState==='hidden'&&loggedIn()){
       let active='';try{active=S(root.currentFlightSessionMeta?.()?.id)}catch(_){}
       // Keep pending IDs; only add the current flight rather than reread every attachment.
@@ -488,7 +558,7 @@
   }
 
   root.sagsIndexedDbFlightStoreV1={
-    mirrorLabel,syncMessage,
+    mirrorLabel,syncMessage,guardOpen,warnActiveReset,
     DB_NAME,DB_VERSION,accountScope,openDb,putSessionList,getSessionList,putEnvelope,getEnvelope,
     listEnvelopeMeta,mirrorCurrentLocalStorage,inventoryLocalStorage,storageEstimate,report,mirrorNow,
     scheduleMirror,installShadowWriteHook,showStorageReport,restoreMissingEnvelope,restoreSeedOnlyEnvelope,showRecovery,restoreUnreadableList
