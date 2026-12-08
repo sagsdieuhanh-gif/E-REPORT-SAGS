@@ -1,13 +1,13 @@
 {
-  "version": "V1.59",
-  "displayVersion": "V1.59",
-  "label": "V1.59 - TỐI ƯU LƯU LƯỢNG FIREBASE",
-  "build": "V1.59-20261208-FIREBASE-INFLIGHT-DEDUP-01",
+  "version": "V1.60",
+  "displayVersion": "V1.60",
+  "label": "V1.60 - ỔN ĐỊNH VÀ AN TOÀN DỮ LIỆU",
+  "build": "V1.60-20261208-STABILITY-RECOVERY-AUDIT-01",
   "releasedAt": "2026-12-08",
-  "type": "firebase-inflight-dedup",
+  "type": "stability-recovery-audit",
   "base": "Giữ nguyên toàn bộ dữ liệu và chức năng đã ổn định từ E-REPORT-SAGS V2.2; chỉ đặt lại dãy số phiên bản hiển thị",
   "updatePolicy": "required",
-  "notes": "Gộp đọc RTDB đồng thời theo UID, phiên đăng nhập và đường dẫn chuẩn; không cache kết quả đã hoàn tất, không gộp khi chưa xác thực. Gộp lượt ghi nháp trùng phiên bản đang chờ; vẫn ghi phiên bản mới, cho phép thử lại sau lỗi và xác minh hàng đợi khi kết nối lại. Tháo đúng listener đồng hồ khi logout/pagehide. Giữ nguyên roster tải thủ công và kiểm tra nhận chuyến.",
-  "message": "V1.59: giảm đọc/ghi Firebase trùng lặp, giữ xác minh và phân quyền.",
-  "previousBuild": "V1.58-20261208-FOREGROUND-MAINTENANCE-01"
+  "notes": "Khắc phục khoảng trống khôi phục khi hồ sơ đã bị đánh dấu mất trắng nhưng nhập lại một phần không xung đột. Không tự ghi đè giá trị nhập lại khác bản sao; giữ cả hai để đối chiếu. Kiểm tra thêm định danh v222FormInstanceId và đọc lại bản sao trước phục hồi hồ sơ thiếu. Giữ quy trình nghiệp vụ, offline, lưu và tối ưu V1.51–V1.59.",
+  "message": "V1.60: ổn định cơ chế bảo vệ và khôi phục dữ liệu.",
+  "previousBuild": "V1.59-20261208-FIREBASE-INFLIGHT-DEDUP-01"
 }
