@@ -63,7 +63,7 @@
       failedDrafts.delete(k);storageError=failedDrafts.size>0;scheduleStatus();return true;
     }catch(e){failedDrafts.set(key(field,part),{field,value:text(value),part,scope:scope()});storageError=true;status();if(!warnedStorage){warnedStorage=true;
       alert('Bộ nhớ trình duyệt không ghi được bản nháp. Hãy giữ màn hình này và báo quản trị; KHÔNG cập nhật hoặc xóa dữ liệu trình duyệt.');
-    }console.warn('V6.1 draft write failed',e);return false;}
+    }root.SAGSSaveDiagnostics?.record('LOCAL_DRAFT_FAIL',e);console.warn('V6.1 draft write failed',e);return false;}
   }
   function forget(field,part='manual'){
     if(!field)return;try{localStorage.removeItem(key(field,part));failedDrafts.delete(key(field,part));storageError=failedDrafts.size>0;}catch(e){storageError=true;}
@@ -582,7 +582,7 @@
       if(expected===CORE_UNSUPPORTED?JSON.stringify(saved.state)!==serialized:!matchesCoreSnapshot(saved.state,expected)&&!(matchesCoreSnapshot(state,expected)&&sameSavedState(saved.state,state)))throw new Error('Lưu nháp chuyến không khớp');
       coreSnapshot=captureCoreSnapshot(state);coreSnapshotScope=currentScope;
       lastCore=coreSnapshot===CORE_UNSUPPORTED?JSON.stringify(state):'';storageError=failedDrafts.size>0;
-    }catch(e){storageError=true;console.warn('V6.1 local persist failed',e);}
+    }catch(e){storageError=true;root.SAGSSaveDiagnostics?.record('LOCAL_SAVE_FAIL',e);console.warn('V6.1 local persist failed',e);}
     status();
   }
   function deferPromptWhileTyping(){

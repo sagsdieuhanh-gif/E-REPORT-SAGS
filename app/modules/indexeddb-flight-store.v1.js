@@ -158,7 +158,7 @@
       if(previous&&accountScope()===scope){
         const backup=JSON.parse(previous.payload);
         suspected=sameRecoveryIdentity(current,backup)&&(rosterSeedReset(current,backup)||(previous.protectedReset===true&&(protectedMergeFields(current,backup)?.length||0)>0));
-        if(suspected&&!previous.protectedReset)store.put({...previous,protectedReset:true});
+        if(suspected&&!previous.protectedReset){store.put({...previous,protectedReset:true});diagRecord('RESET_PROTECTED',null,id);}
       }
       await txDone(tx);return suspected;
     }finally{db.close();}
@@ -247,11 +247,11 @@
         const incoming=JSON.parse(payload),backup=previous?JSON.parse(previous.payload):null;
         if(previous&&sameRecoveryIdentity(incoming,backup)&&rosterSeedReset(incoming,backup)){
           if(!previous.protectedReset)store.put({...previous,protectedReset:true});
-          await txDone(tx);throw protectedError();
+          await txDone(tx);diagRecord('RESET_PROTECTED',null,sessionId);throw protectedError();
         }
         if(previous?.protectedReset&&!protectedWorkRestored(incoming,backup)){await txDone(tx);throw protectedError();}
         try{validateEnvelopeForMirror(incoming,backup)}catch(error){await txDone(tx);throw error;}
-        if(previous&&backup)carryPartialJournal(record,previous,incoming,backup);
+        if(previous&&backup){carryPartialJournal(record,previous,incoming,backup);if(Object.keys(record.partialJournal?.state||{}).length>Object.keys(previous.partialJournal?.state||{}).length)diagRecord('PARTIAL_LOSS',null,sessionId);}
       }
       store.put(record);
       await txDone(tx);
@@ -305,7 +305,7 @@
           if(!out.verified)throw new Error('Read-back không khớp');
           mirrored++;totalBytes+=out.bytes;partialCount+=out.partialCount||0;
           if(out.unchanged)unchanged++;
-        }catch(error){errors.push({sessionId:id,error:S(error?.message||error)});}
+        }catch(error){if(scope===accountScope())diagRecord('IDB_MIRROR_FAIL',error,id);errors.push({sessionId:id,error:S(error?.message||error)});}
       }
       if(scope!==accountScope())return skipped();
       const verifyList=await readStoredRecord(db,STORE_LISTS,scope);
@@ -590,6 +590,7 @@
       return out;
     }catch(error){
       lastMirrorResult={scope,reason,atMs:Date.now(),error:S(error?.message||error)};
+      if(scope===accountScope())diagRecord('IDB_MIRROR_FAIL',error);
       console.warn('E-REPORT IndexedDB shadow mirror failed',error);
       return lastMirrorResult;
     }finally{
@@ -652,6 +653,98 @@
     b.addEventListener('click',()=>showStorageReport().catch(e=>alert(S(e?.message||e))));
     document.body.appendChild(b);
   }
+  // V1.61: bounded, metadata-only, best-effort incident recording.
+  // This must never delay or change an operational save or recovery.
+  const DIAG_COLLECTION='sags_save_incidents_v1',DIAG_MAX=24,DIAG_AGE=48*3600000;
+  const diagKinds=new Set(['LOCAL_DRAFT_FAIL','LOCAL_SAVE_FAIL','IDB_DRAFT_FAIL','IDB_MIRROR_FAIL','RESET_PROTECTED','PARTIAL_LOSS','CLOUD_FAIL','CLOUD_CONFLICT','RELOAD']);
+  const diagMemory=new Map(),diagJobs=new Map(),diagAttempt=new Map(),diagSending=new Map(),diagSent=new Map();
+  const diagUid=()=>{try{return S(root.firebase?.auth?.().currentUser?.uid)}catch(_){return ''}};
+  const diagToken=v=>S(v).replace(/[^A-Za-z0-9_.:-]/g,'_').slice(0,96);
+  const diagKey=uid=>'save-incidents-v1::'+uid;
+  const diagCause=e=>{const s=String(e?.name||'')+' '+String(e?.code||'')+' '+String(e?.message||'');return /quota|disk.full|storage.full|exceeded/i.test(s)?'QUOTA':/revision|xung đột|cũ hơn|roster|mismatch|không khớp/i.test(s)?'CONFLICT':/permission|denied|unauthor/i.test(s)?'PERMISSION':/offline|network|disconnect|timeout/i.test(s)?'NETWORK':/verify|xác minh|read.back/i.test(s)?'VERIFY':'UNKNOWN'};
+  function diagDevice(){
+    const n=root.navigator||{},ua=S(n.userAgent);
+    const os=/iPhone|iPad|iPod/.test(ua)||n.platform==='MacIntel'&&n.maxTouchPoints>1?'iOS':/Android/i.test(ua)?'Android':/Windows/i.test(ua)?'Windows':/Macintosh/i.test(ua)?'macOS':'Other';
+    const browser=/Edg|EdgiOS|EdgA/.test(ua)?'Edge':/CriOS|Chrome/.test(ua)?'Chrome':/FxiOS|Firefox/.test(ua)?'Firefox':/Safari/.test(ua)?'Safari':'Other';
+    return {os,browser};
+  }
+  function diagRows(rows,uid){
+    return (Array.isArray(rows)?rows:[]).filter(x=>x&&x.uid===uid&&diagKinds.has(x.kind)&&Number.isSafeInteger(x.atMs)&&x.atMs>=Date.now()-DIAG_AGE&&x.atMs<=Date.now()+60000).sort((a,b)=>a.atMs-b.atMs).slice(-DIAG_MAX);
+  }
+  async function diagLoad(uid){
+    let rows=diagMemory.get(uid)||[];
+    try{const db=await openDb();try{const rec=await readStoredRecord(db,STORE_META,diagKey(uid));rows=rows.concat(rec?.rows||[])}finally{db.close()}}catch(_){}
+    try{rows=rows.concat(JSON.parse(root.localStorage.getItem(diagKey(uid))||'[]'))}catch(_){}
+    return diagRows([...new Map(rows.map(x=>[x?.id,x])).values()],uid);
+  }
+  async function diagStore(row){
+    const uid=row.uid,db=await openDb();
+    try{
+      const tx=db.transaction([STORE_META],'readwrite'),store=tx.objectStore(STORE_META),done=txDone(tx);
+      const old=await req(store.get(diagKey(uid))),rows=diagRows([...(old?.rows||[]),row],uid);
+      store.put({key:diagKey(uid),rows});await done;
+    }finally{db.close()}
+  }
+  function diagCloud(){try{return root.firebase?.firestore?.().collection(DIAG_COLLECTION)||null}catch(_){return null}}
+  async function diagFlush(force=false){
+    const uid=diagUid();if(!uid||root.navigator?.onLine===false)return 'OFFLINE';
+    if(diagSending.has(uid))return diagSending.get(uid);
+    const last=diagAttempt.get(uid);if(!force&&last!==undefined&&Date.now()-last<60000)return 'WAIT';
+    const run=(async()=>{
+      const rows=await diagLoad(uid),row=rows.at(-1);
+      if(diagUid()!==uid||!row)return 'EMPTY';
+      if(diagSent.get(uid)===row.id)return 'SENT';
+      const col=diagCloud(),stamp=root.firebase?.firestore?.FieldValue?.serverTimestamp;
+      if(!col||typeof stamp!=='function')return 'UNAVAILABLE';
+      diagAttempt.set(uid,Date.now());
+      // One fixed document per authenticated account, not an unbounded event collection.
+      // No original error strings, stacks, field values, signature or photos are uploaded.
+      try{const {id,...payload}=row;await col.doc(uid).set({...payload,receivedAt:stamp()});diagSent.set(uid,id);return 'SENT'}catch(_){return 'UNAVAILABLE'}
+    })().catch(()=> 'UNAVAILABLE');
+    diagSending.set(uid,run);void run.then(()=>{if(diagSending.get(uid)===run)diagSending.delete(uid)});return run;
+  }
+  function diagRecord(kind,error=null,id=''){
+    try{
+      if(!diagKinds.has(kind))return;
+      const uid=diagUid();if(!uid)return;
+      const meta=id?root.readFlightSessionList?.(true)?.find(x=>S(x.id)===S(id)):root.currentFlightSessionMeta?.();
+      const sessionId=diagToken(id||meta?.id),cause=kind==='RELOAD'?'UNKNOWN':diagCause(error);
+      const last=diagMemory.get(uid)||[],atMs=Date.now();
+      if(last.some(x=>x.kind===kind&&x.cause===cause&&x.sessionId===sessionId&&atMs-x.atMs<60000))return;
+      const row={id:atMs+'-'+Math.random().toString(36).slice(2,10),uid,kind,cause,atMs,sessionId,assignmentId:diagToken(meta?.rosterAssignmentId),flightId:diagToken(meta?.rosterFlightId),opDate:diagToken(meta?.rosterOpDate),build:diagToken(document.querySelector?.('meta[name="sags-release-build"]')?.content||'unknown'),...diagDevice(),online:root.navigator?.onLine!==false,hidden:document.hidden===true,localBlocked:root.sagsV622StorageBlocked===true||kind==='LOCAL_DRAFT_FAIL'||kind==='LOCAL_SAVE_FAIL',idbAvailable:!!root.indexedDB,cloudReady:typeof root.sagsV470Ref==='function'};
+      diagMemory.set(uid,diagRows([...last,row],uid));
+      const previous=diagJobs.get(uid)||Promise.resolve();
+      const job=previous.catch(()=>{}).then(async()=>{try{await diagStore(row)}catch(_){try{const prior=JSON.parse(root.localStorage.getItem(diagKey(uid))||'[]');root.localStorage.setItem(diagKey(uid),json(diagRows([...prior,row],uid)))}catch(_){}}if(diagUid()===uid&&kind!=='RELOAD')void diagFlush();});
+      diagJobs.set(uid,job);void job.then(()=>{if(diagJobs.get(uid)===job)diagJobs.delete(uid)});
+    }catch(_){}
+  }
+  const diagLine=x=>[new Date(x.atMs).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}),x.uid,x.kind,x.cause,x.os+'/'+x.browser,x.online?'ONLINE':'OFFLINE',x.sessionId,x.assignmentId,x.flightId,x.opDate,x.build,'Local lỗi:'+x.localBlocked,'IDB có:'+x.idbAvailable,'RTDB sẵn sàng:'+x.cloudReady].join(' | ');
+  async function diagOwnText(){
+    const uid=diagUid();if(!uid)return 'Chưa đăng nhập.';
+    await diagJobs.get(uid);const rows=await diagLoad(uid);if(diagUid()!==uid)return 'Tài khoản đã đổi.';
+    return 'E-REPORT · sự cố trên thiết bị (48h, tối đa 24)\n'+(rows.map(diagLine).join('\n')||'Chưa có sự cố được ghi nhận.');
+  }
+  function diagAdmin(){try{const s=root.__sagsGetSession?.()||{};return ['AD','ADMIN'].includes(S(s.role||s.profile?.role||root.currentRole).toUpperCase())}catch(_){return false}}
+  async function diagAdminText(){
+    const uid=diagUid();if(!uid||!diagAdmin())return 'Chỉ ADMIN được xem báo cáo tập trung.';
+    const own=await diagOwnText();
+    try{
+      const col=diagCloud();if(!col)throw Error('unavailable');
+      const snap=await col.orderBy('receivedAt','desc').limit(100).get({source:'server'});
+      if(diagUid()!==uid||!diagAdmin())return 'Tài khoản hoặc quyền đã đổi.';
+      const cutoff=Date.now()-DIAG_AGE,rows=[];
+      snap.forEach(doc=>{const x=doc.data();if(x.uid===doc.id&&diagKinds.has(x.kind)&&Number.isSafeInteger(x.atMs)&&Number(x.receivedAt?.toMillis?.())>=cutoff)rows.push(x)});
+      return 'SỰ CỐ GẦN NHẤT THEO TÀI KHOẢN · tối đa 100 · 48h\n'+(rows.map(diagLine).join('\n')||'Chưa có báo cáo.')+'\n\n'+own;
+    }catch(_){return 'Chưa đọc được báo cáo tập trung (mạng hoặc Firestore Rules).\n\n'+own}
+  }
+  root.SAGSSaveDiagnostics={record:diagRecord,ownText:diagOwnText,adminText:diagAdminText,flush:diagFlush};
+  function diagStartup(){
+    root.addEventListener?.('online',()=>void diagFlush(),{passive:true});
+    root.addEventListener?.('sags:login',()=>void diagFlush(),{passive:true});
+    // Reload is context, not evidence that the OS killed the tab or data was lost.
+    if(root.performance?.getEntriesByType?.('navigation')?.[0]?.type==='reload')diagRecord('RELOAD');
+  }
+
   let maintenanceTimer=0;
   function stopMaintenance(){
     if(maintenanceTimer){clearInterval(maintenanceTimer);maintenanceTimer=0;}
@@ -664,6 +757,7 @@
     },30000);
   }
   function start(){
+    diagStartup();
     const attempt=()=>{installShadowWriteHook();ensureUi();if(document.hidden)return;scheduleFullMirrorIfDue('startup',800);void warnActiveReset();resumeMaintenance();};
     attempt();setTimeout(attempt,1200);setTimeout(attempt,3500);
     root.addEventListener?.('pageshow',attempt,{passive:true});

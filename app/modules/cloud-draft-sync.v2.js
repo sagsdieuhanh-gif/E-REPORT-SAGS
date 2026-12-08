@@ -74,7 +74,7 @@
     return dbPromise;
   }
   async function idbPut(entry,syncedOnly=false){
-    try{const db=await openDb();return await new Promise((res,rej)=>{const tx=db.transaction(STORE,'readwrite'),store=tx.objectStore(STORE),q=store.get(entry.key);let written=false;q.onsuccess=()=>{const old=q.result;if(syncedOnly){if(!old||compare(old,entry)!==0)return;store.put({...old,pendingSync:false,syncedAtMs:Date.now()});written=true}else if(!old||compare(entry,old)>=0){store.put(entry);written=true}};tx.oncomplete=()=>{if(written)idbWrites++;res(written)};tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error||Error('Draft transaction aborted'))})}catch(e){lastCloudError=S(e?.message||e);console.warn('Draft IndexedDB write',lastCloudError);return false}
+    try{const db=await openDb();return await new Promise((res,rej)=>{const tx=db.transaction(STORE,'readwrite'),store=tx.objectStore(STORE),q=store.get(entry.key);let written=false;q.onsuccess=()=>{const old=q.result;if(syncedOnly){if(!old||compare(old,entry)!==0)return;store.put({...old,pendingSync:false,syncedAtMs:Date.now()});written=true}else if(!old||compare(entry,old)>=0){store.put(entry);written=true}};tx.oncomplete=()=>{if(written)idbWrites++;res(written)};tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error||Error('Draft transaction aborted'))})}catch(e){lastCloudError=S(e?.message||e);if(account()===entry.account)root.SAGSSaveDiagnostics?.record('IDB_DRAFT_FAIL',e,entry.flightSessionId);console.warn('Draft IndexedDB write',lastCloudError);return false}
   }
   async function idbGet(key){try{const db=await openDb();return await new Promise((res,rej)=>{const q=db.transaction(STORE,'readonly').objectStore(STORE).get(key);q.onsuccess=()=>res(q.result||null);q.onerror=()=>rej(q.error)})}catch(_){return null}}
   async function pendingFor(user,strict=false){
@@ -170,7 +170,7 @@
         cloudWrites++;lastCloudSyncAtMs=Date.now();lastCloudError='';
         await idbPut(entry,true);return true;
       }
-      if(remote&&(!matches(remote,entry)||remote.field!==entry.field||remote.part!==entry.part)){lastCloudError="Cloud draft identity mismatch; local draft remains pending";return false}
+      if(remote&&(!matches(remote,entry)||remote.field!==entry.field||remote.part!==entry.part)){lastCloudError="Cloud draft identity mismatch; local draft remains pending";root.SAGSSaveDiagnostics?.record("CLOUD_CONFLICT",null,entry.flightSessionId);return false}
       if(remote&&compare(remote,entry)>=0){
         if(active(i)&&matches(entry,i))await mergeRemote(remote,i);
         if(account()===entry.account)await idbPut(entry,true);
@@ -178,6 +178,7 @@
       return false;
     }catch(e){
       lastCloudError=S(e?.message||e);
+      if(account()===entry.account)root.SAGSSaveDiagnostics?.record('CLOUD_FAIL',e,entry.flightSessionId);
       console.info('Draft cloud pending',lastCloudError);
       if(navigator.onLine===false)notifyOfflineOnce();
       else if(Date.now()-lastCloudFailureNoticeAt>60000){

@@ -1,7 +1,7 @@
 {
   "schema": 2,
-  "version": "V1.60",
-  "build": "V1.60-20261208-STABILITY-RECOVERY-AUDIT-01",
+  "version": "V1.61",
+  "build": "V1.61-20261208-SAVE-INCIDENT-DIAGNOSTICS-01",
   "strategy": "V2.4.8 · strict worker roster mailbox completeness and publish verification",
   "mutableMetadata": [
     "./forms/forms.registry.json",
@@ -218,8 +218,8 @@
       "bytes": 52027
     },
     "./app/modules/cloud-draft-sync.v2.js": {
-      "sha256": "9db8e99b7c6b0e2ae4e0b5b10e9c94ac59bec90a8d9381ba8a909eb5d2207cc2",
-      "bytes": 21019
+      "sha256": "f5f0a83ac00f00e83717a30a6c206298d220162f7c0b404045996286388985ba",
+      "bytes": 21308
     },
     "./app/modules/cross-browser-entry.v1.js": {
       "sha256": "b5c2f7d1911196d7242265aa0335f716dfad70b01cec9a1857f5b3c9540214cb",
@@ -282,8 +282,8 @@
       "bytes": 42651
     },
     "./app/modules/indexeddb-flight-store.v1.js": {
-      "sha256": "bb4d80db4590c077ae43759156194f738e87daa2f409b1f6e7f2b5c1e21a4803",
-      "bytes": 48576
+      "sha256": "f198410b33e1dc34ab5921e8fa30d7992d8320d8fcf61f249a0be4c652468772",
+      "bytes": 56738
     },
     "./app/modules/mh-f27.v1.js": {
       "sha256": "3bb20b82b44b583fc9a5b59d663fdc93fe19529d7246be6f25577959db64dbf4",
@@ -334,16 +334,16 @@
       "bytes": 4307
     },
     "./app/modules/settings.v1.js": {
-      "sha256": "dfa96566ff6f9605469cca0a9dffd91d04d5c0ebad60ef805f0520ff464f3c08",
-      "bytes": 39132
+      "sha256": "8768ce958238b2a4637b12341f2ec1325f3dcbdd938e3383b3264e0ea234ab4a",
+      "bytes": 38640
     },
     "./app/modules/signature-template-reset.v1.js": {
       "sha256": "baa1190f047a5b765f3e6779463da4b9463e1f3cced2cb8e7a298751bbdd0659",
       "bytes": 4329
     },
     "./app/modules/stability.v6-core.js": {
-      "sha256": "11b00393fc1571f51929ad2e880acb2c15bdd967a4cc5c7debe332b95860700b",
-      "bytes": 59933
+      "sha256": "98a52628528768a832dded969f7637fc9004c74ba80451867d5446a58635391d",
+      "bytes": 60042
     },
     "./app/modules/stability.v6.js": {
       "sha256": "2cb6b5408779fd2825f302f5141219e797614825d38656e6e5f4073b6d9a74d8",
@@ -850,8 +850,8 @@
       "bytes": 284127
     },
     "./index.html": {
-      "sha256": "98b7952225b172e7164adf1c0dd226486252035ff3c1a6cffddb25bccac842c9",
-      "bytes": 157206
+      "sha256": "b90204b1d18c44404ed0542f837c68e103e01863e251ab6aa6e4283c8098ea2c",
+      "bytes": 157287
     },
     "./manifest.webmanifest": {
       "sha256": "37bed2c9d467c863170a40049ca253d38862ef43a67b4d3d6a939d93302ba721",
@@ -902,16 +902,16 @@
       "bytes": 8901
     },
     "./service-worker.js": {
-      "sha256": "ea9f24a30e1215645b80fa36e699f1492b98f81eeea4d82dc08aa6a9e5c269a6",
-      "bytes": 25896
+      "sha256": "9b8aeb182b9fb4d8a1a094dd7897be2cd42d18c97b7edf575cb061f7a3227dc0",
+      "bytes": 25899
     },
     "./storage-recovery.html": {
       "sha256": "3541a8ade09864a98669cd9f9067b0c32f044137184a98220b826dbd55977d37",
       "bytes": 26516
     },
     "./version.json": {
-      "sha256": "f7c06386d97818ddce5ee5948ac5d40776f8180f69888a903f21115093756f12",
-      "bytes": 1036
+      "sha256": "714fe8248261ae9dab531c8c83b070fdb31e4e72254873a4036f561f5c273105",
+      "bytes": 978
     }
   },
   "mutableAssets": [
