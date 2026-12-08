@@ -1,0 +1,27 @@
+'use strict';
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),{IDBFactory}=require('fake-indexeddb');
+const c={indexedDB:new IDBFactory(),document:{readyState:'loading',addEventListener(){}},console,__sagsGetSession:()=>({profile:{username:'TEST_A'}})};
+c.window=c;vm.createContext(c);vm.runInContext(fs.readFileSync('app/modules/indexeddb-flight-store.v1.js','utf8'),c);
+(async()=>{
+ const api=c.sagsIndexedDbFlightStoreV1;
+ const saved={v22LocalRevision:10,rosterAssignmentId:'A',rosterSeed:{flight:'VN123',date:'2026-12-08'},state:{flight:'VN123',date:'2026-12-08',time:'12:34',sig:'SIGNED',nil:'NIL',attachments:[{data:'PHOTO'}]}};
+ await api.putEnvelope('F1',saved);
+ const reset={...saved,v22LocalRevision:11,state:{flight:'VN123',date:'2026-12-08',time:'',sig:'',nil:'',attachments:[]}};
+ await assert.rejects(api.putEnvelope('F1',reset),/roster/);
+ assert.equal(JSON.stringify(await api.getEnvelope('F1')),JSON.stringify(saved));
+ await assert.rejects(api.putEnvelope('F1',{...reset,rosterSeed:{flight:'VN456',date:'2026-12-08'},state:{flight:'VN456',date:'2026-12-08'}}),/roster/);
+ await assert.rejects(api.putEnvelope('F1',{...reset,rosterSeed:undefined}),/roster/);
+ const edited={...saved,v22LocalRevision:12,state:{flight:'VN123',date:'2026-12-08',time:'12:35',sig:'',attachments:[]}};
+ await api.putEnvelope('F1',edited);assert.equal((await api.getEnvelope('F1')).state.time,'12:35');
+ await api.putEnvelope('F2',{...reset,rosterAssignmentId:'B'});assert.equal((await api.getEnvelope('F2')).state.flight,'VN123');
+ await api.putEnvelope('MANUAL',{v22LocalRevision:1,state:{note:'a'}});await api.putEnvelope('MANUAL',{v22LocalRevision:2,state:{note:''}});
+ assert.equal((await api.getEnvelope('MANUAL')).state.note,'');
+ c.readFlightSessionList=()=>[{id:'F1'}];c.readFlightSessionEnvelope=()=>reset;
+ const rejected=await api.mirrorCurrentLocalStorage();assert.equal(rejected.errors.length,1);
+ assert.equal((await api.getEnvelope('F1')).state.time,'12:35');
+ let username='TEST_A';c.__sagsGetSession=()=>({profile:{username}});c.readFlightSessionList=()=>[{id:'RACE'}];c.readFlightSessionEnvelope=()=>{username='TEST_B';return saved};
+ const race=await api.mirrorCurrentLocalStorage(null,'TEST_A');assert.equal(race.skipped,true);assert.equal(await api.getEnvelope('RACE','TEST_A'),null);
+ const settings=fs.readFileSync('app/modules/settings.v1.js','utf8');
+ assert(settings.includes('mirrorResult.errors?.length||mirrorResult.listVerified!==true'));
+ console.log('V1.52: roster reset rejection, backup retention, legitimate edit, account race and warning PASS');
+})().catch(e=>{console.error(e);process.exitCode=1});

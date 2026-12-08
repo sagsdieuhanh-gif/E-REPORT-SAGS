@@ -94,6 +94,24 @@
       return rec?JSON.parse(rec.payload):null;
     }finally{db.close();}
   }
+  // A roster seed is not evidence of actual work. A reset can retain flight
+  // number, date and aircraft while losing every operational field.
+  function rosterWorkPresent(env,seed){
+    return Object.entries(env?.state||{}).some(([k,v])=>{
+      if(v===null||v===undefined||v===false)return false;
+      if(typeof v==='string'&&!v.trim()||Array.isArray(v)&&!v.length||typeof v==='object'&&!Array.isArray(v)&&!Object.keys(v).length)return false;
+      if(Object.prototype.hasOwnProperty.call(seed,k)&&json(v)===json(seed[k]))return false;
+      return true;
+    });
+  }
+  function rosterSeedReset(envelope,previous){
+    const aid=S(previous?.rosterAssignmentId);
+    if(!aid||aid!==S(envelope?.rosterAssignmentId))return false;
+    const oldSeed=previous.rosterSeed,newSeed=envelope.rosterSeed;
+    if(!oldSeed||typeof oldSeed!=='object'||Array.isArray(oldSeed)||!Object.keys(oldSeed).length)return false;
+    const effectiveSeed=newSeed&&typeof newSeed==='object'&&!Array.isArray(newSeed)&&Object.keys(newSeed).length?newSeed:oldSeed;
+    return rosterWorkPresent(previous,oldSeed)&&!rosterWorkPresent(envelope,effectiveSeed);
+  }
   // A failed local read returns {}. Never let it erase a valid recovery copy.
   function validateEnvelopeForMirror(envelope,previous){
     if(!envelope||typeof envelope.state!=='object'||!envelope.state||Array.isArray(envelope.state))throw new Error('Bản lưu cục bộ không hợp lệ; giữ nguyên bản sao IndexedDB.');
@@ -110,6 +128,7 @@
     if(existing>0&&incoming<existing)throw new Error('Bản lưu cục bộ cũ hơn IndexedDB; giữ nguyên bản sao mới hơn.');
     if(previous&&existing>0&&incoming===existing)throw new Error('Xung đột cùng revision; giữ nguyên bản sao IndexedDB.');
     if(previous&&Object.keys(previous.state||{}).length>0&&!Object.keys(envelope.state).length)throw new Error('Bản lưu bị rỗng; giữ nguyên bản sao IndexedDB.');
+    if(rosterSeedReset(envelope,previous))throw new Error('Hồ sơ chỉ còn thông tin roster; giữ nguyên bản sao dữ liệu đã nhập trong IndexedDB.');
   }
   async function putEnvelope(sessionId,envelope,scope=accountScope()){
     sessionId=S(sessionId);if(!sessionId)throw new Error('Thiếu sessionId.');
@@ -161,6 +180,7 @@
       if(scope!==accountScope())return {skipped:true,reason:'account-changed',errors:[],listVerified:false};
       try{
         const env=root.readFlightSessionEnvelope(id)||{};
+        if(scope!==accountScope())return {skipped:true,reason:'account-changed',errors:[],listVerified:false};
         const out=await putEnvelope(id,env,scope);
         const verify=await getEnvelope(id,scope);
         if(!(root.sagsV61Draft?.sameSavedState||((a,b)=>json(a)===json(b)))(verify,env))throw new Error('Read-back không khớp');
@@ -294,7 +314,7 @@
     const scope=accountScope(),[idbRows,estimate]=await Promise.all([listEnvelopeMeta(scope),storageEstimate()]);
     if(scope!==accountScope())throw Error('Tài khoản đã thay đổi.');
     const local=inventoryLocalStorage();
-    return {build:'V6.1.26-IDB-SHADOW-01',scope:accountScope(),localStorage:local,indexedDb:{sessions:idbRows,totalBytes:idbRows.reduce((n,x)=>n+x.bytes,0)},storageEstimate:estimate,lastMirrorResult};
+    return {build:'V6.1.26-IDB-SHADOW-01',scope:accountScope(),localStorage:local,indexedDb:{sessions:idbRows,totalBytes:idbRows.reduce((n,x)=>n+x.bytes,0)},storageEstimate:estimate,lastMirrorResult:lastMirrorResult?.scope===scope?lastMirrorResult:null};
   }
 
   async function mirrorNow(reason='auto'){
@@ -310,7 +330,7 @@
       if(!out.listVerified||out.errors.length)console.warn('E-REPORT IndexedDB shadow verify',out);
       return out;
     }catch(error){
-      lastMirrorResult={reason,atMs:Date.now(),error:S(error?.message||error)};
+      lastMirrorResult={scope,reason,atMs:Date.now(),error:S(error?.message||error)};
       console.warn('E-REPORT IndexedDB shadow mirror failed',error);
       return lastMirrorResult;
     }finally{

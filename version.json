@@ -1,13 +1,13 @@
 {
-  "version": "V1.51",
-  "displayVersion": "V1.51",
-  "label": "V1.51 - BẢO VỆ DỮ LIỆU BIỂU MẪU",
-  "build": "V1.51-20261208-DRAFT-OVERWRITE-GUARD-01",
+  "version": "V1.52",
+  "displayVersion": "V1.52",
+  "label": "V1.52 - BẢO VỆ BẢN SAO CHUYẾN",
+  "build": "V1.52-20261208-IDB-SEED-RESET-GUARD-01",
   "releasedAt": "2026-12-08",
-  "type": "draft-overwrite-guard",
+  "type": "idb-seed-reset-guard",
   "base": "Giữ nguyên toàn bộ dữ liệu và chức năng đã ổn định từ E-REPORT-SAGS V2.2; chỉ đặt lại dãy số phiên bản hiển thị",
   "updatePolicy": "required",
-  "notes": "Bỏ ghi lại DEP từ cloud sau khi mở form; giữ dữ liệu local đã nhập kể cả hồ sơ cũ thiếu revision; đọc lại hồ sơ sau retry; không tạo checkpoint khi lưu gốc thất bại. Không đổi schema hoặc phân quyền.",
-  "message": "V1.51: bảo vệ dữ liệu biểu mẫu khỏi ghi đè khi mở lại chuyến.",
-  "previousBuild": "V1.50-20261206-STORAGE-SCAN-LIGHT-01"
+  "notes": "Giữ bản sao IndexedDB khi hồ sơ roster chỉ còn dữ liệu phân chuyến và mất toàn bộ nội dung đã nhập. Kiểm tra lại tài khoản sau khi đọc hồ sơ; chỉ báo trạng thái đồng bộ đã xác minh. Không tự ghi đè, xóa hay phục hồi dữ liệu gốc.",
+  "message": "V1.52: bảo vệ bản sao chuyến và cảnh báo lỗi xác minh.",
+  "previousBuild": "V1.51-20261208-DRAFT-OVERWRITE-GUARD-01"
 }
