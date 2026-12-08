@@ -282,8 +282,8 @@
       "bytes": 42651
     },
     "./app/modules/indexeddb-flight-store.v1.js": {
-      "sha256": "bf32c50fac89f82bcd0c7ad34894aad0daa00dbb32bfb3868e9129fdc6e30a5a",
-      "bytes": 25961
+      "sha256": "816e8cc198bafd57025863daf7581593d2370e35a0b065201659f8b5a6b8a599",
+      "bytes": 26832
     },
     "./app/modules/mh-f27.v1.js": {
       "sha256": "3bb20b82b44b583fc9a5b59d663fdc93fe19529d7246be6f25577959db64dbf4",
@@ -334,8 +334,8 @@
       "bytes": 4307
     },
     "./app/modules/settings.v1.js": {
-      "sha256": "987b45db9ed3ffb6b9f2b1999aac28388396bafb414354f26b32b279ff193f9e",
-      "bytes": 39744
+      "sha256": "dfa96566ff6f9605469cca0a9dffd91d04d5c0ebad60ef805f0520ff464f3c08",
+      "bytes": 39132
     },
     "./app/modules/signature-template-reset.v1.js": {
       "sha256": "baa1190f047a5b765f3e6779463da4b9463e1f3cced2cb8e7a298751bbdd0659",

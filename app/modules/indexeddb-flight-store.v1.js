@@ -405,7 +405,18 @@
     setInterval(()=>{installShadowWriteHook();scheduleFullMirrorIfDue('periodic',800)},30000);
   }
 
+  function mirrorLabel(rep){
+    const mr=rep?.lastMirrorResult;
+    return mr&&(mr.error||mr.errors?.length||mr.listVerified===false)?'⚠ Bản sao cần kiểm tra':rep?.indexedDb?String(rep.indexedDb.sessions.length)+' chuyến':'Chưa có báo cáo';
+  }
+  function syncMessage(mirrorResult,ds){
+    if(!mirrorResult||mirrorResult.skipped||mirrorResult.error||mirrorResult.errors?.length||mirrorResult.listVerified!==true)return '⚠ Chưa xác minh được bản sao chuyến. Kiểm tra mục Dữ liệu và đồng bộ.';
+    if(ds?.lastCloudError)return '⚠ Đã kiểm tra bản sao trên máy; RTDB còn chờ đồng bộ.';
+    return root.navigator?.onLine?'Đã kiểm tra bản sao trên máy; xem trạng thái RTDB để xác nhận đồng bộ.':'Đang Offline · bản sao trên máy đã được kiểm tra.';
+  }
+
   root.sagsIndexedDbFlightStoreV1={
+    mirrorLabel,syncMessage,
     DB_NAME,DB_VERSION,accountScope,openDb,putSessionList,getSessionList,putEnvelope,getEnvelope,
     listEnvelopeMeta,mirrorCurrentLocalStorage,inventoryLocalStorage,storageEstimate,report,mirrorNow,
     scheduleMirror,installShadowWriteHook,showStorageReport,restoreMissingEnvelope,showRecovery,restoreUnreadableList

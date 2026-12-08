@@ -22,6 +22,9 @@ c.window=c;vm.createContext(c);vm.runInContext(fs.readFileSync('app/modules/inde
  let username='TEST_A';c.__sagsGetSession=()=>({profile:{username}});c.readFlightSessionList=()=>[{id:'RACE'}];c.readFlightSessionEnvelope=()=>{username='TEST_B';return saved};
  const race=await api.mirrorCurrentLocalStorage(null,'TEST_A');assert.equal(race.skipped,true);assert.equal(await api.getEnvelope('RACE','TEST_A'),null);
  const settings=fs.readFileSync('app/modules/settings.v1.js','utf8');
- assert(settings.includes('mirrorResult.errors?.length||mirrorResult.listVerified!==true'));
+ assert(settings.includes('syncMessage(mirrorResult,ds)'));
+ assert.match(api.syncMessage(rejected,null),/Chưa xác minh/);
+ assert.match(api.mirrorLabel({lastMirrorResult:rejected}),/cần kiểm tra/);
+ assert.match(api.syncMessage({listVerified:true},{lastCloudError:'offline'}),/chờ đồng bộ/);
  console.log('V1.52: roster reset rejection, backup retention, legitimate edit, account race and warning PASS');
 })().catch(e=>{console.error(e);process.exitCode=1});
