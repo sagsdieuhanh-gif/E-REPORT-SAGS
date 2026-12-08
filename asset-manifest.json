@@ -1,7 +1,7 @@
 {
   "schema": 2,
-  "version": "V1.64",
-  "build": "V1.64-20261208-RADIO-LEGACY-TRANSACTION-01",
+  "version": "V1.65",
+  "build": "V1.65-20261208-RADIO-RETURN-CUSTODY-01",
   "strategy": "V2.4.8 · strict worker roster mailbox completeness and publish verification",
   "mutableMetadata": [
     "./forms/forms.registry.json",
@@ -310,8 +310,8 @@
       "bytes": 22815
     },
     "./app/modules/radio-custody.v1.js": {
-      "sha256": "6d828f2389ea53b67ca0a1c06dec6817dc50683f14030f9467ffc13a1d7a3a1e",
-      "bytes": 188772
+      "sha256": "f8847ba869ba494841f86d6b68f6f51909f6850de0afb8042a20eecac99ec592",
+      "bytes": 191751
     },
     "./app/modules/radio-photo-vault.v1.js": {
       "sha256": "2a961f41b4f4e9be2ffecdb94288c84edef600e6c54672c7aa5f67c757a4fb09",
@@ -850,8 +850,8 @@
       "bytes": 284127
     },
     "./index.html": {
-      "sha256": "5aa8ce960fc2c5d4d3773ac629d2e54db18651537153d48c61fc016113c99f70",
-      "bytes": 157206
+      "sha256": "5835da318f4aa2dc2d44773683650d85e693d5110fee286a2702080febaac808",
+      "bytes": 156882
     },
     "./manifest.webmanifest": {
       "sha256": "37bed2c9d467c863170a40049ca253d38862ef43a67b4d3d6a939d93302ba721",
@@ -902,16 +902,16 @@
       "bytes": 8901
     },
     "./service-worker.js": {
-      "sha256": "f13e7dc962c2cf07fde45004ed5a4ddd805f7e816265a8dcf67880176755c270",
-      "bytes": 25896
+      "sha256": "fa49f50f2aefa0df01a1cd51e68d4ec2e580af446f011ed24d9e36df98755617",
+      "bytes": 25884
     },
     "./storage-recovery.html": {
       "sha256": "3541a8ade09864a98669cd9f9067b0c32f044137184a98220b826dbd55977d37",
       "bytes": 26516
     },
     "./version.json": {
-      "sha256": "6046af6104c32d6882a0e274c2e0acd6052ab53d5c95300d1b9b305fe2587e29",
-      "bytes": 1048
+      "sha256": "edb17c04673d80b95a4470a515a0714d03ff2128a39adfe83969d7fb1379e72a",
+      "bytes": 1014
     }
   },
   "mutableAssets": [
