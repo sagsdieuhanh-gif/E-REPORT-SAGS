@@ -157,7 +157,7 @@
       let suspected=false;
       if(previous&&accountScope()===scope){
         const backup=JSON.parse(previous.payload);
-        suspected=sameRecoveryIdentity(current,backup)&&rosterSeedReset(current,backup);
+        suspected=sameRecoveryIdentity(current,backup)&&(rosterSeedReset(current,backup)||(previous.protectedReset===true&&(protectedMergeFields(current,backup)?.length||0)>0));
         if(suspected&&!previous.protectedReset)store.put({...previous,protectedReset:true});
       }
       await txDone(tx);return suspected;
@@ -169,7 +169,7 @@
     const meta=root.readFlightSessionList(true)?.find(x=>S(x.id)===id);
     if(!meta?.rosterAssignmentId)return false;
     const current=root.readFlightSessionEnvelope(id),seed=current?.rosterSeed;
-    if(!current?.state||!seed||typeof seed!=='object'||Array.isArray(seed)||!Object.keys(seed).length||rosterWorkPresent(current,seed))return false;
+    if(!current?.state||!seed||typeof seed!=='object'||Array.isArray(seed)||!Object.keys(seed).length)return false;
     if(S(meta.rosterAssignmentId)!==S(current.rosterAssignmentId)||S(meta.initialGroup)!==S(current.mainForm))return false;
     const before=json(current);
     let suspected=false;
@@ -220,7 +220,7 @@
     // a value actually restored, or a field now controlled by the roster.
     const unresolved=Object.keys(held).filter(k=>!own(incoming.rosterSeed,k)&&json(incoming.state?.[k])!==json(held[k]));
     if(!unresolved.length)return;
-    const journal={rosterAssignmentId:incoming.rosterAssignmentId,mainForm:incoming.mainForm,rosterSeed:incoming.rosterSeed||{},rosterFlightId:incoming.rosterFlightId,rosterOpDate:incoming.rosterOpDate,v22FormInstanceId:incoming.v22FormInstanceId,v22FormInstanceMode:incoming.v22FormInstanceMode,v22DepNewSheet:incoming.v22DepNewSheet,v222DepNewSheet:incoming.v222DepNewSheet,state:Object.fromEntries(unresolved.map(k=>[k,held[k]]))};
+    const journal={rosterAssignmentId:incoming.rosterAssignmentId,mainForm:incoming.mainForm,rosterSeed:incoming.rosterSeed||{},rosterFlightId:incoming.rosterFlightId,rosterOpDate:incoming.rosterOpDate,v22FormInstanceId:incoming.v22FormInstanceId,v222FormInstanceId:incoming.v222FormInstanceId,v22FormInstanceMode:incoming.v22FormInstanceMode,v22DepNewSheet:incoming.v22DepNewSheet,v222DepNewSheet:incoming.v222DepNewSheet,state:Object.fromEntries(unresolved.map(k=>[k,held[k]]))};
     record.partialJournal=journal;record.partialBytes=bytes(json(journal));
   }
   async function getPartialJournal(sessionId,scope=accountScope()){
@@ -279,7 +279,7 @@
       const rows=[],r=index.openCursor(scope);
       await Promise.all([txDone(tx),new Promise((ok,fail)=>{
         r.onerror=()=>fail(r.error);
-        r.onsuccess=()=>{try{const c=r.result;if(!c)return ok();const x=c.value;rows.push({sessionId:x.sessionId,bytes:Number(x.bytes||0)+Number(x.partialBytes||0),partialCount:Object.keys(x.partialJournal?.state||{}).length,mirroredAtMs:Number(x.mirroredAtMs||0)});c.continue()}catch(e){fail(e)}};
+        r.onsuccess=()=>{try{const c=r.result;if(!c)return ok();const x=c.value;rows.push({sessionId:x.sessionId,bytes:Number(x.bytes||0)+Number(x.partialBytes||0),partialCount:Object.keys(x.partialJournal?.state||{}).length,protectedReset:x.protectedReset===true,mirroredAtMs:Number(x.mirroredAtMs||0)});c.continue()}catch(e){fail(e)}};
       })]);return rows;
     }finally{db.close();}
   }
@@ -354,8 +354,9 @@
     if(before.meta.initialGroup&&before.meta.initialGroup!==backup.mainForm)throw Error('Loại biểu mẫu không khớp.');
     if(!root.confirm('Khôi phục bản sao IndexedDB của chuyến '+S(before.meta.name||id)+'? Không ghi đè hồ sơ hiện có.'))return false;
     if(!await onlyWindow())throw Error('Hãy đóng các cửa sổ E-REPORT khác và mở lại bằng bản hiện tại.');
+    const latest=await getEnvelope(id,owner);
     const now=recoveryContext(id,owner);
-    if(json(now.meta)!==metaBytes)throw Error('Thông tin chuyến đã thay đổi.');
+    if(mirrorRunning||json(now.meta)!==metaBytes||json(latest)!==json(backup))throw Error('Thông tin chuyến hoặc bản sao đã thay đổi.');
     const cp=JSON.parse(root.localStorage.getItem(root.sagsOwnedKey('sagsV22LocalCheckpoint::'+id))||'null');
     if(cp&&(!Number.isSafeInteger(cp.localRevision||cp.atMs)||Number(cp.localRevision||cp.atMs)>rev))throw Error('Có checkpoint mới hơn hoặc chưa xác minh; không tự khôi phục.');
     // No await between the final missing-key check and verified write.
@@ -369,8 +370,28 @@
     if(!Number.isSafeInteger(rev)||rev<=0||rev>=Number.MAX_SAFE_INTEGER)throw Error('Revision hồ sơ không xác minh được.');
     return rev;
   };
-  const sameInstance=(a,b)=>['v22FormInstanceId','v22FormInstanceMode','v22DepNewSheet','v222DepNewSheet'].every(k=>json(a?.[k])===json(b?.[k]));
-  function seedOnlyContext(ctx,backup,owner){
+  const sameInstance=(a,b)=>['v22FormInstanceId','v222FormInstanceId','v22FormInstanceMode','v22DepNewSheet','v222DepNewSheet'].every(k=>json(a?.[k])===json(b?.[k]));
+  async function recoveryRecord(id,owner){
+    const db=await openDb();
+    try{return await readStoredRecord(db,STORE_ENVELOPES,owner+'::'+id);}
+    finally{db.close();}
+  }
+  // For an already marked reset, allow compatible partial re-entry only.
+  // No automatic choice between two different nonempty operational values.
+  function protectedMergeFields(current,backup){
+    if(!sameRecoveryIdentity(current,backup))return null;
+    const fields=[];
+    for(const [k,v] of Object.entries(backup.state||{})){
+      if(own(current.rosterSeed,k)||own(backup.rosterSeed,k)||!rosterWorkPresent({state:{[k]:v}},{}))continue;
+      if(['__proto__','prototype','constructor'].includes(k))return null;
+      const next=current.state[k];
+      if(json(next)===json(v))continue;
+      if(rosterWorkPresent({state:{[k]:next}},{}))return null;
+      fields.push([k,v]);
+    }
+    return fields;
+  }
+  function seedOnlyContext(ctx,backup,owner,protectedReset=false){
     if(ctx.raw===null)throw Error('Không có hồ sơ gốc; dùng chức năng khôi phục hồ sơ thiếu.');
     const current=JSON.parse(ctx.raw);
     validateEnvelopeForMirror(current,null);validateEnvelopeForMirror(backup,null);
@@ -383,11 +404,12 @@
       if(new Set(values).size>1)throw Error('Thông tin chuyến không khớp.');
     }
     const seed=current.rosterSeed;
-    if(!seed||typeof seed!=='object'||Array.isArray(seed)||!Object.keys(seed).length||!rosterSeedReset(current,backup))throw Error('Hồ sơ không phải biểu mẫu chỉ còn roster; không ghi đè.');
+    if(!seed||typeof seed!=='object'||Array.isArray(seed)||!Object.keys(seed).length||(!protectedReset&&!rosterSeedReset(current,backup)))throw Error('Hồ sơ không phải biểu mẫu chỉ còn roster; không ghi đè.');
     if(json(root.readFlightSessionEnvelope(ctx.meta.id))!==json(current))throw Error('Bản lưu đang đọc khác hồ sơ gốc; cần kiểm tra checkpoint.');
     const currentRev=positiveRevision(current),backupRev=positiveRevision(backup);
     // Keep current roster header and metadata; merge only meaningful work.
-    const fields=Object.entries(backup.state).filter(([k,v])=>!own(seed,k)&&!own(backup.rosterSeed,k)&&rosterWorkPresent({state:{[k]:v}},{}));
+    const fields=protectedMergeFields(current,backup);
+    if(fields===null)throw Error('Dữ liệu nhập lại khác bản sao bảo vệ; giữ cả hai, không ghi đè. Cần đối chiếu thủ công.');
     if(!fields.length)throw Error('Không có ô nghiệp vụ phù hợp để khôi phục.');
     const cpRaw=root.localStorage.getItem(root.sagsOwnedKey('sagsV22LocalCheckpoint::'+ctx.meta.id));
     let cpRev=0;
@@ -408,15 +430,15 @@
   }
   async function restoreSeedOnlyEnvelope(id){
     id=S(id);const owner=accountScope(),before=recoveryContext(id,owner,true),metaBytes=json(before.meta);
-    const backup=await getEnvelope(id,owner);
+    const record=await recoveryRecord(id,owner),backup=record?JSON.parse(record.payload):null;
     if(accountScope()!==owner||mirrorRunning)throw Error('Đang đồng bộ hoặc tài khoản đã đổi. Thử lại.');
-    const first=seedOnlyContext(before,backup,owner);
-    if(!root.confirm('Chuyến '+S(before.meta.name||id)+' có dấu hiệu chỉ còn thông tin roster. Khôi phục '+first.fieldCount+' ô từ bản sao trên máy? Giữ thông tin phân chuyến hiện tại. Chỉ chọn OK nếu dữ liệu thực sự bị mất.'))return false;
+    const first=seedOnlyContext(before,backup,owner,record?.protectedReset===true);
+    if(!root.confirm('Chuyến '+S(before.meta.name||id)+' có bản sao dữ liệu được bảo vệ. Khôi phục '+first.fieldCount+' ô từ bản sao trên máy? Giữ thông tin phân chuyến hiện tại. Chỉ chọn OK nếu dữ liệu thực sự bị mất.'))return false;
     if(!await onlyWindow())throw Error('Hãy đóng các cửa sổ E-REPORT khác và mở lại bằng bản hiện tại.');
-    const latestBackup=await getEnvelope(id,owner);
+    const latest=await recoveryRecord(id,owner);
     const now=recoveryContext(id,owner,true);
-    if(mirrorRunning||now.raw!==before.raw||json(now.meta)!==metaBytes||json(latestBackup)!==json(backup))throw Error('Hồ sơ hoặc bản sao đã thay đổi. Thử lại.');
-    const final=seedOnlyContext(now,latestBackup,owner);
+    if(mirrorRunning||now.raw!==before.raw||json(now.meta)!==metaBytes||json(latest)!==json(record))throw Error('Hồ sơ hoặc bản sao đã thay đổi. Thử lại.');
+    const final=seedOnlyContext(now,JSON.parse(latest.payload),owner,latest.protectedReset===true);
     if(final.cpRaw!==first.cpRaw)throw Error('Checkpoint đã thay đổi. Thử lại.');
     // Synchronous final comparison and write; keep the verified IDB backup.
     root.sagsV622VerifiedWrite(now.key,final.restored);
@@ -494,15 +516,15 @@
     try{root.readFlightSessionList(true)}catch(_){return restoreUnreadableList()}
     const owner=accountScope(),rows=await listEnvelopeMeta(owner);
     if(accountScope()!==owner)throw Error('Tài khoản đã thay đổi.');
-    const choices=[];
+    const choices=[];let conflicts=0;
     for(const row of rows){try{
       const c=recoveryContext(row.sessionId,owner,true),name=S(c.meta.name||row.sessionId);
       if(c.raw===null){choices.push({id:row.sessionId,name:name+' · thiếu hồ sơ',kind:'missing'});continue;}
       const current=JSON.parse(c.raw),seed=current?.rosterSeed;
-      if(seed&&typeof seed==='object'&&!Array.isArray(seed)&&Object.keys(seed).length&&!rosterWorkPresent(current,seed)){
+      if(row.protectedReset||seed&&typeof seed==='object'&&!Array.isArray(seed)&&Object.keys(seed).length&&!rosterWorkPresent(current,seed)){
         const backup=await getEnvelope(row.sessionId,owner);
         if(accountScope()!==owner)throw Error('Tài khoản đã thay đổi.');
-        try{seedOnlyContext(c,backup,owner);choices.push({id:row.sessionId,name:name+' · nghi mất dữ liệu',kind:'seed-only'});continue;}catch(_){}
+        try{seedOnlyContext(c,backup,owner,row.protectedReset);choices.push({id:row.sessionId,name:name+' · nghi mất dữ liệu',kind:'seed-only'});continue;}catch(e){if(row.protectedReset){conflicts++;continue;}}
       }
       if(row.partialCount){
         const journal=await getPartialJournal(row.sessionId,owner);
@@ -512,8 +534,8 @@
       }
     }catch(_){}}
     if(accountScope()!==owner)throw Error('Tài khoản đã thay đổi.');
-    if(!choices.length)throw Error('Không có chuyến chưa mở nào đủ điều kiện khôi phục từ bản sao trên máy.');
-    const picked=root.prompt('Chọn số thứ tự chuyến cần khôi phục:\n'+choices.map((x,i)=>(i+1)+'. '+x.name).join('\n'),'');
+    if(!choices.length)throw Error(conflicts?'Có hồ sơ được bảo vệ nhưng chưa đủ điều kiện khôi phục an toàn; không ghi đè. Cần đối chiếu thủ công.':'Không có chuyến chưa mở nào đủ điều kiện khôi phục từ bản sao trên máy.');
+    const picked=root.prompt((conflicts?'Có '+conflicts+' hồ sơ cần đối chiếu thủ công; bản sao vẫn được giữ.\n':'')+'Chọn số thứ tự chuyến cần khôi phục:\n'+choices.map((x,i)=>(i+1)+'. '+x.name).join('\n'),'');
     if(picked===null)return false;
     const choice=choices[Number(picked)-1];
     if(!choice||accountScope()!==owner)throw Error('Lựa chọn không hợp lệ hoặc tài khoản đã đổi.');
