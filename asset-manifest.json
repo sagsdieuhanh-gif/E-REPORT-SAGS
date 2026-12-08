@@ -1,7 +1,7 @@
 {
   "schema": 2,
-  "version": "V1.56",
-  "build": "V1.56-20261208-IDB-MIRROR-LEAN-01",
+  "version": "V1.57",
+  "build": "V1.57-20261208-INCREMENTAL-TEXT-FIT-01",
   "strategy": "V2.4.8 · strict worker roster mailbox completeness and publish verification",
   "mutableMetadata": [
     "./forms/forms.registry.json",
@@ -82,8 +82,8 @@
       "bytes": 1755
     },
     "./app/boot/30-sags-v6120-all-form-render-standard.js": {
-      "sha256": "35e0834d6c2d58c1dd9d0fda6e8a9d9375de88ddaea64f7e5b24cf962e575d51",
-      "bytes": 3039
+      "sha256": "64e2d1feece73038dbdb826d524717ef0854b7be72f1c6e6065d37cda50bba9c",
+      "bytes": 2860
     },
     "./app/boot/31-sags-grnd-ls-v621.js": {
       "sha256": "525a59744a4e5b345bc85d60f6641f8c3c27d121fb04f557f35ba16579b9a097",
@@ -850,8 +850,8 @@
       "bytes": 284127
     },
     "./index.html": {
-      "sha256": "17557dc4b9f06dd0a23e5d80a2c6b20d9cd968d2ad86c8c2ca6e699499df23b0",
-      "bytes": 156477
+      "sha256": "203bb3b8ccf49da9df2a61316e33e2a1f600f2f8f3e4f3214609ab8ecb81f6fc",
+      "bytes": 156882
     },
     "./manifest.webmanifest": {
       "sha256": "37bed2c9d467c863170a40049ca253d38862ef43a67b4d3d6a939d93302ba721",
@@ -902,16 +902,16 @@
       "bytes": 8901
     },
     "./service-worker.js": {
-      "sha256": "294d0d91bd38b90af6b7e55c9a90d14bf691672a096041758a583b531d11fb71",
-      "bytes": 25869
+      "sha256": "4de809c213bc1db54c0b11747528b81a48506bb709274cc92e2ff532e4e2dc3c",
+      "bytes": 25884
     },
     "./storage-recovery.html": {
       "sha256": "3541a8ade09864a98669cd9f9067b0c32f044137184a98220b826dbd55977d37",
       "bytes": 26516
     },
     "./version.json": {
-      "sha256": "fb2a049a1ff19e57a6e35399480598fae5e6a91779655d3ab64783d56732e1b1",
-      "bytes": 897
+      "sha256": "afbfb7ed5c9428214a5f5a5b3290340ba1c6e4b9063ab891916b1c5ae987b9d9",
+      "bytes": 926
     }
   },
   "mutableAssets": [
