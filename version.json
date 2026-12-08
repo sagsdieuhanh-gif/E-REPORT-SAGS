@@ -1,13 +1,13 @@
 {
-  "version": "V1.52",
-  "displayVersion": "V1.52",
-  "label": "V1.52 - BẢO VỆ BẢN SAO CHUYẾN",
-  "build": "V1.52-20261208-IDB-SEED-RESET-GUARD-01",
+  "version": "V1.53",
+  "displayVersion": "V1.53",
+  "label": "V1.53 - KHÔI PHỤC BIỂU MẪU BỊ TRẮNG",
+  "build": "V1.53-20261208-IDB-SEED-RECOVERY-01",
   "releasedAt": "2026-12-08",
-  "type": "idb-seed-reset-guard",
+  "type": "idb-seed-recovery",
   "base": "Giữ nguyên toàn bộ dữ liệu và chức năng đã ổn định từ E-REPORT-SAGS V2.2; chỉ đặt lại dãy số phiên bản hiển thị",
   "updatePolicy": "required",
-  "notes": "Giữ bản sao IndexedDB khi hồ sơ roster chỉ còn dữ liệu phân chuyến và mất toàn bộ nội dung đã nhập. Kiểm tra lại tài khoản sau khi đọc hồ sơ; chỉ báo trạng thái đồng bộ đã xác minh. Không tự ghi đè, xóa hay phục hồi dữ liệu gốc.",
-  "message": "V1.52: bảo vệ bản sao chuyến và cảnh báo lỗi xác minh.",
-  "previousBuild": "V1.51-20261208-DRAFT-OVERWRITE-GUARD-01"
+  "notes": "Phát hiện hồ sơ roster chỉ còn thông tin phân chuyến khi mở chức năng khôi phục. Chỉ phục hồi ô nghiệp vụ từ bản sao IndexedDB khi xác nhận, cùng tài khoản, phân chuyến, biểu mẫu và phiên bản tờ; giữ thông tin roster mới, chặn checkpoint xung đột, hồ sơ đang mở và nhiều cửa sổ. Không tự phục hồi hoặc gửi cloud.",
+  "message": "V1.53: hỗ trợ khôi phục biểu mẫu bị trắng từ bản sao trên máy.",
+  "previousBuild": "V1.52-20261208-IDB-SEED-RESET-GUARD-01"
 }
