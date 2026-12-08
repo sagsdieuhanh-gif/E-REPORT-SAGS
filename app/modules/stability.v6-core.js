@@ -764,18 +764,27 @@
   // SAVE clears a verified draft; closing an unfinished editor retains it.
   root.sagsStabilityForgetManualDraft=function(field){if(field)root.sagsV61Draft.forget(field);const b=$('sagsV61Restore');if(b)b.style.display='none';};
   try{coreSnapshot=captureCoreSnapshot(state);coreSnapshotScope=scope();lastCore=coreSnapshot===CORE_UNSUPPORTED?JSON.stringify(state):'';}catch(_){lastCore='';}
-  function boot(){ensureUi();patchUpdates();status();
-    // Manual/quick editors already persist each changing field. Avoid a full
-    // JSON.stringify(state) on the main thread every two seconds while the
-    // mobile keyboard is open; saving/closing, blur and visibility hooks still
-    // persist changed core state and verify it before updates.
+  function stopStatusPoll(){
+    if(statusTimer){clearInterval(statusTimer);statusTimer=0;}
+  }
+  function resumeStatusPoll(){
+    if(document.hidden||statusTimer)return;
     statusTimer=setInterval(()=>{
       if(!document.hidden)networkStatus();
       if(!document.hidden&&!currentManual()&&!currentQuick()&&!photoBusy)persistChangedCore();
     },2000);
   }
+  function boot(){ensureUi();patchUpdates();status();resumeStatusPoll();}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)snapshotAllEditors();else status();});
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden){
+      stopStatusPoll();
+      // Never cancel the final editor snapshot or a durable write on hide.
+      snapshotAllEditors();
+    }else{status();resumeStatusPoll();}
+  });
+  window.addEventListener('pageshow',()=>{status();resumeStatusPoll();});
+  window.addEventListener('pagehide',stopStatusPoll);
   window.addEventListener('pagehide',snapshotAllEditors);
   window.addEventListener('blur',snapshotAllEditors);
   document.addEventListener('freeze',snapshotAllEditors,{capture:true});

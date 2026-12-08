@@ -24,7 +24,7 @@
   let mirrorTimer=0,mirrorRunning=false,lastMirrorAt=0,lastFullMirrorAt=0,lastMirrorResult=null,hookInstalled=false;
   const pendingMirrors=new Map(),lastFullAttemptByScope=new Map();
   function scheduleFullMirrorIfDue(reason,delay=800){
-    if(!loggedIn())return;
+    if(document.hidden||!loggedIn())return;
     const scope=accountScope(),last=lastFullAttemptByScope.get(scope);
     if(last!==undefined&&Date.now()-last<300000)return;
     if(pendingMirrors.get(scope)?.full)return;
@@ -190,9 +190,9 @@
   const warnedReset=new Set();
   async function warnActiveReset(){
     const scope=accountScope(),id=S(root.currentFlightSessionMeta?.()?.id),key=scope+'::'+id;
-    if(!id||warnedReset.has(key))return;
+    if(document.hidden||!id||warnedReset.has(key))return;
     try{
-      if(await detectReset(id)&&scope===accountScope()&&S(root.currentFlightSessionMeta?.()?.id)===id&&!warnedReset.has(key)){
+      if(await detectReset(id)&&!document.hidden&&scope===accountScope()&&S(root.currentFlightSessionMeta?.()?.id)===id&&!warnedReset.has(key)){
         warnedReset.add(key);
         root.alert?.('CẢNH BÁO: Chuyến đang mở có dấu hiệu mất dữ liệu. Không nhập lại trên biểu mẫu trắng. Bản sao tốt được giữ trên máy. Mở chuyến khác rồi vào Cài đặt → Khôi phục hồ sơ / danh sách.');
       }
@@ -630,17 +630,37 @@
     b.addEventListener('click',()=>showStorageReport().catch(e=>alert(S(e?.message||e))));
     document.body.appendChild(b);
   }
+  let maintenanceTimer=0;
+  function stopMaintenance(){
+    if(maintenanceTimer){clearInterval(maintenanceTimer);maintenanceTimer=0;}
+  }
+  function resumeMaintenance(){
+    if(document.hidden||maintenanceTimer)return;
+    maintenanceTimer=setInterval(()=>{
+      if(document.hidden)return;
+      installShadowWriteHook();scheduleFullMirrorIfDue('periodic',800);
+    },30000);
+  }
   function start(){
-    const attempt=()=>{installShadowWriteHook();ensureUi();scheduleFullMirrorIfDue('startup',800);void warnActiveReset();};
+    const attempt=()=>{installShadowWriteHook();ensureUi();if(document.hidden)return;scheduleFullMirrorIfDue('startup',800);void warnActiveReset();resumeMaintenance();};
     attempt();setTimeout(attempt,1200);setTimeout(attempt,3500);
-    root.addEventListener?.('pageshow',()=>{attempt()},{passive:true});
-    root.addEventListener?.('sags:flightchange',()=>{setTimeout(()=>void warnActiveReset(),0)});
-    document.addEventListener?.('visibilitychange',()=>{if(document.visibilityState==='hidden'&&loggedIn()){
-      let active='';try{active=S(root.currentFlightSessionMeta?.()?.id)}catch(_){}
-      // Keep pending IDs; only add the current flight rather than reread every attachment.
-      scheduleMirror('visibility-hidden',0,active?[active]:[]);
-    }});
-    setInterval(()=>{installShadowWriteHook();scheduleFullMirrorIfDue('periodic',800)},30000);
+    root.addEventListener?.('pageshow',attempt,{passive:true});
+    root.addEventListener?.('pagehide',stopMaintenance,{passive:true});
+    root.addEventListener?.('sags:flightchange',()=>{if(!document.hidden)setTimeout(()=>void warnActiveReset(),0)});
+    document.addEventListener?.('visibilitychange',()=>{
+      if(!document.hidden&&document.visibilityState!=='hidden'){
+        attempt();
+        // Timers can be throttled while hidden; wake any pending save.
+        if(pendingMirrors.has(accountScope()))armMirror('visibility-resume',0);
+        return;
+      }
+      stopMaintenance();
+      if(loggedIn()){
+        let active='';try{active=S(root.currentFlightSessionMeta?.()?.id)}catch(_){}
+        // Preserve existing full/changed jobs, and the final snapshot of the active flight.
+        scheduleMirror('visibility-hidden',0,active?[active]:[]);
+      }
+    });
   }
 
   function mirrorLabel(rep){

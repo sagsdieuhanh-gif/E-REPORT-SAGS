@@ -81,15 +81,15 @@ function paintPage(pageNo){
 }
 function releaseHiddenCanvases(){
   document.querySelectorAll('canvas.sagsRegistryCanonicalLive').forEach(c=>{
-    const page=c.parentElement;if(visiblePage(page))return;c.remove();
+    const page=c.parentElement;if(visiblePage(page))return;paintedPages.delete(c);c.remove();c.width=c.height=1;
   });
 }
 function paintVisible(){
-  paintQueued=false;refreshRegistry();
+  paintQueued=false;if(document.hidden)return;refreshRegistry();
   if(!registry?.forms?.length)return;
   releaseHiddenCanvases();for(const n of managedPages())paintPage(n);
 }
-function queuePaint(){if(paintQueued)return;paintQueued=true;requestAnimationFrame(()=>{try{paintVisible()}catch(e){console.warn('V6.4.7 registry live paint',e)}})}
+function queuePaint(){if(document.hidden||paintQueued)return;paintQueued=true;requestAnimationFrame(()=>{try{paintVisible()}catch(e){console.warn('V6.4.7 registry live paint',e)}})}
 function installCanonicalStyle(){
   if(document.getElementById('sagsRegistryCanonicalStyleV647'))return;
   const s=document.createElement('style');s.id='sagsRegistryCanonicalStyleV647';s.textContent=`
@@ -267,5 +267,6 @@ const uiObserver=new MutationObserver(changes=>{
 });
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{uiObserver.observe(document.documentElement,{subtree:true,childList:true});setTimeout(boot,420)},{once:true});
 else{uiObserver.observe(document.documentElement,{subtree:true,childList:true});setTimeout(boot,420)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)queuePaint()});
 root.addEventListener('pageshow',()=>setTimeout(async()=>{try{await applyPublishedRegistry();ensureQuickNA();queuePaint()}catch(_){}},250),{passive:true});
 })(window);
