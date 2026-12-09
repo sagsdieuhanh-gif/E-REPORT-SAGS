@@ -1,13 +1,13 @@
 {
-  "version": "V1.66",
-  "displayVersion": "V1.66",
-  "label": "V1.66 - KIỂM TRA QUYỀN VÀ KẾT NỐI BỘ ĐÀM",
-  "build": "V1.66-20261209-RADIO-ACCESS-RECONNECT-01",
+  "version": "V1.67",
+  "displayVersion": "V1.67",
+  "label": "V1.67 - TAB THỬ NGHIỆM VECTOR 42.3",
+  "build": "V1.67-20261209-ADMIN-423-SOURCE-VECTOR-TAB-01",
   "releasedAt": "2026-12-09",
-  "type": "radio-access-reconnect",
+  "type": "admin-423-source-vector-tab",
   "base": "Giữ nguyên toàn bộ dữ liệu và chức năng đã ổn định từ E-REPORT-SAGS V2.2; chỉ đặt lại dãy số phiên bản hiển thị",
   "updatePolicy": "required",
-  "notes": "Giải phóng listener đã bị từ chối, kết nối lại theo yêu cầu, không giữ callback cũ khi đóng/đổi phiên. Thêm kiểm tra quyền đọc trực tiếp theo UID, hồ sơ users, danh mục, lịch sử cá nhân và báo cáo toàn bộ. Không thay quyền, không ghi đè máy, không xóa bản nháp. Firestore Rules giữ nguyên V1.64.",
-  "message": "V1.66: phục hồi kết nối theo dõi và phân biệt lỗi quyền đọc bộ đàm.",
-  "previousBuild": "V1.65-20261208-RADIO-RETURN-CUSTODY-01"
+  "notes": "Thay shortcut ADMIN bằng mục Biểu mẫu thử nghiệm trên menu PC/mobile và tab Trang 1/2. Đường nét SVG trích trực tiếp từ mẫu gốc Revision 04, giữ bố cục/206 tọa độ chính xác, không sử dụng ảnh nền khi chạy. Màu/đường nét là xấp xỉ do trace raster; chưa nghiệm thu chứng từ và tốc độ thiết bị thật. Chỉ thử nghiệm RAM, không ghi dữ liệu chuyến hay đổi Rules.",
+  "message": "V1.67: tab ADMIN 42.3 vector theo mẫu gốc.",
+  "previousBuild": "V1.66-20261209-RADIO-ACCESS-RECONNECT-01"
 }

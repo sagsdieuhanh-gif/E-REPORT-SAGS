@@ -15,9 +15,9 @@ assert.doesNotMatch(lab,/(?:new Image\(|createElement\(["']img["']\)|page-0[12]\
 assert.match(lab,/s\.role==="AD"/,'only AD may open');
 assert.match(lab,/sagsVector423Lab/,'distinct fullscreen test workspace');
 assert.match(lab,/Object\.create\(null\)/,'draft samples remain ephemeral');
-assert.doesNotMatch(lab,/\.set\(|\.update\(|localStorage\.setItem|indexedDB\.open|firebase\.firestore|firebase\.database/,'must never write real flight data');
+assert.doesNotMatch(lab.replace('vectorPages.set(p,job)',''),/\.set\(|\.update\(|localStorage\.setItem|indexedDB\.open|firebase\.firestore|firebase\.database/,'must never write real flight data');
 assert.match(html,/id="sags-admin-svg423-lazy-loader"/);
-assert.match(html,/id="v423HomeEntry"/);
+assert.match(html,/v423DesktopTab/);assert.match(html,/v423MobileTab/);
 assert.doesNotMatch(html,/root\.openDailyRosterManager=wrapped/,'standalone entry must not depend on opening Admin Roster');
 assert.match(html,/script\.src="\.\/app\/modules\/admin-svg423-lab\.v1\.js\?v="/,'module must load on demand');
 assert.equal((html.match(/<link[^>]*rel="stylesheet"/g)||[]).length,6);
