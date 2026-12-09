@@ -1,13 +1,13 @@
 {
-  "version": "V1.66",
-  "displayVersion": "V1.66",
-  "label": "V1.66 - KIỂM TRA QUYỀN VÀ KẾT NỐI BỘ ĐÀM",
-  "build": "V1.66-20261209-RADIO-ACCESS-RECONNECT-01",
+  "version": "V1.67",
+  "displayVersion": "V1.67",
+  "label": "V1.67 - GỠ VECTOR THỬ NGHIỆM ADMIN",
+  "build": "V1.67-20261209-REMOVE-ADMIN-VECTOR-01",
   "releasedAt": "2026-12-09",
-  "type": "radio-access-reconnect",
+  "type": "remove-admin-vector",
   "base": "Giữ nguyên toàn bộ dữ liệu và chức năng đã ổn định từ E-REPORT-SAGS V2.2; chỉ đặt lại dãy số phiên bản hiển thị",
   "updatePolicy": "required",
-  "notes": "Giải phóng listener đã bị từ chối, kết nối lại theo yêu cầu, không giữ callback cũ khi đóng/đổi phiên. Thêm kiểm tra quyền đọc trực tiếp theo UID, hồ sơ users, danh mục, lịch sử cá nhân và báo cáo toàn bộ. Không thay quyền, không ghi đè máy, không xóa bản nháp. Firestore Rules giữ nguyên V1.64.",
-  "message": "V1.66: phục hồi kết nối theo dõi và phân biệt lỗi quyền đọc bộ đàm.",
-  "previousBuild": "V1.65-20261208-RADIO-RETURN-CUSTODY-01"
+  "notes": "Gỡ toàn bộ mô-đun Vector 42.3 thử nghiệm của Admin, nút mở, dữ liệu thử, tài nguyên offline và kiểm thử cũ. Giữ nguyên biểu mẫu 42.3 chính thức, chức năng cấp lại 42.3, dữ liệu chuyến bay, quyền và Firestore Rules.",
+  "message": "V1.67: loại bỏ Vector thử nghiệm Admin, giữ nguyên nghiệp vụ chính thức.",
+  "previousBuild": "V1.66-20261209-RADIO-ACCESS-RECONNECT-01"
 }
