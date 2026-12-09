@@ -1,115 +1,124 @@
-/* Admin-only SVG trial for FSAGS 42.3. SVG layout prototype, not a certified paper/PDF replacement. */
+/* AD-only 42.3 form workspace. Fixed artwork is traced from original page pixels,
+   not reconstructed from invented labels; test values are never operational data. */
 (function(root){
 "use strict";
 if(root.SAGSAdminVector423Lab)return;
-const ID="sagsVector423Lab",SCHEMA="./data/fsags423-vector-lab.v1.json";
-let schema=null,loading=null,page=0,current=null,data=Object.create(null),pane=null,svg=null;
-const $=id=>document.getElementById(id),S=v=>String(v??""),N=n=>Number(n)||0;
+const ID="sagsVector423Lab",SCHEMA="./data/fsags423-vector-lab.v1.json",ns="http://www.w3.org/2000/svg";
+let schema=null,loading=null,page=0,current=null,data=Object.create(null),pane=null,svg=null,generation=0,vectorPages=new Map();
+const $=id=>document.getElementById(id),S=v=>String(v??"");
 const isAdmin=()=>{const s=root.__sagsGetSession?.()||{},p=s.profile||{};return s.role==="AD"&&p.active!==false&&p.deleted!==true&&document.body.classList.contains("v157-authenticated")};
-const ns="http://www.w3.org/2000/svg",node=(name,attrs={},text)=>{const el=document.createElementNS(ns,name);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,S(v));if(text!==undefined)el.textContent=S(text);return el};
+const node=(name,attrs={},text)=>{const el=document.createElementNS(ns,name);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,S(v));if(text!==undefined)el.textContent=S(text);return el};
 const css=`
-#sagsVector423Lab{position:fixed;inset:0;z-index:65030;background:#061321f2;color:#f4f9fc;font:14px/1.45 "Segoe UI",Roboto,Arial,sans-serif;display:none;box-sizing:border-box;overflow:hidden}
+#sagsVector423Lab{position:fixed;inset:0;z-index:65030;background:#0a1b29;color:#f4f9fc;font:14px/1.45 system-ui,Arial,sans-serif;display:none;box-sizing:border-box;overflow:hidden}
 #sagsVector423Lab.show{display:flex;flex-direction:column}
 #sagsVector423Lab *{box-sizing:border-box}
-#sagsVector423Lab .v423Head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px max(12px,env(safe-area-inset-right));background:#102a3a;border-bottom:1px solid #466678;flex-wrap:wrap}
-#sagsVector423Lab h2{font-size:17px;color:#fff;margin:0}
+#sagsVector423Lab .v423Head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;background:#102a3a;border-bottom:1px solid #466678;flex-wrap:wrap}
+#sagsVector423Lab h2{font-size:16px;color:#fff;margin:0}
 #sagsVector423Lab .v423Hint{font-size:12px;color:#b8d1df}
-#sagsVector423Lab .v423Actions{display:flex;gap:8px;flex-wrap:wrap}
-#sagsVector423Lab button,#sagsVector423Lab input,#sagsVector423Lab select{font:inherit;min-height:43px;border-radius:9px;border:1px solid #66899d}
-#sagsVector423Lab button{background:#144d67;color:#fff;padding:8px 12px;font-weight:700;cursor:pointer}
-#sagsVector423Lab button[aria-pressed="true"]{background:#146f84;border-color:#9beaf5}
+#sagsVector423Lab .v423Actions,#sagsVector423Lab .v423Tabs{display:flex;gap:5px;flex-wrap:wrap}
+#sagsVector423Lab .v423Tabs{padding:5px 10px;background:#102a3a;border-bottom:1px solid #466678}
+#sagsVector423Lab .v423Tabs button{flex:1}
+#sagsVector423Lab button,#sagsVector423Lab input,#sagsVector423Lab select,#sagsVector423Lab textarea{font:inherit;min-height:40px;border-radius:8px;border:1px solid #66899d}
+#sagsVector423Lab button{background:#144d67;color:#fff;padding:6px 9px;font-weight:700;cursor:pointer}
+#sagsVector423Lab button[aria-selected="true"]{background:#8cdbd8;color:#082c3b;border-color:#9beaf5}
 #sagsVector423Lab button:focus-visible,#sagsVector423Lab input:focus-visible,#sagsVector423Lab select:focus-visible{outline:2px solid #8ae5ed;outline-offset:2px}
-#sagsVector423Lab .v423Body{display:grid;grid-template-columns:minmax(0,1fr) 295px;gap:12px;min-height:0;flex:1;padding:12px}
-#sagsVector423Lab .v423Canvas{min-width:0;min-height:0;overflow:auto;background:#dbe6ee;display:flex;justify-content:center;align-items:flex-start;border-radius:12px;padding:12px;overscroll-behavior:contain}
-#sagsVector423Lab svg{display:block;width:min(100%,710px);height:auto;flex:0 0 auto;box-shadow:0 10px 30px #11283c45;background:#fff;touch-action:pan-y}
-#sagsVector423Lab .v423Editor{min-width:0;overflow:auto;background:#102b3b;padding:15px;border:1px solid #345e72;border-radius:12px;display:flex;flex-direction:column;gap:10px}
-#sagsVector423Lab .v423Editor label{font-weight:700;font-size:13px;color:#e3f6fb}
-#sagsVector423Lab .v423Editor input,#sagsVector423Lab .v423Editor select{width:100%;min-width:0;background:#fff;color:#102838;padding:8px}
-#sagsVector423Lab .v423Editor .v423Metric{background:#0a1f2d;border-radius:9px;padding:10px;font-size:12px;color:#cee3ef}
-#sagsVector423Lab .v423Foot{padding:8px 14px calc(8px + env(safe-area-inset-bottom));background:#102a3a;border-top:1px solid #466678;font-size:12px;color:#e6d8ab}
+#sagsVector423Lab .v423Body{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:8px;min-height:0;flex:1;padding:8px}
+#sagsVector423Lab .v423Canvas{min-width:0;min-height:0;overflow:auto;background:#dbe6ee;display:flex;justify-content:center;align-items:flex-start;border-radius:8px;padding:8px;overscroll-behavior:contain}
+#sagsVector423Lab svg{display:block;width:min(100%,880px);height:auto;flex:0 0 auto;background:#fff;touch-action:pan-y}
+#sagsVector423Lab .v423Editor{min-width:0;min-height:0;overflow:auto;background:#102b3b;padding:10px;border:1px solid #345e72;border-radius:8px;display:flex;flex-direction:column;gap:6px}
+#sagsVector423Lab .v423Editor label{font-weight:700;font-size:12px;color:#e3f6fb}
+#sagsVector423Lab .v423Editor input,#sagsVector423Lab .v423Editor select,#sagsVector423Lab .v423Editor textarea{width:100%;min-width:0;background:#fff;color:#102838;padding:6px}
+#sagsVector423Lab .v423Editor .v423Metric{background:#0a1f2d;border-radius:8px;padding:7px;font-size:11px;color:#cee3ef}
+#sagsVector423Lab .v423Foot{padding:5px 10px calc(5px + env(safe-area-inset-bottom));background:#102a3a;font-size:11px;color:#e6d8ab}
 #sagsVector423Lab [data-f]{cursor:pointer}
-#sagsVector423Lab [data-f]:focus-visible rect{stroke:#0e7490;stroke-width:3}
-@media(max-width:767px){#sagsVector423Lab .v423Body{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;padding:7px;gap:7px}#sagsVector423Lab .v423Canvas{padding:5px}#sagsVector423Lab .v423Editor{max-height:33dvh;min-height:135px;padding:10px}#sagsVector423Lab .v423Head{padding:9px}#sagsVector423Lab .v423Hint{font-size:11px}}
-@media(prefers-reduced-motion:reduce){#sagsVector423Lab *{scroll-behavior:auto!important}}
+#sagsVector423Lab [data-f]:focus-visible rect{stroke:#0e7490;stroke-width:2}
+#sagsVector423Lab [hidden]{display:none!important}
+@media(max-width:767px){#sagsVector423Lab .v423Body{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;padding:4px;gap:4px}#sagsVector423Lab .v423Canvas{padding:2px}#sagsVector423Lab .v423Editor{max-height:30dvh;min-height:110px;padding:6px}#sagsVector423Lab .v423Head{padding:7px}#sagsVector423Lab .v423Head .v423Hint{display:none}#sagsVector423Lab button{min-height:38px;font-size:12px}#sagsVector423Lab .v423Editor .v423Metric{font-size:10px}}
 `;
 function ensure(){
 if($(ID))return $(ID);
 const style=document.createElement("style");style.id="v423LabStyle";style.textContent=css;document.head.appendChild(style);
-const main=document.createElement("section");main.id=ID;main.setAttribute("role","dialog");main.setAttribute("aria-modal","true");main.setAttribute("aria-label","ADMIN thử nghiệm FSAGS 42.3 tự vẽ không ảnh");
-main.innerHTML='<header class="v423Head"><div><h2>ADMIN · FSAGS 42.3 VECTOR TEST</h2><div class="v423Hint">Thử nghiệm 2 trang • không dùng PNG/JPG • không lưu dữ liệu chuyến</div></div><div class="v423Actions"><button id="v423Page1" type="button">Trang 1</button><button id="v423Page2" type="button">Trang 2</button><button id="v423Reset" type="button">Xóa dữ liệu thử</button><button id="v423Exit" type="button">Đóng</button></div></header><div class="v423Body"><div class="v423Canvas" id="v423Paper"></div><aside class="v423Editor"><strong>NHẬP THỬ TRƯỜNG DỮ LIỆU</strong><label for="v423Pick">Chọn trường trên trang (hoặc chạm vào ô)</label><select id="v423Pick"></select><label for="v423Input">Nội dung thử nghiệm</label><input id="v423Input" type="text" autocomplete="off" spellcheck="false"><button id="v423Tick" type="button" hidden>Đổi dấu tích ✓ / bỏ tích</button><div class="v423Metric" id="v423Metric" role="status"></div><p class="v423Hint">Bản thử dựng khung và vùng dữ liệu theo tọa độ registry. Đường kẻ/chữ cố định còn là bản dựng thử, chưa được duyệt giống 100% mẫu giấy.</p></aside></div><footer class="v423Foot">CHỈ THỬ GIAO DIỆN · Không có nút lưu, ký, xuất PDF hoặc ghi Firebase. Thoát sẽ xóa dữ liệu thử trên RAM.</footer>';
+const main=document.createElement("section");main.id=ID;main.setAttribute("role","dialog");main.setAttribute("aria-modal","true");main.setAttribute("aria-label","ADMIN biểu mẫu 42.3 vector thử nghiệm");
+main.innerHTML='<header class="v423Head"><div><h2>42.3 VECTOR · ADMIN</h2><div class="v423Hint">F/SAGS-CXR/42.3 · Revision 04 · 07Jun26 · Chỉ thử nghiệm</div></div><div class="v423Actions"><button id="v423Sample" type="button">Dữ liệu mẫu</button><button id="v423Reset" type="button">Xóa thử</button><button id="v423Exit" type="button">← Quay lại</button></div></header><nav class="v423Tabs" role="tablist" aria-label="Trang biểu mẫu"><button id="v423Page1" role="tab" aria-controls="v423Paper" aria-selected="true" type="button">42.3 · Trang 1</button><button id="v423Page2" role="tab" aria-controls="v423Paper" aria-selected="false" type="button">42.3 · Trang 2</button></nav><div class="v423Body"><div role="tabpanel" class="v423Canvas" id="v423Paper"></div><aside class="v423Editor"><strong>NHẬP THỬ · chạm vào ô trên mẫu</strong><label for="v423Pick">Trường dữ liệu</label><select id="v423Pick"></select><label for="v423Input">Giá trị thử</label><textarea id="v423Input" rows="2" autocomplete="off" spellcheck="false"></textarea><button id="v423Tick" type="button" hidden>✓ / bỏ tích</button><div class="v423Metric" id="v423Metric" role="status"></div></aside></div><footer class="v423Foot">BẢN VECTOR THỬ NGHIỆM · Không ghi hồ sơ, không ký hoặc xuất chứng từ thật. Đường nét trích từ mẫu gốc, chưa nghiệm thu in ấn.</footer>';
 document.body.appendChild(main);
-$("v423Page1").onclick=()=>switchPage(0);
-$("v423Page2").onclick=()=>switchPage(1);
-$("v423Reset").onclick=()=>{data=Object.create(null);render()};
-$("v423Exit").onclick=close;
-$("v423Pick").onchange=()=>select($("v423Pick").value);
-$("v423Input").oninput=()=>update($("v423Input").value);
-$("v423Tick").onclick=()=>update(data[current?.[0]]?"":"✓");
+$("v423Page1").onclick=()=>switchPage(0);$("v423Page2").onclick=()=>switchPage(1);
+$("v423Sample").onclick=()=>{fillSample();void render()};$("v423Reset").onclick=()=>{data=Object.create(null);void render()};
+$("v423Exit").onclick=close;$("v423Pick").onchange=()=>select($("v423Pick").value);
+$("v423Input").oninput=()=>update($("v423Input").value);$("v423Tick").onclick=()=>update(data[current?.[0]]?"":"✓");
 $("v423Paper").addEventListener("click",e=>{const g=e.target.closest?.("[data-f]");if(g)select(g.getAttribute("data-f"))});
 $("v423Paper").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.closest?.("[data-f]")){e.preventDefault();select(e.target.closest("[data-f]").getAttribute("data-f"))}});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$(ID)?.classList.contains("show"))close()});
 return main;
 }
 const records=()=>schema?.pages[page]?.fields||[];
-function val(f){if(f[0]==="route2")return data.route2||"CXR";return S(data[f[0]])}
-function sectionBands(g){
-const y=page===0?[145,350,560,760,1120,1470]:[145,320,660,1030,1420];
-const labels=page===0?["FLIGHT DETAILS","ARRIVAL / DEPARTURE","SPECIAL LOAD / REMARKS","GROUND HANDLING OPERATIONS","OPERATION TIMELINE","FINAL INFORMATION"]:["GENERAL REMARKS","AIRLINE REPRESENTATIVE","SIGNATURE / ACKNOWLEDGEMENT","BAGGAGE OFFLOAD / RELOAD","ADDITIONAL RECORDS"];
-for(let i=0;i<y.length;i++){g.appendChild(node("line",{x1:68,y1:y[i],x2:1173,y2:y[i],stroke:"#b8c9d2","stroke-width":1}));g.appendChild(node("rect",{x:70,y:y[i]+3,width:labels[i].length*10+35,height:21,rx:3,fill:"#e1eef3"}));g.appendChild(node("text",{x:79,y:y[i]+18,"font-family":"Arial","font-size":12,fill:"#214459","font-weight":700},labels[i]))}
-}
+const val=f=>S(data[f[0]]??(f[0]==="route2"?"CXR":""));
+const rect=f=>({x:f[3]*schema.w,y:f[4]*schema.h,w:f[5]*schema.w,h:f[6]*schema.h});
 function svgField(f){
-const [key,label,type,x,y,w,h]=f,X=Math.max(54,x*schema.w),Y=Math.max(156,y*schema.h),W=Math.max(16,w*schema.w),H=Math.max(15,h*schema.h);
-const g=node("g",{"data-f":key,role:"button",tabindex:0,"aria-label":label});
-const checked=type==="checkbox",line=type==="signature"?"#6b97a8":"#c2d2da";
-g.appendChild(node("rect",{x:X,y:Y,width:W,height:H,rx:checked?1:2,fill:checked?"#f4fbfb":"#ffffff",stroke:line,"stroke-width":current?.[0]===key?2.7:.85}));
-if(!checked&&W>=67){const t=node("text",{x:X+3,y:Y-3,"font-family":"Arial","font-size":Math.max(8,Math.min(10,W/11)),fill:"#456779"},label.length>24?label.slice(0,23)+"…":label);g.appendChild(t)}
-const value=node("text",{x:X+(checked?W/2:4),y:Y+Math.min(H-2,Math.max(13,H*.67)),"text-anchor":checked?"middle":"start","font-family":"Arial","font-weight":700,"font-size":Math.min(17,Math.max(10,H*.62)),fill:"#005a83","pointer-events":"none","data-v":key},val(f).slice(0,60));g.appendChild(value);return g;
+const [key,label,type]=f,{x,y,w,h}=rect(f),g=node("g",{"data-f":key,role:"button",tabindex:0,"aria-label":label});
+g.appendChild(node("rect",{x,y,width:w,height:h,fill:"transparent",stroke:"none","stroke-width":1.5}));
+g.appendChild(node("g",{"data-v":key,"pointer-events":"none"}));
+return g;
 }
-function fillSample(){data.date="05/12/2026";data.fltBefore="3U3939";data.fltAfter="3U3940";data.route1="CTU";data.route2="CXR";data.route3="CTU";data.regn="B-1234";data.turnaround="✓";data.eta="18:30"}
+function paintValue(f){
+const target=svg?.querySelector('[data-v="'+f[0]+'"]');if(!target)return;
+target.replaceChildren();const v=val(f);if(!v||f[2]==="signature")return;
+const {x,y,w,h}=rect(f),s=f[7]||{},rows=Math.max(1,s.rows||1),align=f[2]==="checkbox"?"center":s.align||"left",font=Math.min(s.font||20,h/rows*.8),xx=align==="center"?x+w/2:align==="right"?x+w-1:x+1;
+const make=(value,yy)=>node("text",{x:xx,y:yy,"text-anchor":align==="center"?"middle":align==="right"?"end":"start","font-family":"Times New Roman, serif","font-size":font,"font-weight":s.weight||700,"font-style":s.style||"normal",fill:s.color||"#003b8e","dominant-baseline":"middle"},value);
+const lines=rows===1?[v.replace(/\n/g," ")]:v.split("\n").slice(0,rows);
+for(let i=0;i<lines.length;i++){const t=make(lines[i],y+(i+.5)*h/rows);target.appendChild(t);try{if(t.getComputedTextLength()>w-2){t.setAttribute("textLength",Math.max(1,w-2));t.setAttribute("lengthAdjust","spacingAndGlyphs")}}catch(_){}}
+}
+function fillSample(){Object.assign(data,{date:"09/12/2026",fltBefore:"3U3939",fltAfter:"3U3940",route1:"CTU",route2:"CXR",route3:"CTU",regn:"B-1234",turnaround:"✓",eta:"18:30"})}
 function select(key){
 if(!isAdmin()){close();return}
-current=records().find(f=>f[0]===key)||records()[0]||null;
-if(!current)return;
-const pick=$("v423Pick");pick.value=current[0];$("v423Input").value=val(current);
-$("v423Input").disabled=current[2]==="signature";$("v423Input").placeholder=current[2]==="signature"?"Không thử chữ ký trong phiên này":"Nhập giá trị thử...";
-$("v423Tick").hidden=current[2]!=="checkbox";
-const els=svg?.querySelectorAll("[data-f] rect")||[];
-for(const rect of els)rect.setAttribute("stroke-width",rect.parentNode.getAttribute("data-f")===current[0]?"2.7":".85");
+current=records().find(f=>f[0]===key)||null;
+const pick=$("v423Pick"),input=$("v423Input"),tick=$("v423Tick");
+pick.value=current?.[0]||"";input.value=current?val(current):"";input.disabled=!current||["signature","computed","checkbox"].includes(current[2]);tick.hidden=current?.[2]!=="checkbox";
+for(const r of svg?.querySelectorAll("[data-f] rect")||[]){const selected=r.parentNode.getAttribute("data-f")===current?.[0];r.setAttribute("stroke",selected?"#0284c7":"none");r.setAttribute("fill",selected?"#38bdf81a":"transparent")}
 }
 function update(value){
-if(!isAdmin()||!current||current[2]==="signature")return;
-const key=current[0];data[key]=current[2]==="checkbox"?(value?"✓":""):S(value).slice(0,300);
-const el=svg?.querySelector('[data-v="'+key+'"]');if(el)el.textContent=S(data[key]).slice(0,60);
-$("v423Input").value=data[key];
+if(!isAdmin()||!current||["signature","computed"].includes(current[2]))return;
+data[current[0]]=current[2]==="checkbox"?(value?"✓":""):S(value).slice(0,300);paintValue(current);$("v423Input").value=data[current[0]];
 }
-function render(){
+function readJson(path){
+const build=document.querySelector('meta[name="sags-release-build"]')?.content||"current";
+return fetch(path+"?v="+encodeURIComponent(build),{cache:"force-cache"}).then(r=>{if(!r.ok)throw Error("HTTP "+r.status);return r.json()});
+}
+function loadVector(p){
+if(!vectorPages.has(p)){
+const job=readJson("./data/fsags423-vector-page-"+(p+1)+".json").then(v=>{
+if(v.width!==schema.w||v.height!==schema.h||!Array.isArray(v.paths)||v.paths.length>200||v.paths.some(x=>!Array.isArray(x)||!/^#[0-9a-f]{6}$/.test(x[0])||typeof x[1]!=="string"||!/^[Mhlvz0-9 -]+$/.test(x[1])))throw Error("Dữ liệu vector không hợp lệ");return v;
+}).catch(e=>{vectorPages.delete(p);throw e});vectorPages.set(p,job);
+}return vectorPages.get(p);
+}
+async function render(){
 if(!isAdmin()){close();return}
-const start=performance.now(),paper=$("v423Paper");if(!paper||!schema)return;
-const fields=records();svg=node("svg",{viewBox:"0 0 "+schema.w+" "+schema.h,xmlns:ns,"aria-label":"Trang "+(page+1)+" FSAGS 42.3 dựng SVG từ registry"});
-svg.appendChild(node("rect",{x:0,y:0,width:schema.w,height:schema.h,fill:"#fff"}));
-svg.appendChild(node("rect",{x:54,y:44,width:1130,height:1667,fill:"none",stroke:"#637a8b","stroke-width":1.5}));
-svg.appendChild(node("text",{x:71,y:77,"font-family":"Arial","font-size":18,"font-weight":700,fill:"#184863"},"SAGS · CAM RANH INTERNATIONAL AIRPORT"));
-svg.appendChild(node("text",{x:71,y:103,"font-family":"Arial","font-size":30,"font-weight":700,fill:"#163f60"},"RAMP HANDLING REPORT"));
-svg.appendChild(node("text",{x:1165,y:83,"text-anchor":"end","font-family":"Arial","font-size":16,fill:"#345f70"},"F/SAGS-CXR/42.3  ·  "+(page+1)+"/2"));
-sectionBands(svg);
-const group=node("g",{id:"v423Fields"});
-for(const f of fields)group.appendChild(svgField(f));svg.appendChild(group);
-paper.replaceChildren(svg);
-const pick=$("v423Pick");pick.replaceChildren(...fields.map(f=>{const op=document.createElement("option");op.value=f[0];op.textContent=f[1]+" · "+f[0];return op}));
-current=null;select(fields[0]?.[0]);
-$("v423Page1").setAttribute("aria-pressed",String(page===0));$("v423Page2").setAttribute("aria-pressed",String(page===1));
-$("v423Metric").textContent="SVG tự vẽ • "+fields.length+" trường trên trang "+(page+1)+" • "+svg.querySelectorAll("*").length+" phần tử SVG • "+(performance.now()-start).toFixed(1)+" ms dựng khung trên thiết bị • 0 ảnh nền";
-}
-function switchPage(p){if(p<0||p>1)return;page=p;render()}
-async function open(){
-if(!isAdmin())return alert("Chỉ tài khoản ADMIN đang đăng nhập được mở bản thử 42.3.");
-pane=ensure();pane.classList.add("show");
+if(!schema||!pane?.classList.contains("show"))return;
+const ticket=++generation,p=page,start=performance.now(),paper=$("v423Paper");
+$("v423Metric").textContent="Đang dựng trang "+(p+1)+"…";
+$("v423Page1").setAttribute("aria-selected",String(p===0));$("v423Page2").setAttribute("aria-selected",String(p===1));
 try{
-$("v423Metric").textContent="Đang tải tọa độ biểu mẫu từ registry rút gọn...";
-if(!loading)loading=fetch(SCHEMA,{cache:"force-cache"}).then(r=>{if(!r.ok)throw Error("HTTP "+r.status);return r.json()}).then(s=>{if(s.id!=="fsags423-vector-lab"||s.pages?.length!==2)throw Error("Không đúng schema 42.3");schema=s;return s}).catch(e=>{loading=null;throw e});
-await loading;if(!isAdmin())return close();fillSample();page=0;render();
-}catch(e){$("v423Metric").textContent="Không mở được mẫu SVG: "+S(e.message);}}
-function close(){if(pane)pane.classList.remove("show");data=Object.create(null);svg=null;current=null;const p=$("v423Paper");if(p)p.replaceChildren()}
+const v=await loadVector(p);if(ticket!==generation||!isAdmin()||!pane.classList.contains("show"))return;
+const fields=records();svg=node("svg",{viewBox:"0 0 "+schema.w+" "+schema.h,xmlns:ns,"aria-label":"FSAGS 42.3 trang "+(p+1)});
+svg.appendChild(node("rect",{x:0,y:0,width:schema.w,height:schema.h,fill:"#fff"}));
+const art=node("g",{"pointer-events":"none","aria-hidden":"true"});for(const [fill,d] of v.paths)art.appendChild(node("path",{d,fill,"fill-rule":"evenodd"}));svg.appendChild(art);
+const group=node("g",{id:"v423Fields"});for(const f of fields)group.appendChild(svgField(f));svg.appendChild(group);
+paper.replaceChildren(svg);paper.scrollTop=0;for(const f of fields)paintValue(f);
+const pick=$("v423Pick"),op=document.createElement("option");op.value="";op.textContent="Chọn ô để nhập thử";
+pick.replaceChildren(op,...fields.map(f=>{const o=document.createElement("option");o.value=f[0];o.textContent=f[1];return o}));
+current=null;select(null);
+$("v423Metric").textContent="Trang "+(p+1)+" · "+fields.length+" vùng nhập · "+v.paths.length+" nhóm đường vector · "+(performance.now()-start).toFixed(1)+" ms gồm tải/dựng · 0 ảnh nền";
+}catch(e){if(ticket===generation){paper.replaceChildren();$("v423Metric").textContent="Không mở được vector: "+S(e.message)}}
+}
+function switchPage(p){if(p===0||p===1){page=p;void render()}}
+async function open(){
+if(!isAdmin())return alert("Chỉ ADMIN đang đăng nhập được thử biểu mẫu 42.3.");
+pane=ensure();pane.classList.add("show");const ticket=++generation;page=0;data=Object.create(null);$("v423Metric").textContent="Đang tải cấu hình…";
+try{if(!loading)loading=readJson(SCHEMA).then(s=>{if(s.id!=="fsags423-vector-lab"||s.pages?.length!==2||s.w!==1241||s.h!==1755)throw Error("Sai schema 42.3");return schema=s}).catch(e=>{loading=null;throw e});
+await loading;if(ticket===generation&&isAdmin()&&pane.classList.contains("show"))await render();
+}catch(e){if(ticket===generation)$("v423Metric").textContent="Không mở được cấu hình: "+S(e.message)}
+}
+function close(){generation++;if(pane)pane.classList.remove("show");data=Object.create(null);svg=null;current=null;vectorPages.clear();const p=$("v423Paper");if(p)p.replaceChildren()}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!isAdmin())close()});
+for(const e of ["sags:logout","sags:rolechange","sags:profilechange"])root.addEventListener(e,()=>{if(!isAdmin())close()});
 root.SAGSAdminVector423Lab=Object.freeze({open,close});
 })(window);
